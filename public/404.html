@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<meta name="theme-color" content="#f4f6f8" />
+		<title>Page not found — Wahyu Komarudin Hidayah</title>
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<script>
+			(function () {
+				var root = document.documentElement;
+				var parts = window.location.pathname.split("/").filter(Boolean);
+				var pathLanguage = parts[0];
+				var savedLanguage = null;
+				var savedTheme = null;
+
+				try {
+					savedLanguage = window.localStorage.getItem("preferred_lang");
+					savedTheme = window.localStorage.getItem("theme");
+				} catch (error) {
+					// The static error page remains usable when storage is unavailable.
+				}
+
+				var language =
+					pathLanguage === "en" || pathLanguage === "id"
+						? pathLanguage
+						: savedLanguage === "en" || savedLanguage === "id"
+							? savedLanguage
+							: navigator.language &&
+								  navigator.language.toLowerCase().startsWith("id")
+								? "id"
+								: "en";
+
+				var systemDark =
+					window.matchMedia &&
+					window.matchMedia("(prefers-color-scheme: dark)").matches;
+				var dark =
+					savedTheme === "dark" || (savedTheme !== "light" && systemDark);
+
+				root.lang = language;
+				root.classList.toggle("dark", Boolean(dark));
+				root.dataset.language = language;
+			})();
+		</script>
+		<style>
+			:root {
+				color-scheme: light;
+				--page: #f4f6f8;
+				--surface: rgba(255, 255, 255, 0.76);
+				--text: #17212b;
+				--muted: #627181;
+				--line: #dbe2e8;
+				--accent: #087e83;
+				--accent-hover: #06666a;
+			}
+
+			:root.dark {
+				color-scheme: dark;
+				--page: #090d12;
+				--surface: rgba(19, 27, 36, 0.82);
+				--text: #edf3f7;
+				--muted: #9baab7;
+				--line: #263441;
+				--accent: #67d1cb;
+				--accent-hover: #91e2dc;
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			body {
+				min-height: 100vh;
+				margin: 0;
+				background:
+					radial-gradient(
+						circle at 12% 12%,
+						rgba(8, 126, 131, 0.1),
+						transparent 32rem
+					),
+					var(--page);
+				color: var(--text);
+				font-family:
+					"General Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+				-webkit-font-smoothing: antialiased;
+			}
+
+			main {
+				display: grid;
+				min-height: 100vh;
+				place-items: center;
+				padding: 2rem 1.25rem;
+			}
+
+			article {
+				width: min(100%, 42rem);
+				padding: clamp(2rem, 7vw, 4.5rem);
+				border: 1px solid var(--line);
+				border-radius: 1.5rem;
+				background: var(--surface);
+				box-shadow: 0 2rem 5rem rgba(15, 23, 42, 0.08);
+				text-align: center;
+			}
+
+			.eyebrow {
+				margin: 0;
+				color: var(--accent);
+				font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+				font-size: 0.75rem;
+				font-weight: 700;
+				letter-spacing: 0.2em;
+				text-transform: uppercase;
+			}
+
+			.code {
+				margin: 1.25rem 0 0;
+				font-size: clamp(4.5rem, 18vw, 8rem);
+				font-weight: 800;
+				letter-spacing: -0.09em;
+				line-height: 0.95;
+			}
+
+			h1 {
+				margin: 1.5rem 0 0;
+				font-size: clamp(1.5rem, 5vw, 2.25rem);
+				letter-spacing: -0.045em;
+			}
+
+			.description {
+				max-width: 29rem;
+				margin: 0.875rem auto 0;
+				color: var(--muted);
+				font-size: 1rem;
+				line-height: 1.7;
+			}
+
+			.actions {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 0.875rem;
+				margin-top: 2rem;
+			}
+
+			a {
+				display: inline-flex;
+				min-height: 2.875rem;
+				align-items: center;
+				justify-content: center;
+				padding: 0.75rem 1rem;
+				border: 1px solid var(--line);
+				border-radius: 0.75rem;
+				color: var(--text);
+				font-size: 0.875rem;
+				font-weight: 650;
+				text-decoration: none;
+				transition:
+					border-color 160ms ease,
+					background-color 160ms ease;
+			}
+
+			a.primary {
+				border-color: var(--accent);
+				background: var(--accent);
+				color: #fff;
+			}
+
+			a.primary:hover {
+				border-color: var(--accent-hover);
+				background: var(--accent-hover);
+			}
+
+			a.secondary:hover {
+				border-color: var(--accent);
+			}
+
+			a:focus-visible {
+				outline: 3px solid var(--accent);
+				outline-offset: 4px;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				*,
+				*::before,
+				*::after {
+					transition-duration: 0.01ms !important;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<article>
+				<p class="eyebrow" id="eyebrow">The requested page is unavailable</p>
+				<p class="code" aria-hidden="true">404</p>
+				<h1 id="title">Page not found</h1>
+				<p class="description" id="description">
+					The address may be incorrect, or the page may have moved.
+				</p>
+				<nav class="actions" aria-label="Page navigation">
+					<a class="primary" id="home-link" href="/en">Back to home</a>
+					<a class="secondary" id="language-link" href="/id"
+						>Bahasa Indonesia</a
+					>
+				</nav>
+			</article>
+		</main>
+		<script>
+			(function () {
+				var language = document.documentElement.dataset.language;
+				var isIndonesian = language === "id";
+				var homeLink = document.getElementById("home-link");
+				var languageLink = document.getElementById("language-link");
+				var navigation = document.querySelector("nav");
+
+				navigation.setAttribute(
+					"aria-label",
+					isIndonesian ? "Navigasi halaman" : "Page navigation",
+				);
+				document.title = isIndonesian
+					? "Halaman tidak ditemukan — Wahyu Komarudin Hidayah"
+					: "Page not found — Wahyu Komarudin Hidayah";
+				document.getElementById("eyebrow").textContent = isIndonesian
+					? "Halaman yang diminta tidak tersedia"
+					: "The requested page is unavailable";
+				document.getElementById("title").textContent = isIndonesian
+					? "Halaman tidak ditemukan"
+					: "Page not found";
+				document.getElementById("description").textContent = isIndonesian
+					? "Alamat mungkin salah, atau halaman telah dipindahkan."
+					: "The address may be incorrect, or the page may have moved.";
+
+				homeLink.href = "/" + language;
+				homeLink.textContent = isIndonesian
+					? "Kembali ke beranda"
+					: "Back to home";
+				languageLink.href = isIndonesian ? "/en" : "/id";
+				languageLink.textContent = isIndonesian
+					? "English"
+					: "Bahasa Indonesia";
+			})();
+		</script>
+	</body>
+</html>

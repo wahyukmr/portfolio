@@ -1,8 +1,7 @@
 import "./app.css";
 
-import React from "react";
+import { I18nextProvider } from "react-i18next";
 import {
-	data,
 	isRouteErrorResponse,
 	Link,
 	Links,
@@ -10,148 +9,134 @@ import {
 	Outlet,
 	Scripts,
 	ScrollRestoration,
-	useRouteLoaderData,
+	useParams,
+	useRouteError,
 } from "react-router";
 
+import { ThemeProvider } from "~/components/providers/ThemeProvider";
+import i18n, { fallbackLng, isSupportedLang } from "~/lib/i18n";
+
 import type { Route } from "./+types/root";
-import { initializeCookie } from "./cookies.server";
 
-const SUPPORTED_LOCALES = ["en", "id"];
+const themeScript = `
+  (function () {
+    var root = document.documentElement;
 
-export async function loader({ params, request }: Route.LoaderArgs) {
-	if (!SUPPORTED_LOCALES.includes(params.locale || "")) {
-		throw new Response("Locale not supported", { status: 404 });
-	}
+    var savedTheme = null;
 
-	const cookieHeader = request.headers.get("Cookie");
-	const theme = await initializeCookie("theme").parse(cookieHeader);
+    try {
+      savedTheme = localStorage.getItem("theme");
+    } catch (error) {
+      console.error("Theme preference is unavailable:", error);
+    }
 
-	return data({ theme, locale: params.locale });
-}
+    var systemDark = typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var shouldUseDark = savedTheme === "dark" ||
+      (savedTheme !== "light" && systemDark);
 
-export function Layout({
-	children,
-}: {
-	children: React.ReactNode;
-}): React.JSX.Element {
-	const { theme, locale } = useRouteLoaderData<typeof loader>("root") || {
-		theme: "dark",
-		locale: "en",
-	};
+    root.classList.toggle("dark", shouldUseDark);
+  })();
+`;
+
+export const links: Route.LinksFunction = () => [
+	{
+		rel: "preload",
+		href: "/fonts/GeneralSans-Bold.woff2",
+		as: "font",
+		type: "font/woff2",
+		crossOrigin: "anonymous",
+	},
+	{
+		rel: "preload",
+		href: "/fonts/GeneralSans-Semibold.woff2",
+		as: "font",
+		type: "font/woff2",
+		crossOrigin: "anonymous",
+	},
+	{ rel: "manifest", href: "/site.webmanifest" },
+	{ rel: "shortcut icon", href: "/favicon.ico" },
+	{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+	{
+		rel: "icon",
+		type: "image/png",
+		sizes: "192x192",
+		href: "/web-app-manifest-192x192.png",
+	},
+	{
+		rel: "icon",
+		type: "image/png",
+		sizes: "96x96",
+		href: "/favicon-96x96.png",
+	},
+	{
+		rel: "icon",
+		type: "image/png",
+		sizes: "32x32",
+		href: "/favicon-32x32.png",
+	},
+	{
+		rel: "icon",
+		type: "image/png",
+		sizes: "16x16",
+		href: "/favicon-16x16.png",
+	},
+	{
+		rel: "apple-touch-icon",
+		sizes: "180x180",
+		href: "/apple-icon-180x180.png",
+	},
+];
+
+export function Layout({ children }: { children: React.ReactNode }) {
+	const { lang } = useParams();
+	const hasLangPrefix = isSupportedLang(lang);
+	const activeLang = hasLangPrefix ? lang : fallbackLng;
 
 	return (
-		<html lang={locale} className={theme}>
+		<html lang={activeLang} suppressHydrationWarning>
 			<head>
+				<meta charSet="utf-8" />
+				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<meta
 					name="google-site-verification"
-					content="your-verification-code"
+					content="0Q18gPj0in3QgprFJlzBh9Up5boSopBIOaZM44GqtC8"
 				/>
-				<meta name="viewport" content="width=device-width, initial-scale=1" />
-				<meta charSet="utf-8" />
+
+				<script dangerouslySetInnerHTML={{ __html: themeScript }} />
+
 				<meta name="author" content="Wahyu Komarudin Hidayah" />
-				<meta name="robots" content="all" />
-				<meta name="googlebot" content="notranslate" />
 
-				{/* Open Graph */}
 				<meta property="og:type" content="website" />
+				<meta property="og:site_name" content="wahyukmr" />
+				<meta
+					property="og:locale"
+					content={activeLang === "id" ? "id_ID" : "en_US"}
+				/>
+				<meta
+					property="og:locale:alternate"
+					content={activeLang === "id" ? "en_US" : "id_ID"}
+				/>
 
-				{/* Twitter */}
-				<meta name="twitter:card" content="summary_large_image" />
-				<meta name="twitter:domain" content="nama-domain-anda.com" />
-
-				{/* PWA */}
-				<meta name="theme-color" content="#f0f5f9" />
+				<meta
+					name="theme-color"
+					content="#f0f5f9"
+					media="(prefers-color-scheme: light)"
+				/>
+				<meta
+					name="theme-color"
+					content="#09090b"
+					media="(prefers-color-scheme: dark)"
+				/>
 				<meta name="msapplication-TileColor" content="#f0f5f9" />
 				<meta name="msapplication-TileImage" content="/ms-icon-144x144.png" />
 				<meta name="msapplication-config" content="/browserconfig.xml" />
 
-				{/* Favicons */}
-				<link rel="manifest" href="/site.webmanifest" />
-				<link rel="shortcut icon" href="/favicon.ico" />
-				<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-				<link
-					rel="icon"
-					type="image/png"
-					sizes="192x192"
-					href="/android-icon-192x192.png"
-				/>
-				<link
-					rel="icon"
-					type="image/png"
-					sizes="96x96"
-					href="/favicon-96x96.png"
-				/>
-				<link
-					rel="icon"
-					type="image/png"
-					sizes="32x32"
-					href="/favicon-32x32.png"
-				/>
-				<link
-					rel="icon"
-					type="image/png"
-					sizes="16x16"
-					href="/favicon-16x16.png"
-				/>
-
-				{/* Apple Touch Icons */}
-				<link
-					rel="apple-touch-icon"
-					sizes="57x57"
-					href="/apple-icon-57x57.png"
-				/>
-				<link
-					rel="apple-touch-icon"
-					sizes="60x60"
-					href="/apple-icon-60x60.png"
-				/>
-				<link
-					rel="apple-touch-icon"
-					sizes="72x72"
-					href="/apple-icon-72x72.png"
-				/>
-				<link
-					rel="apple-touch-icon"
-					sizes="76x76"
-					href="/apple-icon-76x76.png"
-				/>
-				<link
-					rel="apple-touch-icon"
-					sizes="120x120"
-					href="/apple-icon-120x120.png"
-				/>
-				<link
-					rel="apple-touch-icon"
-					sizes="152x152"
-					href="/apple-icon-152x152.png"
-				/>
-				<link
-					rel="apple-touch-icon"
-					sizes="180x180"
-					href="/apple-icon-180x180.png"
-				/>
-
-				{/* Google Fonts */}
-				<link rel="preconnect" href="https://fonts.googleapis.com" />
-				<link
-					rel="preconnect"
-					href="https://fonts.gstatic.com"
-					crossOrigin="anonymous"
-				/>
-				<link
-					href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,100..900;1,100..900&display=swap"
-					rel="stylesheet"
-				/>
-				<link
-					href="https://fonts.cdnfonts.com/css/general-sans"
-					rel="stylesheet"
-				/>
-
 				<Meta />
 				<Links />
 			</head>
-			<body>
-				{children}
+			<body className="flex min-h-screen flex-col">
+				<ThemeProvider>{children}</ThemeProvider>
 				<ScrollRestoration />
 				<Scripts />
 			</body>
@@ -159,41 +144,45 @@ export function Layout({
 	);
 }
 
-export default function App(): React.JSX.Element {
-	return <Outlet />;
+export default function App() {
+	return (
+		<I18nextProvider i18n={i18n}>
+			<Outlet />
+		</I18nextProvider>
+	);
 }
 
-export function ErrorBoundary({
-	error,
-}: Route.ErrorBoundaryProps): React.JSX.Element {
-	let message = "Oops!";
-	let details = "An unexpected error occurred.";
-	let stack: string | undefined;
+export function ErrorBoundary() {
+	const error = useRouteError();
+	const { lang } = useParams();
+	const activeLang = isSupportedLang(lang) ? lang : fallbackLng;
+	const t = i18n.getFixedT(activeLang);
 
-	if (isRouteErrorResponse(error)) {
-		message = error.status === 404 ? "404" : "Error";
-		details =
-			error.status === 404
-				? "The requested page could not be found."
-				: error.statusText || details;
-	} else if (import.meta.env.DEV && error && error instanceof Error) {
-		details = error.message;
-		stack = error.stack;
-	}
+	const is404 = isRouteErrorResponse(error) && error.status === 404;
+	const pageTitle = is404
+		? t("meta.notFoundMetaTitle")
+		: `${t("error.serverErrorTitle")} — Wahyu Komarudin Hidayah`;
 
 	return (
-		<main className="container mx-auto p-4 pt-16">
-			<h1>{message}</h1>
-			<p>{details}</p>
-			{stack && (
-				<pre className="w-full overflow-x-auto p-4">
-					<code>{stack}</code>
-				</pre>
-			)}
+		<div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
+			<title>{pageTitle}</title>
+			<meta name="robots" content="noindex, nofollow" />
 
-			<Link to="/" className="btn btn__secondary">
-				tombol home
+			<span className="text-6xl font-extrabold text-teal-700 dark:text-teal-300">
+				{is404 ? t("error.notFoundCode") : "500"}
+			</span>
+			<h1 className="mt-4 text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-white">
+				{is404 ? t("error.notFoundTitle") : t("error.serverErrorTitle")}
+			</h1>
+			<p className="mt-2 max-w-md text-zinc-600 dark:text-zinc-400">
+				{is404 ? t("error.notFoundDesc") : t("error.serverErrorDesc")}
+			</p>
+			<Link
+				to={`/${activeLang}`}
+				className="mt-8 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-500"
+			>
+				{t("error.backHome")}
 			</Link>
-		</main>
+		</div>
 	);
 }
