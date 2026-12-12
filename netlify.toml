@@ -1,11 +1,63 @@
+[build.environment]
+	NODE_VERSION = "24.22.1"
+	NPM_VERSION = "11.19.1"
+
 [build]
-command = "react-router build"
-publish = "build/client"
-environment = { NODE_VERSION = "20.20.0" }
+	command = "npm run build"
+	publish = "build/client"
 
 [dev]
-command = "react-router dev"
+	command = "npm run dev"
 
-[[edge_functions]]
-  path = "/"
-  function = "locale"
+# The generated React Router SPA fallback is not a public entry point.
+[[redirects]]
+	from = "/__spa-fallback.html"
+	to = "/404.html"
+	status = 404
+	force = true
+
+# Optimasi cache browser untuk aset hasil build Vite.
+[[headers]]
+	for = "/assets/*"
+	[headers.values]
+		Cache-Control = "public, max-age=31536000, immutable"
+
+# Font public menggunakan nama file stabil (tidak di-hash), jadi harus direvalidasi.
+[[headers]]
+	for = "/fonts/*"
+	[headers.values]
+		Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+	for = "/site.webmanifest"
+	[headers.values]
+		Content-Type = "application/manifest+json"
+
+[[headers]]
+	for = "/404.html"
+	[headers.values]
+		Cache-Control = "no-cache"
+		X-Robots-Tag = "noindex, nofollow"
+
+# Security headers for the static portfolio. This deliberately scoped CSP
+# restricts embedding, base URL changes, and plugin objects without blocking
+# the inline theme/bootstrap scripts emitted by the static app.
+[[headers]]
+	for = "/*"
+	[headers.values]
+		X-Content-Type-Options = "nosniff"
+		Referrer-Policy = "strict-origin-when-cross-origin"
+		X-Frame-Options = "DENY"
+		Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy = "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
+
+# Search metadata should be revalidated so a deployment updates it immediately.
+[[headers]]
+	for = "/robots.txt"
+	[headers.values]
+		Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+	for = "/sitemap.xml"
+	[headers.values]
+		Cache-Control = "public, max-age=0, must-revalidate"
