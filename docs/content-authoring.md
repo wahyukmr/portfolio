@@ -1,0 +1,125 @@
+# Project Content Authoring
+
+Project case studies are stored as localized Markdown files with YAML frontmatter. The page components provide the presentation; the content files provide the project-specific metadata and narrative.
+
+## Directory and locale rules
+
+Each published project has one directory under `app/content/projects/`:
+
+```text
+app/content/projects/
+  project-slug/
+    en.md
+    id.md
+    cover.webp       # optional; keep project media beside its content
+```
+
+Use a lowercase kebab-case directory name, for example `ecommerce-analytics-dashboard`. The slug becomes the final segment of the project detail URL. Do not use a different slug for the Indonesian translation.
+
+Every project directory must contain both `en.md` and `id.md`. `react-router.config.ts` discovers the directories and fails the build if a required locale file is missing. A new project does not require a new route component or a registration entry in a separate list.
+
+## Frontmatter schema
+
+The current strict schema in `app/lib/project-content.ts` accepts these fields:
+
+| Field          | Required    | Type and behavior                                                                |
+| -------------- | ----------- | -------------------------------------------------------------------------------- |
+| `title`        | Yes         | Non-empty string displayed as the project title.                                 |
+| `summary`      | Yes         | Non-empty summary used in project cards and metadata.                            |
+| `status`       | Yes         | One of `study-case`, `in-progress`, or `completed`.                              |
+| `role`         | Yes         | Non-empty description of the owner's role.                                       |
+| `contribution` | Yes         | Non-empty statement of the owner's contribution.                                 |
+| `featured`     | No          | Boolean; defaults to `false`. Used for project ordering and Home selection.      |
+| `tags`         | No          | Array of non-empty strings; defaults to an empty array.                          |
+| `cover`        | No          | Relative path to an image asset inside the same project folder.                  |
+| `coverAlt`     | Conditional | Required when `cover` is set; descriptive alternative text.                      |
+| `coverKind`    | Conditional | Required when `cover` is set; one of `screenshot`, `illustration`, or `diagram`. |
+| `demoUrl`      | No          | Absolute URL using HTTP or HTTPS.                                                |
+| `repoUrl`      | No          | Absolute URL using HTTP or HTTPS.                                                |
+
+The schema is strict. Unknown fields are rejected rather than silently ignored. YAML parsing also rejects duplicate keys. A malformed frontmatter block or a schema violation stops the content parser and therefore the build.
+
+### Example
+
+```yaml
+---
+title: "Example Project"
+summary: "A concise description of the project and what it demonstrates."
+featured: false
+status: study-case
+role: "Independent frontend implementation"
+contribution: "Describe the work completed by the project owner."
+tags: [React, TypeScript]
+repoUrl: "https://github.com/example/project"
+---
+
+## Context
+
+Explain the project context and the problem or hypothesis it explores.
+
+## My Contribution
+
+Separate the owner's work from project-wide features.
+```
+
+Do not copy placeholder values into a published project. Replace them with accurate project-specific content.
+
+## Cover images
+
+If a project uses a cover image, all three fields are required:
+
+```yaml
+cover: "./cover.webp"
+coverAlt: "A descriptive explanation of the image content."
+coverKind: screenshot
+```
+
+`coverKind` must identify the nature of the asset:
+
+- `screenshot` — a real capture of the application;
+- `illustration` — conceptual or illustrative artwork;
+- `diagram` — a diagram explaining a system or flow.
+
+Do not label an illustration as a screenshot. The distinction appears in project presentation and also affects whether the cover is eligible for social-image metadata.
+
+The current image glob discovers PNG, JPG, JPEG, WebP, and AVIF files inside project folders. The cover path must be relative, must not traverse outside the project folder, and must resolve to an imported image. Absolute paths, backslashes, and `..` path segments are rejected by the resolver. When a cover is set but cannot be found, project loading fails.
+
+`coverAlt` should explain the image's useful content rather than repeat the project title. Decorative details that add no information can be omitted from the description.
+
+## Markdown body
+
+The body is parsed with Marked in GitHub-Flavored Markdown mode. The current renderer deliberately does not support active raw HTML: HTML in the source is escaped and displayed as text.
+
+Links in the Markdown body are retained only when their URL uses an accepted protocol (`http`, `https`, `mailto`, or `tel`). Images are retained only for HTTP or HTTPS URLs. Protocol-relative URLs and unsafe schemes are not emitted as active links or images. Metadata fields `demoUrl` and `repoUrl` are stricter and accept only absolute HTTP/HTTPS URLs.
+
+Use ordinary Markdown headings, paragraphs, lists, links, images, and code blocks. Do not depend on custom React components, JSX, embedded scripts, or arbitrary HTML in project content.
+
+## Writing a credible case study
+
+A useful case study distinguishes:
+
+- the broader project scope from the owner's contribution;
+- implemented behavior from planned work;
+- a prototype or study case from a commissioned client product;
+- synthetic/sample data from real user or merchant data;
+- a qualitative observation from a measured result.
+
+A practical section order is overview, context, scope, role/contribution, technical approach, selected decisions, trade-offs, evidence, and limitations. Omit sections that have no evidence. Do not invent metrics, user feedback, clients, production usage, or performance gains to make the narrative sound complete.
+
+The `status` field is editorial metadata, not a quality rating. `completed` means the stated scope is complete; it does not imply that the result has been adopted in production or validated with users.
+
+## Featured ordering
+
+`getProjectsByLang()` sorts featured entries before supporting entries and then sorts by title. `getSelectedProjects()` chooses the first featured entry and the first non-featured entry for the Home page. Keep the featured flag consistent between `en.md` and `id.md` so the two locales present the same project hierarchy.
+
+## Add or update a project
+
+1. Create or update the project's `en.md` and `id.md` files together.
+2. Keep the slug identical across both locales.
+3. Add media inside the same project directory and set `cover`, `coverAlt`, and `coverKind` together when using a cover.
+4. Check every outbound demo/repository URL and ensure the content describes its current destination.
+5. Run `npm test` and `npm run check` with the pinned Node.js/npm toolchain.
+6. Inspect the generated project detail routes in both languages, including the cover caption and long-form reading layout.
+7. Build and deploy the static output; content changes are not visible on the hosted site until deployment completes.
+
+For a new directory, no hand-edited route list is needed. The build discovers its slug and generates the two localized detail routes automatically.

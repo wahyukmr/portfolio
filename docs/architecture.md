@@ -1,102 +1,142 @@
-# Architecture Overview
+# Architecture
 
-## Purpose
+## System boundary
 
-Dokumen ini mencatat arsitektur dan implementasi yang menjadi baseline repository pada 2026-12-08, dengan verifikasi Phase 5 owner-confirmed hingga 2026-12-10. Keberadaan kode atau script tidak otomatis berarti seluruh quality check dan deployment sudah lulus; status verifikasi dicatat terpisah.
+This repository contains the portfolio website, its shared presentation components, and the localized Markdown records used to publish project case studies. The CookNify and E-commerce Analytics Dashboard applications are separate projects; this repository links to their public work but does not host their application code or runtime services.
 
-## Technology Stack
+The portfolio is a static, content-driven React application. It has no server-side API, database, authentication, user accounts, or CMS. Published content is known at build time and changes become public after a new build and deployment.
 
-| Area              | Teknologi / versi pada manifest                                     | Peran                                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime           | Node.js 24.22.1; `engines.node: >=24.22.1 <25`                      | Runtime lokal, CI, dan build Netlify.                                                                                                                                         |
-| Package manager   | npm 11.19.1; `package-lock.json`                                    | Instalasi dependency yang terkunci.                                                                                                                                           |
-| UI                | React 19.3.x                                                        | Komponen antarmuka.                                                                                                                                                           |
-| Framework/routing | React Router 8.5.x, Framework Mode                                  | Routing, route modules, type generation, SSG/prerender.                                                                                                                       |
-| Build tool        | Vite 8.4.x                                                          | Development server dan bundling melalui plugin React Router.                                                                                                                  |
-| Styling           | Tailwind CSS 4.3.x                                                  | Styling melalui `@tailwindcss/vite`.                                                                                                                                          |
-| Language          | TypeScript 6.0.x                                                    | Static type checking.                                                                                                                                                         |
-| Hosting           | Netlify                                                             | Hosting static build dan deployment.                                                                                                                                          |
-| Animation / 3D    | React Three Fiber 9.8.x, Three.js 0.187.x; GSAP 3.15.x, Drei 10.7.x | R3F/Three.js dipakai oleh kandidat scene hero Phase 5. GSAP dan Drei belum dipakai oleh scene ini; jangan menambah motion hanya untuk memakai dependency yang sudah tersedia. |
-| Localization      | i18next 27.2.x, react-i18next 18.0.x                                | Resource dan integrasi bahasa Indonesia/Inggris.                                                                                                                              |
-| Project content   | YAML 2.9.x, Zod 4.6.x, Marked 18.4.x                                | Parsing frontmatter, validasi metadata, dan rendering Markdown dengan renderer terbatas.                                                                                      |
+## Runtime and toolchain
 
-Versi di tabel merangkum rentang dependency pada `package.json`; resolusi persis berada di `package-lock.json`. Periksa lockfile sebelum mengubah dependency.
+| Concern         | Current implementation                      |
+| --------------- | ------------------------------------------- |
+| UI              | React 19 and TypeScript 6                   |
+| Routing         | React Router 8 Framework Mode               |
+| Build           | Vite 8 through the React Router integration |
+| Styling         | Tailwind CSS 4                              |
+| Localization    | i18next and react-i18next                   |
+| Project content | YAML parser, Zod schema, Marked renderer    |
+| Hero visual     | React Three Fiber and Three.js              |
+| Hosting         | Netlify static output                       |
 
-## Application and Rendering
+Node.js is pinned to `24.22.1` in `.nvmrc` and `.node-version`. npm is pinned to `11.19.1` through `package.json`. The exact dependency resolution is recorded in `package-lock.json`; version ranges in `package.json` should not be mistaken for the exact installed versions.
 
-- `app/routes.ts` mendefinisikan root language redirect, layout bahasa, Home, About, Projects, project detail, dan not-found routes.
-- Route konten menggunakan parameter `:lang`; nilai yang diterima aplikasi hanya `en` dan `id`. Parameter bahasa yang tidak didukung tidak dialihkan ke Home, tetapi menghasilkan tampilan not-found.
-- `react-router.config.ts` menetapkan `ssr: false`, mengekstrak route templates, lalu membangun seluruh URL prerender dari locale dan direktori project. Template parameter yang belum didukung, direktori project yang hilang, slug tidak valid, atau file terjemahan EN/ID yang hilang akan menggagalkan build.
-- `app/lib/site-config.ts` menjadi sumber daftar locale, validasi origin, dan canonical production origin `https://wahyukmr.netlify.app`. Netlify `URL` harus sama dengan origin tersebut; local build memakai origin tersebut secara default atau `VITE_SITE_URL` untuk pengujian origin alternatif.
-- `app/lib/projects.ts` memuat Markdown dan image assets secara eager saat build, lalu mengurutkan project featured sebelum supporting. `getSelectedProjects()` memilih satu featured dan satu supporting entry untuk Home.
-- `app/lib/project-content.ts` menggunakan parser YAML, Zod strict schema, dan Marked custom renderer. Metadata project mencakup `status`, `role`, dan `contribution`; cover memerlukan `coverAlt` dan `coverKind` (`screenshot`, `illustration`, atau `diagram`). Raw HTML ditampilkan sebagai teks; link/image dengan protokol yang tidak diizinkan tidak dirender sebagai URL aktif.
-- Layout locale mengeluarkan canonical, hreflang, dan `og:url` dari satu origin. Halaman indexable menyediakan Open Graph title/description dan Twitter title/description. Social preview image sengaja belum ditetapkan; cover ilustrasi konseptual tidak dipakai sebagai gambar sosial agar tidak terlihat seperti screenshot produk.
-- `ThemeProvider` berada pada root document layer. Preferensi `light`, `dark`, atau `system` disimpan di `localStorage` dengan key `theme`, kemudian diterapkan ke class `.dark` pada `<html>`. Inline initialization script berjalan sebelum hydration.
-- `vite.config.ts` mengaktifkan React Router, Tailwind CSS, dan image optimizer.
-- `app/components/three/HeroVisual.tsx` mengatur progressive enhancement untuk visual hero: SVG tetap tersedia di HTML, sedangkan Canvas hanya diimpor setelah elemen mendekati viewport pada desktop fine-pointer tanpa reduced-motion.
-- `app/components/three/HeroSceneCanvas.tsx` mendefinisikan satu scene dekoratif prosedural. Tidak ada GLB/FBX/texture eksternal, continuous `useFrame`, preload, atau GSAP timeline. Canvas memakai `frameloop="demand"`, DPR maksimum 1.25, low-power preference, tanpa shadows, dan tanpa preserveDrawingBuffer.
-- Arsip model/texture/video lama yang tidak direferensikan source aktif berada di `archive/legacy-3d-assets/`, di luar Vite `public/` agar tidak masuk static deployment.
+## Code responsibilities
 
-## Approved Rendering Strategy (ADR-010)
+| Location                                          | Responsibility                                                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `app/root.tsx`                                    | HTML document shell, metadata slots, shared providers, global links, and route error boundary.                            |
+| `app/routes.ts`                                   | Route tree for the language selector, locale layout, content pages, project details, and not-found routes.                |
+| `app/routes/*.tsx`                                | Page-level metadata and composition for Home, About, Projects, project details, Contact, redirects, and not-found states. |
+| `app/components/providers/ThemeProvider.tsx`      | Root-level theme preference store and synchronization with browser storage and system preference.                         |
+| `app/components/ui/`                              | Shared navigation, theme control, and project-card presentation.                                                          |
+| `app/components/three/`                           | Isolated hero visual, procedural scene, eligibility gate, and WebGL failure handling.                                     |
+| `app/lib/i18n.ts` and `use-locale-translation.ts` | Translation resources and locale-aware React translation access.                                                          |
+| `app/lib/site-config.ts`                          | Supported locales, initial language selection, and canonical site-origin validation.                                      |
+| `app/lib/project-content.ts`                      | YAML frontmatter parsing, strict metadata validation, and constrained Markdown-to-HTML rendering.                         |
+| `app/lib/projects.ts`                             | Discovery and eager loading of localized project Markdown and image assets, project lookup, sorting, and Home selection.  |
+| `app/content/projects/`                           | Published EN/ID case-study content and project-local media.                                                               |
+| `react-router.config.ts`                          | Static-rendering mode, route-template expansion, project-locale validation, sitemap, and robots generation.               |
+| `netlify.toml`                                    | Static publish directory, build environment, redirect behavior, response headers, and caching rules.                      |
+| `scripts/` and `tests/`                           | Toolchain, static-output, deployment, HTML parsing, and project-content verification.                                     |
 
-- React Router Framework Mode memakai `ssr: false`; tidak ada runtime SSR untuk MVP. React Router tetap menjalankan server build untuk menghasilkan HTML prerender.
-- HTML untuk semua canonical content routes EN/ID dan setiap project yang dipublikasikan dihasilkan pada build time.
-- Root `/` diprerender sebagai dokumen ringan yang melakukan redirect client-side berdasarkan `preferred_lang` valid, lalu browser language, lalu fallback `en`. Tautan manual EN/ID tetap tersedia pada dokumen root.
-- Navigasi setelah hydration ditangani React Router di browser. Perubahan konten memerlukan build dan deployment ulang.
-- `public/404.html` adalah custom error page static yang tidak membutuhkan React hydration. File ini menghormati locale dari URL/preference/browser dan preferensi theme.
-- Netlify tidak menggunakan catch-all rewrite HTTP 200. URL yang tidak mempunyai file hasil prerender dilayani sebagai HTTP 404 oleh static `404.html`. Akses langsung ke file generated `__spa-fallback.html` diarahkan secara eksplisit ke `/404.html` dengan status 404.
-- Route not-found React tetap dipakai untuk navigasi internal ketika aplikasi sudah aktif. Route UI tersebut tidak menggantikan HTTP 404 dari hosting.
+The application keeps route composition and reusable presentation components separate without introducing a global state store for static project records. The data is repository-controlled and does not need a runtime API.
 
-ADR-010 disetujui pada 2026-12-05. Implementasi static delivery diperbarui pada 2026-12-07. Lihat `docs/decision-log.md`.
+## Routes and localization
 
-## Canonical URL, Sitemap, and Robots
+`app/routes.ts` defines the following route tree:
 
-- `URL` adalah environment variable Netlify yang berisi primary site URL. Nilai ini dipakai sebagai canonical origin ketika build pada Netlify.
-- `PRODUCTION_SITE_URL` pada `app/lib/site-config.ts` adalah `https://wahyukmr.netlify.app`. Netlify `URL` diverifikasi terhadap nilai tersebut pada setiap Netlify build, termasuk Deploy Preview; `URL` mewakili primary site origin dan bukan URL unik preview.
-- Local build memakai production origin sebagai default. `VITE_SITE_URL` hanya untuk uji lokal dengan origin alternatif.
-- `sitemap.xml` dan `robots.txt` selalu dibuat dengan origin yang sama. Static-output verifier memastikan sitemap, canonical, Open Graph URL, dan robots menggunakan origin terkonfirmasi.
-- `sitemap.xml` memuat halaman canonical locale dan project detail. Root redirect `/` serta halaman 404 tidak dimasukkan. Generator tidak membuat `lastmod` atau `priority` palsu.
-- `robots.txt` dibuat/ditimpa pada tahap build agar referensi sitemap menggunakan origin yang sama.
+| Route                   | Module                            | Behavior                                                     |
+| ----------------------- | --------------------------------- | ------------------------------------------------------------ |
+| `/`                     | `redirect-home.tsx`               | Static language entry route; redirects in the browser.       |
+| `/:lang`                | `lang-layout.tsx` plus `home.tsx` | Localized Home.                                              |
+| `/:lang/about`          | `about.tsx`                       | Localized About.                                             |
+| `/:lang/projects`       | `projects.tsx`                    | Localized project listing.                                   |
+| `/:lang/projects/:slug` | `project-detail.tsx`              | Localized case-study detail.                                 |
+| `/:lang/contact`        | `contact.tsx`                     | Localized Contact page.                                      |
+| `/:lang/*` and `/*`     | `not-found.tsx`                   | Client-side not-found presentation for unmatched navigation. |
 
-## Security and Cache Headers
+Only `en` and `id` are supported. The root route reads `preferred_lang` from localStorage first, then checks `navigator.language`, and finally falls back to English. An invalid stored value is ignored. The redirect uses client navigation with `replace`; `/` is marked `noindex, nofollow` and is not included in the sitemap.
 
-- Netlify menerapkan `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, dan Permissions Policy yang menonaktifkan camera, microphone, dan geolocation karena portfolio tidak memerlukan API tersebut.
-- Content Security Policy saat ini sengaja dibatasi pada `base-uri 'self'`, `object-src 'none'`, dan `frame-ancestors 'none'`. Ini bukan CSP penuh; kebijakan script/style yang lebih ketat harus mempertimbangkan inline theme/bootstrap dan output React Router terlebih dahulu.
-- `/assets/*` memakai immutable cache karena nama file Vite ber-hash. `/fonts/*` memakai `max-age=0, must-revalidate` karena file font di `public/fonts/` menggunakan nama stabil, bukan content hash. `robots.txt`, `sitemap.xml`, dan `404.html` juga memakai no-cache/revalidation policy.
-- Source config telah ditinjau; HTTP headers aktual masih harus diperiksa pada Deploy Preview dan production.
+The locale layout sets the document language and emits locale-aware metadata. The language switcher maps the current route to its equivalent path in the other locale rather than always returning to Home.
 
-## Build and Quality Gates
+## Static generation
 
-Quality scripts di `package.json`:
+`react-router.config.ts` sets `ssr: false`. The application uses React Router Framework Mode to prerender the routes that are known at build time; there is no runtime SSR for the current portfolio.
 
-- `npm run typecheck`: generate React Router types lalu jalankan TypeScript.
-- `npm test`: uji parser frontmatter, required project metadata, kelengkapan metadata cover, featured/supporting positioning, escaping raw HTML, dan URL Markdown yang tidak aman.
-- `npm run lint`: ESLint.
-- `npm run format:check`: Prettier.
-- `npm run build`: production build lalu verifikasi file prerender, static 404, Netlify redirect policy, robots, dan sitemap.
-- `npm run check`: menjalankan seluruh pemeriksaan di atas secara berurutan.
+The `prerender()` implementation:
 
-Build verifier memastikan route output ada untuk seluruh locale dan setiap project. HTTP status aktual tetap harus diuji pada Netlify Deploy Preview karena verifikasi file build lokal tidak bisa membuktikan respons CDN/hosting.
+1. Extracts concrete route templates from `app/routes.ts`.
+2. Confirms that the required root, locale, About, Projects, project-detail, and Contact templates exist.
+3. Reads the project directories under `app/content/projects/` and validates each slug against a lowercase kebab-case pattern.
+4. Requires both `en.md` and `id.md` for every discovered project.
+5. Expands `:lang` using the supported locales and `:slug` using the discovered project slugs.
+6. Returns the resolved paths for static generation.
 
-## Runtime and Deployment Boundaries
+Unsupported route parameters or a missing locale file fail the build rather than silently publishing an incomplete language set. Content edits therefore require a new build and deployment.
 
-- `.nvmrc` dan `.node-version` mematok Node.js `24.22.1`; CI memilih `.nvmrc` dan memverifikasi kedua file identik.
-- `package.json` membatasi Node pada `>=24.22.1 <25` dan menyatakan npm `11.19.1` melalui `packageManager`.
-- GitHub Actions memasang npm `11.19.1` secara eksplisit sebelum `npm ci`; Netlify memakai `NPM_VERSION = "11.19.1"`.
-- `netlify.toml` menetapkan Node `24.22.1` dan publish directory `build/client`.
-- `main` menjadi production branch; `dev` menjadi integration/staging branch sesuai pengaturan repository/Netlify yang tetap perlu diverifikasi secara eksternal.
-- `node_modules/`, generated types, cache, build output, `.netlify/`, dan environment secrets tidak disimpan di source archive.
+The root language selector is prerendered separately. Published content routes are written beneath `build/client`. The build also writes `sitemap.xml` and `robots.txt` from the configured site origin and the same route set.
 
-## Known Gaps and Verification Status
+## Project content pipeline
 
-- The user confirmed that the full `npm run check` passes on the 2026-12-07 baseline after the root redirect/static-output verifier correction. This is owner-reported verification; the command was not independently rerun in the audit container.
-- Source includes a global `:focus-visible` indicator, a skip link to the focusable main region, Escape handling for the mobile navigation, and a `prefers-reduced-motion` policy. The current candidate has narrowed focus-outline suppression so the skip-link target can retain a visible keyboard outline and disables the project-cover hover transform for reduced-motion users. The owner confirmed the Phase 4 quality gate and remaining browser review passed on 2026-12-08; see `phase-4-manual-qa.md`.
-- The owner confirms light theme and the open mobile navigation state work as expected. On 2026-12-08 the owner also confirmed that the remaining Phase 4 browser review meets expectations; Phase 4 is closed. Do not repeat those checks unless a regression appears.
-- Phase 5 candidate now includes a lazy-loaded procedural R3F hero scene with a static SVG fallback, explicit WebGL context-loss handling, demand rendering, capped DPR, and reduced-motion/mobile eligibility gating. The Phase 5 candidate is not yet owner-verified; its full quality gate and browser/device review are pending.
-- Legacy model/texture/video assets are not referenced by the active app and have been moved out of `public/` into `archive/legacy-3d-assets/`; no archived asset is loaded by the current procedural scene.
-- Accepted ADR-013 records the lazy procedural hero-scene strategy. Phase 5 closed on 2026-12-10 after owner-confirmed CDN Brotli, CPU-throttled idle traces, and mobile fallback review; see `phase-5-performance-review.md`.
-- Deployment HTTP checks for known routes (200), unknown routes (404), and `/__spa-fallback.html` (404) remain mandatory on a Netlify Deploy Preview.
-- The actual production domain and deployed status must be verified from Netlify. Do not substitute a guessed domain.
-- ESLint 9 is retained as a compatibility hold because the current React/accessibility plugin set has not yet been migrated as a group to ESLint 10. Review this before the next major tooling refresh.
-- `@types/node` is aligned to Node.js major 24 (`24.19.4`) with a matching `undici-types` 7.24.6 lock entry.
-- See `PROJECT_CONTEXT.md` for the authoritative blueprint phase status and the next agreed product milestone.
+`app/lib/projects.ts` discovers Markdown files and image assets with eager `import.meta.glob` imports. At module initialization it parses each Markdown file, validates its frontmatter, resolves its optional cover image, and renders the body to HTML. It then exposes locale-filtered lists and slug lookups to the route components.
+
+`app/lib/project-content.ts` uses `yaml` to parse frontmatter and a strict Zod schema to validate the supported fields. `marked` renders the Markdown body with a custom renderer:
+
+- raw HTML is escaped and displayed as text;
+- links are retained only for the accepted URL protocols;
+- images are retained only for HTTP and HTTPS URLs;
+- generated image markup includes alt text and lazy/async decoding attributes.
+
+The project module currently performs this parsing and rendering eagerly in the client-side bundle. This is a known performance consideration; it is not a build-time content compiler yet. See [Performance](./performance.md).
+
+The exact metadata contract and authoring procedure are documented in [Content authoring](./content-authoring.md).
+
+## Theme state
+
+Theme preference is mounted at the root document layer so it survives route changes and route error rendering. The supported stored preferences are `light`, `dark`, and `system`.
+
+An inline initialization script in `app/root.tsx` reads the stored theme before the page paints and toggles the `.dark` class on `<html>`. `ThemeProvider` then maintains the resolved theme, updates the root class, listens for cross-tab storage changes, and follows operating-system preference changes while the stored preference is `system`.
+
+The theme control is not the source of truth for the DOM class. The store owns the preference; the root class is its rendered state.
+
+## Hero visual boundary
+
+`HeroVisual` renders an inline SVG first. It only requests the dynamically imported `HeroSceneCanvas` when all of the following are true:
+
+- the viewport is at least `64rem` wide;
+- the primary pointer is fine;
+- reduced motion is not requested;
+- the visual container intersects the viewport (with a `160px` root margin).
+
+The Canvas scene is decorative and hidden from assistive technology. It uses a procedural sculpture rather than downloading an external model. The SVG remains visible until the Canvas reports readiness and is restored if the dynamic import or render fails, or the WebGL context is lost. The Canvas uses demand rendering and a DPR range of `[1, 1.25]`.
+
+The scene is intentionally not a dependency of navigation or page content. Its behavior and available measurements are covered in [Performance](./performance.md) and the decisions behind it in [Architecture decisions](./architecture-decisions.md).
+
+## Canonical URLs and search files
+
+`app/lib/site-config.ts` defines the production origin as `https://wahyukmr.netlify.app`. On Netlify builds, the built-in `URL` value must normalize to that same origin or the build fails. Local builds use the production origin by default; `VITE_SITE_URL` is an explicit override for local-origin testing. The code does not use `DEPLOY_URL` or `DEPLOY_PRIME_URL` as canonical origins.
+
+The locale layout emits canonical and alternate language links for indexable pages. The build writes a sitemap containing the localized content routes and their `en`, `id`, and `x-default` relationships. The root language selector and not-found pages are excluded from indexing.
+
+## Static-host behavior and headers
+
+Netlify publishes `build/client`. There is no catch-all rewrite that maps every unknown URL to an HTTP 200 response. The generated `404.html` provides the static not-found page; `netlify.toml` also routes the generated `__spa-fallback.html` path to `404.html` with status 404.
+
+The Netlify configuration sets:
+
+- one-year immutable caching for fingerprinted `/assets/*` files;
+- revalidation for stable-name `/fonts/*`, `/robots.txt`, and `/sitemap.xml`;
+- `no-cache` and `X-Robots-Tag: noindex, nofollow` for `/404.html`;
+- `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, and a limited `Permissions-Policy`;
+- a deliberately scoped CSP containing `base-uri 'self'`, `object-src 'none'`, and `frame-ancestors 'none'`.
+
+The CSP is intentionally not represented as a complete strict script/style policy. The current document includes inline bootstrap code, and a broader policy would need to be designed against the actual generated output.
+
+## Important implementation constraints
+
+- The app is static; changing project content requires a rebuild.
+- A project must have both locale files to be included in the generated routes.
+- The current project-content module eagerly parses and renders all localized Markdown in the browser bundle.
+- The decorative hero scene may not load on smaller/coarse-pointer devices or when reduced motion is enabled.
+- Deployment response behavior must be checked on the actual Netlify URL; static-output verification alone cannot prove the hosted HTTP status codes or response headers.
