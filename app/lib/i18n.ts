@@ -27,9 +27,6 @@ const resources = {
 				projectsTitle: "Proyek — Wahyu Komarudin Hidayah",
 				projectsDescription:
 					"Studi kasus proyek web dan eksperimen engineering yang dikerjakan Wahyu.",
-				contactTitle: "Kontak — Wahyu Komarudin Hidayah",
-				contactDescription:
-					"Hubungi Wahyu Komarudin Hidayah dan lihat pekerjaan pengembangan web yang sedang dibangun.",
 				notFoundMetaTitle:
 					"404: Halaman Tidak Ditemukan — Wahyu Komarudin Hidayah",
 			},
@@ -39,7 +36,6 @@ const resources = {
 				home: "Beranda",
 				about: "Tentang",
 				projects: "Proyek",
-				contact: "Kontak",
 				openMenu: "Buka menu navigasi",
 				closeMenu: "Tutup menu navigasi",
 				switchLanguage: "Ganti bahasa ke {{language}}",
@@ -50,7 +46,6 @@ const resources = {
 				subtitle:
 					"Fokus saya adalah engineering frontend: menyusun antarmuka, membentuk perilaku aplikasi, dan memanfaatkan API browser seperti Web Workers dan IndexedDB. Proyek di portofolio ini merupakan studi kasus independen dengan cakupan dan batasan yang dijelaskan secara terbuka.",
 				projectsLink: "Jelajahi proyek",
-				contactLink: "Hubungi saya",
 				principleLabel: "Prinsip kerja",
 				principle:
 					"Substansi di atas tampilan. Kejelasan di atas kompleksitas. Bukti di atas klaim.",
@@ -121,12 +116,6 @@ const resources = {
 				body: "Saya memecah pekerjaan menjadi bagian yang dapat diuji, menjaga alur data tetap jelas, dan meninjau trade-off dari pendekatan yang dipilih. Studi kasus di portofolio ini menjelaskan apa yang saya implementasikan dan apa yang belum divalidasi.",
 				link: "Baca cerita dan pendekatan saya",
 			},
-			homeContact: {
-				label: "Lanjutkan percakapan",
-				title: "Punya masalah atau peluang yang relevan?",
-				body: "Mulailah dengan meninjau studi kasus. Jika Anda menemukan portofolio ini melalui Upwork, lanjutkan pertanyaan dan diskusi sebelum kontrak melalui Upwork Messages.",
-				link: "Hubungi saya",
-			},
 			about: {
 				label: "Tentang saya",
 				title: "Pengembang web dengan fokus pada engineering frontend.",
@@ -142,21 +131,12 @@ const resources = {
 				nextLabel: "Langkah berikutnya",
 				nextTitle: "Lihat pekerjaan atau mulai percakapan.",
 				projectsLink: "Jelajahi proyek",
-				contactLink: "Hubungi saya",
 				beliefs: [
 					"Pahami masalah sebelum memilih solusi.",
 					"Buat keputusan yang bisa dijelaskan, bukan sekadar mengikuti tren.",
 					"Ukur kualitas dari kegunaan dan ketepatan, bukan kompleksitas.",
 					"Jujur terhadap batasan dan hal yang belum diketahui.",
 				],
-			},
-			contact: {
-				label: "Kontak",
-				title: "Mari mulai dari masalah yang layak diselesaikan.",
-				body: "Saya terbuka untuk peluang yang relevan dalam pengembangan frontend dan web. Jika Anda menemukan portofolio ini melalui Upwork, gunakan Upwork Messages untuk seluruh pertanyaan dan diskusi sebelum kontrak dimulai.",
-				platformNote:
-					"Situs ini tidak mempublikasikan alamat email, nomor telepon, atau handle komunikasi langsung. Untuk meninjau pekerjaan, lihat studi kasus dan tautan repository pada setiap proyek.",
-				projects: "Lihat studi kasus dan repository",
 			},
 			theme: { toDark: "Ubah ke mode gelap", toLight: "Ubah ke mode terang" },
 			footer: { rights: "Hak cipta dilindungi." },
@@ -182,9 +162,6 @@ const resources = {
 				projectsTitle: "Projects — Wahyu Komarudin Hidayah",
 				projectsDescription:
 					"Web development case studies and engineering experiments by Wahyu.",
-				contactTitle: "Contact — Wahyu Komarudin Hidayah",
-				contactDescription:
-					"Get in touch with Wahyu Komarudin Hidayah and explore his ongoing web development work.",
 				notFoundMetaTitle: "404: Page Not Found — Wahyu Komarudin Hidayah",
 			},
 			accessibility: { skipToContent: "Skip to main content" },
@@ -193,7 +170,6 @@ const resources = {
 				home: "Home",
 				about: "About",
 				projects: "Projects",
-				contact: "Contact",
 				openMenu: "Open navigation menu",
 				closeMenu: "Close navigation menu",
 				switchLanguage: "Switch language to {{language}}",
@@ -204,7 +180,6 @@ const resources = {
 				subtitle:
 					"My focus is frontend engineering: structuring interfaces, shaping application behavior, and using browser APIs such as Web Workers and IndexedDB. The projects here are independent study cases, with their scope and limitations described openly.",
 				projectsLink: "Explore projects",
-				contactLink: "Get in touch",
 				principleLabel: "Working principles",
 				principle:
 					"Substance over appearance. Clarity over complexity. Evidence over claims.",
@@ -276,13 +251,6 @@ const resources = {
 				body: "I break work into testable parts, keep data flow explicit, and review the trade-offs behind an approach. The case studies explain what I implemented and what has not been validated.",
 				link: "Read about my approach",
 			},
-			homeContact: {
-				label: "Continue the conversation",
-				title: "Have a relevant problem or opportunity?",
-				body: "Start by reviewing the case studies. If you found this portfolio through Upwork, keep pre-contract questions and project discussions in Upwork Messages.",
-				link: "Get in touch",
-			},
-
 			about: {
 				label: "About me",
 				title: "A web developer focused on frontend engineering.",
@@ -298,21 +266,12 @@ const resources = {
 				nextLabel: "Next step",
 				nextTitle: "Explore the work or start a conversation.",
 				projectsLink: "Explore projects",
-				contactLink: "Get in touch",
 				beliefs: [
 					"Understand the problem before choosing a solution.",
 					"Make decisions that can be explained instead of following trends.",
 					"Judge quality by usefulness and correctness, not complexity.",
 					"Be honest about limitations and unknowns.",
 				],
-			},
-			contact: {
-				label: "Contact",
-				title: "Start with a problem worth solving.",
-				body: "I am open to relevant frontend and web development opportunities. If you found this portfolio through Upwork, use Upwork Messages for all questions and project discussions before a contract starts.",
-				platformNote:
-					"This site does not publish an email address, phone number, or direct messaging handle. To review my work, see the case studies and repository links on each project.",
-				projects: "Review case studies and repositories",
 			},
 			theme: { toDark: "Switch to dark mode", toLight: "Switch to light mode" },
 			footer: { rights: "All rights reserved." },

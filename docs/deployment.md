@@ -42,7 +42,7 @@ If the production domain changes, update `PRODUCTION_SITE_URL`, the static-outpu
 
 ## Static output and HTTP 404 behavior
 
-The build prerenders the root language entry, the EN/ID Home, About, Projects, and Contact pages, and both locale versions of every discovered project detail page. It writes `sitemap.xml` and `robots.txt` into `build/client`.
+The build prerenders the root language entry, the EN/ID Home, About, Projects pages, and both locale versions of every discovered project detail page. It writes `sitemap.xml` and `robots.txt` into `build/client`.
 
 The root `/` page performs a client-side locale redirect and is marked noindex. The public content pages use localized canonical and alternate language links. Unknown direct URLs must return a genuine HTTP 404, not the generated application fallback with status 200.
 
@@ -76,13 +76,13 @@ For local Netlify CLI testing, loopback HTTP is accepted:
 npm run verify:deployment -- --url http://localhost:8888
 ```
 
-The script checks HTTP responses and HTML content types for published routes; canonical links and locale alternates; localized metadata; robots directives; sitemap/robots status and route membership; the configured Google verification tag; Upwork Messages guidance and the absence of direct contact routes on Home and Contact; static 404 availability and real HTTP 404 responses for the fallback and an unknown URL; security/cache headers; font revalidation; fingerprinted asset caching; and compression metadata for the hero chunk when the response exposes it.
+The script checks HTTP responses and HTML content types for published routes; canonical links and locale alternates; localized metadata; robots directives; sitemap/robots status and route membership; the configured Google verification tag; static 404 availability and real HTTP 404 responses for the fallback and an unknown URL; security/cache headers; font revalidation; fingerprinted asset caching; and compression metadata for the hero chunk when the response exposes it.
 
 The verifier returns a non-zero exit code when it finds failures. It distinguishes the deployment URL used for requests from the production origin expected in canonical metadata. When a HEAD response does not expose a content-encoding header, compression may need to be confirmed with a GET request in browser DevTools.
 
 ## Recorded Deploy Preview result
 
-A Deploy Preview verification recorded on 12 December 2026 reported **303 passed, 0 warnings, and 0 failures**. It covered the published EN/ID routes, metadata, robots/sitemap, contact guidance, 404 behavior, configured headers/cache rules, font and hero asset delivery, and Brotli compression.
+A Deploy Preview verification recorded on 12 December 2026 reported **303 passed, 0 warnings, and 0 failures**. It covered the published EN/ID routes, metadata, robots/sitemap, 404 behavior, configured headers/cache rules, font and hero asset delivery, and Brotli compression.
 
 The same record reports that `npm run check` was run on Node.js `24.22.1` / npm `11.19.1`: 27 tests passed, typecheck/ESLint/Prettier passed, the client and server build steps completed, 13 routes were prerendered, and static-output verification passed.
 

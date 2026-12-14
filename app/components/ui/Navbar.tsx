@@ -102,13 +102,6 @@ export function Navbar() {
 						>
 							{t("nav.projects")}
 						</NavLink>
-						<NavLink
-							to={`/${currentLang}/contact`}
-							className={navLinkClass}
-							onClick={closeMenu}
-						>
-							{t("nav.contact")}
-						</NavLink>
 					</nav>
 
 					<div className="flex items-center gap-2 border-t border-slate-200 pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-5 dark:border-slate-800">

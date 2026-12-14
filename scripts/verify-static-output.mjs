@@ -58,11 +58,9 @@ const staticRoutes = [
 	"/en",
 	"/en/about",
 	"/en/projects",
-	"/en/contact",
 	"/id",
 	"/id/about",
 	"/id/projects",
-	"/id/contact",
 ];
 
 const projectSlugs = readdirSync(projectsDir, { withFileTypes: true })
@@ -101,26 +99,6 @@ for (const routePath of staticRoutes) {
 		/<meta\s+name="googlebot"\s+content="notranslate"/i,
 		`Prerendered route ${routePath} must not disable translated search results.`,
 	);
-}
-
-for (const lang of ["en", "id"]) {
-	const homeHtml = readOutputFile(
-		outputFileForRoute(`/${lang}`),
-		`Home route ${lang}`,
-	);
-	assert.match(homeHtml, /Upwork Messages/);
-	assert.doesNotMatch(
-		homeHtml,
-		/mailto:|tel:|github\.com\/wahyukmr/i,
-		`Home route ${lang} must not present a personal contact channel.`,
-	);
-
-	const contactHtml = readOutputFile(
-		outputFileForRoute(`/${lang}/contact`),
-		`Contact route ${lang}`,
-	);
-	assert.match(contactHtml, /Upwork Messages/);
-	assert.doesNotMatch(contactHtml, /mailto:|tel:|github\.com\/wahyukmr/i);
 }
 
 const rootHtml = readOutputFile(

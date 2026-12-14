@@ -37,7 +37,6 @@ const REQUIRED_ROUTE_TEMPLATES = [
 	"/:lang/about",
 	"/:lang/projects",
 	"/:lang/projects/:slug",
-	"/:lang/contact",
 ];
 
 function extractRouteTemplates(

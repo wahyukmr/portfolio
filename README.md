@@ -8,7 +8,7 @@ The site publishes English and Indonesian pages, uses Markdown files for project
 
 ## What is included
 
-- Home, About, Projects, project detail, and Contact pages.
+- Home, About, Projects, project detail pages.
 - English (`/en`) and Indonesian (`/id`) versions of each published page.
 - Build-time prerendering for the root language selector, localized routes, and project detail pages.
 - A static `404.html` and a deployment configuration that does not turn unknown URLs into HTTP 200 responses.

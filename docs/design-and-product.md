@@ -32,22 +32,21 @@ The portfolio is not intended to become a CMS or project administration dashboar
 | ------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Recruiter or hiring manager     | Understand the owner's direction and inspect selected work.            | Positioning, relevant capabilities, project status, and contribution.      |
 | Developer or technical reviewer | Understand how a project was structured and what trade-offs were made. | Case-study detail, technical approach, source-code links, and limitations. |
-| Prospective collaborator        | Decide whether the work and approach are relevant.                     | Work samples, collaboration context, and the available contact path.       |
+| Prospective collaborator        | Decide whether the work and approach are relevant.                     | Work samples, and collaboration context.                                   |
 
-The Home page should not require a visitor to understand the 3D hero before they can reach Projects or Contact.
+The Home page should not require a visitor to understand the 3D hero before they can reach Projects.
 
 ## Information architecture
 
 Public content routes use explicit locale prefixes. The root route is a language-selection entry point rather than a canonical content page.
 
-| Page           | English route        | Indonesian route     | Purpose                                                                                           |
-| -------------- | -------------------- | -------------------- | ------------------------------------------------------------------------------------------------- |
-| Home           | `/en`                | `/id`                | Professional positioning, selected work, capabilities, working principles, and a path to Contact. |
-| About          | `/en/about`          | `/id/about`          | Background, approach to problem solving, and current professional direction.                      |
-| Projects       | `/en/projects`       | `/id/projects`       | Browse the published case studies.                                                                |
-| Project detail | `/en/projects/:slug` | `/id/projects/:slug` | Read one project through the shared case-study structure.                                         |
-| Contact        | `/en/contact`        | `/id/contact`        | Explain the appropriate professional communication path.                                          |
-| Language entry | `/`                  | —                    | Resolve a preferred language, with English as the fallback.                                       |
+| Page           | English route        | Indonesian route     | Purpose                                                                        |
+| -------------- | -------------------- | -------------------- | ------------------------------------------------------------------------------ |
+| Home           | `/en`                | `/id`                | Professional positioning, selected work, capabilities, and working principles. |
+| About          | `/en/about`          | `/id/about`          | Background, approach to problem solving, and current professional direction.   |
+| Projects       | `/en/projects`       | `/id/projects`       | Browse the published case studies.                                             |
+| Project detail | `/en/projects/:slug` | `/id/projects/:slug` | Read one project through the shared case-study structure.                      |
+| Language entry | `/`                  | —                    | Resolve a preferred language, with English as the fallback.                    |
 
 Do not add project filters, tags, or search until the number and variety of published projects justify the added interface. The initial set is small enough for a clear editorial listing.
 
@@ -57,11 +56,10 @@ Do not add project filters, tags, or search until the number and variety of publ
 
 The current Home page is organized around five sections:
 
-1. **Hero:** the owner's name and positioning, a short supporting statement, links to Projects and Contact, and the decorative hero visual.
+1. **Hero:** the owner's name and positioning, a short supporting statement, links to Projects, and the decorative hero visual.
 2. **Selected work:** a featured project and a supporting project, with role, contribution, status, and project metadata presented by the shared card component.
 3. **Capabilities:** a small set of capability statements, each linked to a case study that provides context for the claim.
 4. **Working principles:** a concise explanation of how the owner approaches product and engineering work, linked to About.
-5. **Contact path:** a final invitation to continue through the Contact page.
 
 The hero text and navigation are the primary content. The visual is secondary and may remain a static illustration.
 
@@ -78,12 +76,6 @@ A project card should let a visitor identify the project, understand its general
 Use a shared case-study structure, with optional sections rather than filler. A useful sequence is overview and status; context or problem hypothesis; scope, goals, and constraints; owner's role and contribution; product and UX decisions; technical approach; selected implementation details; challenges and trade-offs; available evidence; and limitations/current status.
 
 Omit a section when the project has no meaningful evidence. Do not add generic paragraphs merely to make two case studies appear equally comprehensive.
-
-### Contact
-
-The current Contact experience is intentionally informational rather than a form. The owner uses the portfolio as a work sample in Upwork proposals and has chosen not to publish direct personal contact details here. Visitors who found the portfolio through Upwork are directed to keep pre-contract questions and discussions in Upwork Messages.
-
-Do not add an email address, phone number, physical address, social handle, or another direct messaging identifier to the site without revisiting that decision. Project demo and repository links are evidence of work, not contact calls to action.
 
 ## Visual direction
 

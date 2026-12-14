@@ -183,12 +183,7 @@ async function main() {
 	const projectSlugs = getProjectSlugs();
 	const indexableRoutes = [];
 	for (const lang of SUPPORTED_LANGS) {
-		indexableRoutes.push(
-			`/${lang}`,
-			`/${lang}/about`,
-			`/${lang}/projects`,
-			`/${lang}/contact`,
-		);
+		indexableRoutes.push(`/${lang}`, `/${lang}/about`, `/${lang}/projects`);
 		for (const slug of projectSlugs) {
 			indexableRoutes.push(`/${lang}/projects/${slug}`);
 		}
@@ -396,34 +391,6 @@ async function main() {
 			failures,
 			passes,
 		);
-
-		if (routePath.endsWith("/contact") || routePath === `/${lang}`) {
-			check(
-				/Upwork Messages/i.test(body),
-				`${routePath} directs pre-contract Upwork discussions to Upwork Messages`,
-				failures,
-				passes,
-			);
-			const contactPatterns = [
-				/mailto:/i,
-				/tel:/i,
-				/github\.com\/wahyukmr/i,
-				/linkedin\.com/i,
-				/instagram\.com/i,
-				/twitter\.com/i,
-				/x\.com/i,
-				/t\.me/i,
-				/wa\.me/i,
-				/discord\.gg/i,
-			];
-			check(
-				!contactPatterns.some((pattern) => pattern.test(body)) &&
-					!/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(body),
-				`${routePath} does not expose a direct personal contact route`,
-				failures,
-				passes,
-			);
-		}
 	}
 
 	const robotsResult = await request("/robots.txt");

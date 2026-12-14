@@ -96,19 +96,15 @@ This file records decisions that explain the current implementation. It keeps th
 
 **Evidence and limits:** The recorded performance review measured a `HeroSceneCanvas` build chunk of 919.79 kB minified / 242.95 kB gzip and approximately 230 kB transferred with Brotli on a Netlify Deploy Preview. CPU-throttled idle traces did not show a recurring application scripting loop. These observations do not establish a physical low-end device performance budget or isolate GPU cost. See [Performance](./performance.md).
 
-## ADR-014 — Fix the production origin and keep the portfolio contact surface limited
+## ADR-014 — Fix the production origin
 
 **Status:** Accepted (11 December 2026)
 
 **Production origin decision:** `https://wahyukmr.netlify.app` is the configured production origin in `app/lib/site-config.ts`. On Netlify builds, the built-in `URL` must normalize to the same origin. Local builds use the configured production origin by default; `VITE_SITE_URL` is an explicit override for local testing. `DEPLOY_URL` and `DEPLOY_PRIME_URL` are not canonical origins.
 
-**Contact decision:** Do not publish a personal email address, phone number, physical address, social-media handle, or direct messaging identifier on the portfolio. Home and Contact direct visitors who discovered the work through Upwork to continue pre-contract discussions in Upwork Messages. Project demo and source links remain work evidence rather than contact channels.
-
 **Search and social metadata:** The bilingual site should not opt out of translated search-result titles/snippets. Indexable routes provide localized Open Graph and Twitter text metadata. A default social image is not fabricated; the dashboard cover is explicitly an illustration and is not used as a product screenshot or social preview image.
 
 **Security and caching:** Netlify sets `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, a limited Permissions Policy, and a deliberately scoped CSP. Fingerprinted assets are immutable; stable-name fonts, `robots.txt`, and `sitemap.xml` are revalidated. This CSP is not a complete strict script/style policy.
-
-**Open verification:** The source record identifies the production origin and contact decision. The exact hostname's acceptance in the intended Upwork portfolio editor, production-origin smoke testing, and any external linked-site contact review are separate owner checks; source-level metadata tests do not prove those external conditions.
 
 ## Review rule
 

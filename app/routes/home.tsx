@@ -64,12 +64,6 @@ export default function HomePage() {
 								↗
 							</span>
 						</Link>
-						<Link
-							to={`/${activeLang}/contact`}
-							className="inline-flex items-center border-b border-slate-400 pb-1 text-sm font-semibold text-slate-700 hover:border-slate-800 dark:border-slate-600 dark:text-slate-300 dark:hover:border-white"
-						>
-							{t("hero.contactLink")}
-						</Link>
 					</div>
 				</div>
 				<div className="space-y-5 md:mb-2">
@@ -172,26 +166,6 @@ export default function HomePage() {
 						{t("philosophy.link")} ↗
 					</Link>
 				</div>
-			</section>
-
-			<section className="grid gap-6 border-t-2 border-teal-700 pt-8 md:grid-cols-[1fr_auto] md:items-end dark:border-teal-300">
-				<div className="max-w-2xl space-y-3">
-					<p className="font-mono text-xs tracking-widest text-slate-500 uppercase dark:text-slate-400">
-						04 / {t("homeContact.label")}
-					</p>
-					<h2 className="font-display text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
-						{t("homeContact.title")}
-					</h2>
-					<p className="text-base leading-7 text-slate-600 dark:text-slate-300">
-						{t("homeContact.body")}
-					</p>
-				</div>
-				<Link
-					to={`/${activeLang}/contact`}
-					className="inline-flex w-fit items-center border-b border-teal-700 pb-1 text-sm font-semibold text-teal-800 dark:text-teal-300"
-				>
-					{t("homeContact.link")} ↗
-				</Link>
 			</section>
 		</div>
 	);

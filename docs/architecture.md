@@ -23,22 +23,22 @@ Node.js is pinned to `24.22.1` in `.nvmrc` and `.node-version`. npm is pinned to
 
 ## Code responsibilities
 
-| Location                                          | Responsibility                                                                                                            |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `app/root.tsx`                                    | HTML document shell, metadata slots, shared providers, global links, and route error boundary.                            |
-| `app/routes.ts`                                   | Route tree for the language selector, locale layout, content pages, project details, and not-found routes.                |
-| `app/routes/*.tsx`                                | Page-level metadata and composition for Home, About, Projects, project details, Contact, redirects, and not-found states. |
-| `app/components/providers/ThemeProvider.tsx`      | Root-level theme preference store and synchronization with browser storage and system preference.                         |
-| `app/components/ui/`                              | Shared navigation, theme control, and project-card presentation.                                                          |
-| `app/components/three/`                           | Isolated hero visual, procedural scene, eligibility gate, and WebGL failure handling.                                     |
-| `app/lib/i18n.ts` and `use-locale-translation.ts` | Translation resources and locale-aware React translation access.                                                          |
-| `app/lib/site-config.ts`                          | Supported locales, initial language selection, and canonical site-origin validation.                                      |
-| `app/lib/project-content.ts`                      | YAML frontmatter parsing, strict metadata validation, and constrained Markdown-to-HTML rendering.                         |
-| `app/lib/projects.ts`                             | Discovery and eager loading of localized project Markdown and image assets, project lookup, sorting, and Home selection.  |
-| `app/content/projects/`                           | Published EN/ID case-study content and project-local media.                                                               |
-| `react-router.config.ts`                          | Static-rendering mode, route-template expansion, project-locale validation, sitemap, and robots generation.               |
-| `netlify.toml`                                    | Static publish directory, build environment, redirect behavior, response headers, and caching rules.                      |
-| `scripts/` and `tests/`                           | Toolchain, static-output, deployment, HTML parsing, and project-content verification.                                     |
+| Location                                          | Responsibility                                                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `app/root.tsx`                                    | HTML document shell, metadata slots, shared providers, global links, and route error boundary.                           |
+| `app/routes.ts`                                   | Route tree for the language selector, locale layout, content pages, project details, and not-found routes.               |
+| `app/routes/*.tsx`                                | Page-level metadata and composition for Home, About, Projects, project details, redirects, and not-found states.         |
+| `app/components/providers/ThemeProvider.tsx`      | Root-level theme preference store and synchronization with browser storage and system preference.                        |
+| `app/components/ui/`                              | Shared navigation, theme control, and project-card presentation.                                                         |
+| `app/components/three/`                           | Isolated hero visual, procedural scene, eligibility gate, and WebGL failure handling.                                    |
+| `app/lib/i18n.ts` and `use-locale-translation.ts` | Translation resources and locale-aware React translation access.                                                         |
+| `app/lib/site-config.ts`                          | Supported locales, initial language selection, and canonical site-origin validation.                                     |
+| `app/lib/project-content.ts`                      | YAML frontmatter parsing, strict metadata validation, and constrained Markdown-to-HTML rendering.                        |
+| `app/lib/projects.ts`                             | Discovery and eager loading of localized project Markdown and image assets, project lookup, sorting, and Home selection. |
+| `app/content/projects/`                           | Published EN/ID case-study content and project-local media.                                                              |
+| `react-router.config.ts`                          | Static-rendering mode, route-template expansion, project-locale validation, sitemap, and robots generation.              |
+| `netlify.toml`                                    | Static publish directory, build environment, redirect behavior, response headers, and caching rules.                     |
+| `scripts/` and `tests/`                           | Toolchain, static-output, deployment, HTML parsing, and project-content verification.                                    |
 
 The application keeps route composition and reusable presentation components separate without introducing a global state store for static project records. The data is repository-controlled and does not need a runtime API.
 
@@ -52,8 +52,7 @@ The application keeps route composition and reusable presentation components sep
 | `/:lang`                | `lang-layout.tsx` plus `home.tsx` | Localized Home.                                              |
 | `/:lang/about`          | `about.tsx`                       | Localized About.                                             |
 | `/:lang/projects`       | `projects.tsx`                    | Localized project listing.                                   |
-| `/:lang/projects/:slug` | `project-detail.tsx`              | Localized case-study detail.                                 |
-| `/:lang/contact`        | `contact.tsx`                     | Localized Contact page.                                      |
+| `/:lang/projects/:slug` | `project-detail.tsx`              | Localized case-study detail.                                 |     |
 | `/:lang/*` and `/*`     | `not-found.tsx`                   | Client-side not-found presentation for unmatched navigation. |
 
 Only `en` and `id` are supported. The root route reads `preferred_lang` from localStorage first, then checks `navigator.language`, and finally falls back to English. An invalid stored value is ignored. The redirect uses client navigation with `replace`; `/` is marked `noindex, nofollow` and is not included in the sitemap.
@@ -67,7 +66,7 @@ The locale layout sets the document language and emits locale-aware metadata. Th
 The `prerender()` implementation:
 
 1. Extracts concrete route templates from `app/routes.ts`.
-2. Confirms that the required root, locale, About, Projects, project-detail, and Contact templates exist.
+2. Confirms that the required root, locale, About, Projects, and project-detail templates exist.
 3. Reads the project directories under `app/content/projects/` and validates each slug against a lowercase kebab-case pattern.
 4. Requires both `en.md` and `id.md` for every discovered project.
 5. Expands `:lang` using the supported locales and `:slug` using the discovered project slugs.

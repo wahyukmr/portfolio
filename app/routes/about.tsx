@@ -98,12 +98,6 @@ export default function AboutPage() {
 					>
 						{t("about.projectsLink")} ↗
 					</Link>
-					<Link
-						to={`/${activeLang}/contact`}
-						className="border-b border-slate-400 pb-1 text-sm font-semibold text-slate-700 dark:border-slate-600 dark:text-slate-300"
-					>
-						{t("about.contactLink")}
-					</Link>
 				</div>
 			</section>
 		</article>
