@@ -104,7 +104,7 @@ test("rejects malformed project metadata URLs", () => {
 	);
 });
 
-test("rejects project statuses outside the blueprint vocabulary", () => {
+test("rejects project statuses outside the supported set", () => {
 	const invalidMetadata = requiredMetadata.replace("study-case", "client-work");
 
 	assert.throws(

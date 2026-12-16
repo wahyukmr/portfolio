@@ -68,9 +68,9 @@ This file records decisions that explain the current implementation. It keeps th
 
 **Reasoning:** A standard YAML parser handles the metadata format consistently; the strict schema rejects unknown fields and invalid metadata; and the custom renderer narrows which markup can become active HTML.
 
-**Consequences:** `yaml`, `zod`, and `marked` are direct runtime dependencies. Invalid frontmatter, duplicate YAML keys, unknown schema fields, unsupported status values, unsafe metadata URLs, or incomplete cover metadata fail content parsing. Raw HTML is escaped, link protocols are restricted, and image URLs must use HTTP or HTTPS.
+**Consequences:** `yaml`, `zod`, and `marked` are direct development dependencies used by the content generator and tests, not browser runtime dependencies. Invalid frontmatter, duplicate YAML keys, unknown schema fields, unsupported status values, unsafe metadata URLs, or incomplete cover metadata fail content generation. Raw HTML is escaped, link protocols are restricted, and image URLs must use HTTP or HTTPS.
 
-**Trade-off:** The current `projects.ts` module eagerly imports, parses, validates, and renders all localized Markdown during module initialization. This keeps the content interface simple but adds content-processing code to the client-side path. Moving validated/rendered content generation to build time remains a performance investigation, not an implemented optimization.
+**Trade-off:** The parser and renderer remain part of the repository's build/test toolchain, so clean builds require development dependencies. The generated HTML is trusted only because it is produced by the constrained renderer; raw HTML remains escaped and URL protocols remain restricted.
 
 ## ADR-012 — Use one canonical site origin for SEO metadata
 
@@ -105,6 +105,32 @@ This file records decisions that explain the current implementation. It keeps th
 **Search and social metadata:** The bilingual site should not opt out of translated search-result titles/snippets. Indexable routes provide localized Open Graph and Twitter text metadata. A default social image is not fabricated; the dashboard cover is explicitly an illustration and is not used as a product screenshot or social preview image.
 
 **Security and caching:** Netlify sets `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, a limited Permissions Policy, and a deliberately scoped CSP. Fingerprinted assets are immutable; stable-name fonts, `robots.txt`, and `sitemap.xml` are revalidated. This CSP is not a complete strict script/style policy.
+
+## ADR-015 — Compile localized project content before the app bundle
+
+**Status:** Accepted (14 December 2026)
+
+**Decision:** Validate project frontmatter and render localized Markdown before React Router/Vite builds the application. The generator writes a TypeScript module containing prepared project records and Vite-managed cover-image URLs. Browser modules consume that generated data rather than importing the YAML parser, Zod schema, or Marked renderer.
+
+**Context:** The previous `app/lib/projects.ts` used eager `import.meta.glob` imports and performed YAML parsing, schema validation, and Markdown rendering when the project module initialized. Project selectors are used by page routes, so this processing path could enter browser JavaScript despite all content being repository-controlled and known at build time.
+
+**Alternatives considered:** Keep eager client-side parsing; dynamically import a parser when a project detail page opens; or compile the content before the application bundle is generated. Dynamic loading would defer the parser cost but would still ship content-processing code to visitors. The content is static and should be validated before publication, so pre-build generation has the clearest boundary.
+
+**Consequences:** `scripts/generate-project-content.mjs` runs before `dev`, `typecheck`, and `build` and delegates to the reusable `scripts/content/project-content-generator.mjs` module. It requires the development dependencies `yaml`, `zod`, and `marked`. The generated `app/generated/projects.ts` is ignored by Git and recreated by the generator. Invalid locale pairs, metadata, or cover paths fail generation rather than being deferred to browser execution. The development watcher is documented separately in ADR-016.
+
+**Verification:** The static-output verifier checks that known parser/validation markers are absent from generated client JavaScript. A fresh production build and before/after bundle measurement are still required before claiming a quantified size or runtime improvement.
+
+## ADR-016 — Regenerate project content while the development server is running
+
+**Status:** Accepted (15 December 2026)
+
+**Context:** Project case-study content is edited more frequently, so requiring a development-server restart after each Markdown or cover change creates unnecessary interruption. The compiler already exists as a reusable function and can be called by both the CLI and Vite development integration.
+
+**Decision:** Keep a single content compiler and expose it through a Vite development-only watcher. Watch project Markdown, project-directory changes, and supported cover assets. Debounce file-system events before regeneration. Reload the browser only after a valid generation or a cover-image change.
+
+**Failure behavior:** A validation error is reported in the development terminal. The generator writes to a temporary file and replaces the previous generated module only after all project records validate, so an incomplete edit does not replace the last valid output. The developer corrects the source file and the next watcher event retries generation.
+
+**Consequences:** Content edits are reflected locally without restarting Vite. The watcher is not part of production execution. New content still requires a successful static build and deployment before it appears on the public site. The watcher is not a CMS or a runtime content service.
 
 ## Review rule
 

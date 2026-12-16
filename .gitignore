@@ -40,3 +40,10 @@ Desktop.ini
 # Temporary files
 *.tmp
 *.bak
+
+# Generated project content module
+app/generated/
+
+# Playwright artifacts
+playwright-report/
+test-results/

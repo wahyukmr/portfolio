@@ -11,8 +11,9 @@ import unusedImports from "eslint-plugin-unused-imports";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-const sourceFiles = ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"];
+const sourceFiles = ["app/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"];
 const configFiles = ["**/*.config.{js,mjs,cjs,ts,mts,cts}"];
+const nodeFiles = ["scripts/**/*.{js,mjs,cjs}", "tests/**/*.{js,mjs,cjs}"];
 
 export default defineConfig([
 	// 1. Ignore generated files & directories
@@ -23,6 +24,7 @@ export default defineConfig([
 		"**/coverage/**",
 		"**/.netlify/**",
 		"**/.react-router/**",
+		"**/app/generated/**",
 	]),
 
 	// 2. Base JS & TypeScript rules
@@ -104,7 +106,13 @@ export default defineConfig([
 
 	// 6. Khusus File Konfigurasi & Server (Node Environment)
 	{
-		files: [...configFiles, "**/entry.server.{js,jsx,ts,tsx}", "**/server/**"],
+		files: [
+			...configFiles,
+			...nodeFiles,
+			"react-router.config.ts",
+			"**/entry.server.{js,jsx,ts,tsx}",
+			"**/server/**",
+		],
 		languageOptions: {
 			globals: {
 				...globals.node,

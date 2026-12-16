@@ -14,7 +14,6 @@ export default {
 	// Tailwind CSS v4
 	plugins: ["prettier-plugin-tailwindcss"],
 	tailwindStylesheet: "./app/app.css",
-	tailwindFunctions: ["clsx"],
 
 	// Overrides khusus file Markdown agar frontmatter tidak terpecah
 	overrides: [

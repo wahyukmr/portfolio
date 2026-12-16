@@ -56,7 +56,6 @@ export const links: Route.LinksFunction = () => [
 	},
 	{ rel: "manifest", href: "/site.webmanifest" },
 	{ rel: "shortcut icon", href: "/favicon.ico" },
-	{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
 	{
 		rel: "icon",
 		type: "image/png",

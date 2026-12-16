@@ -82,13 +82,13 @@ coverKind: screenshot
 
 Do not label an illustration as a screenshot. The distinction appears in project presentation and also affects whether the cover is eligible for social-image metadata.
 
-The current image glob discovers PNG, JPG, JPEG, WebP, and AVIF files inside project folders. The cover path must be relative, must not traverse outside the project folder, and must resolve to an imported image. Absolute paths, backslashes, and `..` path segments are rejected by the resolver. When a cover is set but cannot be found, project loading fails.
+The build-time generator accepts PNG, JPG, JPEG, WebP, and AVIF files inside project folders. The cover path must be relative, must not traverse outside the project folder, and must resolve to a regular file within that project directory. Absolute paths, backslashes, `.`/`..` path segments, unsupported extensions, missing files, and symlink targets outside the project directory are rejected. When a cover is set but cannot be resolved, content generation fails.
 
 `coverAlt` should explain the image's useful content rather than repeat the project title. Decorative details that add no information can be omitted from the description.
 
 ## Markdown body
 
-The body is parsed with Marked in GitHub-Flavored Markdown mode. The current renderer deliberately does not support active raw HTML: HTML in the source is escaped and displayed as text.
+The body is rendered with Marked in GitHub-Flavored Markdown mode by the pre-build generator. The current renderer deliberately does not support active raw HTML: HTML in the source is escaped and displayed as text. The generated HTML is included in the static project records; the browser does not parse the Markdown source.
 
 Links in the Markdown body are retained only when their URL uses an accepted protocol (`http`, `https`, `mailto`, or `tel`). Images are retained only for HTTP or HTTPS URLs. Protocol-relative URLs and unsafe schemes are not emitted as active links or images. Metadata fields `demoUrl` and `repoUrl` are stricter and accept only absolute HTTP/HTTPS URLs.
 
@@ -118,8 +118,9 @@ The `status` field is editorial metadata, not a quality rating. `completed` mean
 2. Keep the slug identical across both locales.
 3. Add media inside the same project directory and set `cover`, `coverAlt`, and `coverKind` together when using a cover.
 4. Check every outbound demo/repository URL and ensure the content describes its current destination.
-5. Run `npm test` and `npm run check` with the pinned Node.js/npm toolchain.
-6. Inspect the generated project detail routes in both languages, including the cover caption and long-form reading layout.
-7. Build and deploy the static output; content changes are not visible on the hosted site until deployment completes.
+5. Keep `npm run dev` running. The Vite content watcher detects Markdown, project-folder, and supported cover-asset changes, waits briefly for an editor to finish writing, regenerates the module, and reloads the browser. If a file is temporarily invalid while you edit it, the terminal reports the validation error and the previous valid content remains active until the source is corrected.
+6. Run `npm run generate:content` when you want to validate and regenerate the content explicitly. Run `npm test` for unit/integration coverage and `npm run check` for the full quality gate, including built-site browser tests.
+7. Inspect the project detail routes in both languages, including cover media and long-form reading layout.
+8. Build and deploy the static output; local watcher updates do not publish content. Content changes become public only after a successful build and deployment.
 
-For a new directory, no hand-edited route list is needed. The build discovers its slug and generates the two localized detail routes automatically.
+For a new directory, no hand-edited route list is needed. The content generator validates the locale files and emits the project data; React Router discovers the slug and generates the two localized detail routes automatically. Do not commit `app/generated/projects.ts`; it is recreated by the scripts.

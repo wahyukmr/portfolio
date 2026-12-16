@@ -169,6 +169,24 @@ const notFoundHtml = readOutputFile(
 	path.join(outputDir, "404.html"),
 	"Static custom 404 page",
 );
+assert.ok(
+	existsSync(path.join(root, "public", "favicon-96x96.png")),
+	"The configured PNG favicon must exist in public/.",
+);
+assert.ok(
+	existsSync(path.join(outputDir, "favicon-96x96.png")),
+	"The configured PNG favicon must be copied to the static output.",
+);
+assert.equal(
+	existsSync(path.join(root, "public", "favicon.svg")),
+	false,
+	"The oversized embedded-raster SVG favicon must stay removed.",
+);
+assert.equal(
+	existsSync(path.join(outputDir, "favicon.svg")),
+	false,
+	"The removed SVG favicon must not be published in the static output.",
+);
 assert.match(notFoundHtml, /noindex/i, "The static 404 page must be noindex.");
 assert.match(
 	notFoundHtml,
@@ -184,6 +202,27 @@ assert.match(
 	notFoundHtml,
 	/localStorage\.getItem\("theme"\)/,
 	"The 404 page should respect the stored theme.",
+);
+assert.match(
+	notFoundHtml,
+	/favicon-96x96\.png/,
+	"The static 404 page must use an existing PNG favicon.",
+);
+assert.doesNotMatch(
+	notFoundHtml,
+	/favicon\.svg/,
+	"The static 404 page must not reference the removed oversized SVG favicon.",
+);
+
+const assetsDirectory = path.join(outputDir, "assets");
+const clientJavaScript = readdirSync(assetsDirectory)
+	.filter((fileName) => fileName.endsWith(".js"))
+	.map((fileName) => readFileSync(path.join(assetsDirectory, fileName), "utf8"))
+	.join("\n");
+assert.doesNotMatch(
+	clientJavaScript,
+	/Invalid project metadata in|Invalid YAML frontmatter in|parseDocument|ZodError|marked\.parse|Marked\.Renderer/,
+	"YAML parsing and project schema validation must stay out of client JavaScript bundles.",
 );
 assert.doesNotMatch(
 	notFoundHtml,

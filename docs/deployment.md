@@ -27,7 +27,7 @@ The checked-in `netlify.toml` declares:
 | npm                 | `11.19.1`       |
 | Development command | `npm run dev`   |
 
-The build script runs toolchain verification, `react-router build`, and `scripts/verify-static-output.mjs`. A content or route change is not reflected on the hosted site until a new build is deployed.
+The build script runs toolchain verification, `scripts/generate-project-content.mjs`, `react-router build`, and `scripts/verify-static-output.mjs`. The build requires development dependencies because the content generator uses YAML, Zod, and Marked before Vite creates the browser bundles. A content or route change is not reflected on the hosted site until a new build is deployed.
 
 ## Canonical origin
 
@@ -42,7 +42,7 @@ If the production domain changes, update `PRODUCTION_SITE_URL`, the static-outpu
 
 ## Static output and HTTP 404 behavior
 
-The build prerenders the root language entry, the EN/ID Home, About, Projects pages, and both locale versions of every discovered project detail page. It writes `sitemap.xml` and `robots.txt` into `build/client`.
+The build prerenders the root language entry, the EN/ID Home, About, and Projects pages, and both locale versions of every discovered project detail page. It writes `sitemap.xml` and `robots.txt` into `build/client`.
 
 The root `/` page performs a client-side locale redirect and is marked noindex. The public content pages use localized canonical and alternate language links. Unknown direct URLs must return a genuine HTTP 404, not the generated application fallback with status 200.
 
@@ -84,14 +84,13 @@ The verifier returns a non-zero exit code when it finds failures. It distinguish
 
 A Deploy Preview verification recorded on 12 December 2026 reported **303 passed, 0 warnings, and 0 failures**. It covered the published EN/ID routes, metadata, robots/sitemap, 404 behavior, configured headers/cache rules, font and hero asset delivery, and Brotli compression.
 
-The same record reports that `npm run check` was run on Node.js `24.22.1` / npm `11.19.1`: 27 tests passed, typecheck/ESLint/Prettier passed, the client and server build steps completed, 13 routes were prerendered, and static-output verification passed.
+The same record reports that `npm run check` was run on Node.js `24.22.1` / npm `11.19.1`: 27 tests passed, typecheck/ESLint/Prettier passed, the client and server build steps completed, 13 routes were prerendered, and static-output verification passed. This is the recorded pre-change baseline; the P1 code changes require a fresh run before they can be considered verified.
 
 These are dated results preserved from the source documentation. They were not reproduced during this documentation change. The recorded follow-up checks were:
 
 - run a smoke check against the production origin after publishing the approved build;
 - complete Google Search Console property verification and inspect indexing status;
-- test whether the exact Netlify hostname is accepted in the intended Upwork portfolio editor;
 - review linked external project destinations and their public content;
 - provide a real social preview image only when a suitable project screenshot is available.
 
-A passing Deploy Preview verifier does not prove that Google has indexed the site, that Upwork accepts the hostname, that external linked sites meet every platform requirement, or that the production origin serves the same deployment.
+A passing Deploy Preview verifier does not prove that Google has indexed the site, that external linked sites meet every platform requirement, or that the production origin serves the same deployment.

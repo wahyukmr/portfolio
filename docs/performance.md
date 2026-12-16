@@ -6,7 +6,7 @@ This document records the performance choices and observations available in the 
 
 The Home page should expose its positioning, navigation, and project links without waiting for a 3D scene. The 3D element is deliberately optional. Project imagery should retain its aspect ratio and should not block the main text. Below-the-fold media and noncritical visual work should not be pulled into the initial experience without a clear reason.
 
-The current architecture applies these priorities in the hero scene and through lazy image behavior in project content. It still has a content-processing cost in the client bundle; see the known follow-up below.
+The current architecture applies these priorities in the hero scene and through the build-time project-content pipeline. Project Markdown parsing and rendering are performed before the app bundle is built; the browser consumes prepared records. The size and runtime effect of this change still need to be measured from a fresh production build.
 
 ## Hero scene loading strategy
 
@@ -40,11 +40,13 @@ An earlier trace contained one `Major GC` event of 80.5 ms; it did not recur in 
 
 The owner also supplied a CPU 4× page-initialization trace with a recorded `Layout` entry of 1,190.3 ms and entries associated with `getRegex`, `blockTokens`, and `list` in the projects chunk. That trace covered full page initialization, not an isolated hero measurement. It does not prove that the hero Canvas caused the layout or Markdown-processing cost.
 
-## Content-processing follow-up
+## Build-time project-content generation
 
-The current `app/lib/projects.ts` uses eager `import.meta.glob` imports for all localized Markdown files and initializes `allProjects` at module load. Each file is parsed through YAML and Zod and rendered through Marked before the route reads project records. The Home route imports `getSelectedProjects()`, so the project module can bring the Markdown processing path into the client bundle even though Home primarily needs project-card data.
+The earlier source snapshot imported every localized Markdown file through eager `import.meta.glob` calls. `app/lib/projects.ts` parsed YAML, validated metadata with Zod, and rendered the body with Marked when the project module initialized. The Home route imported project selectors, so that processing path was reachable from the browser bundle even though the page mainly needed prepared card data.
 
-This is a source-level observation and a plausible contributor to the tokenization entries in the supplied trace; it is not a quantified before/after performance result. A future improvement could validate and render content at build time, then ship a smaller data representation to the browser. That work should be scoped separately and measured before and after; the Markdown source format does not need to change merely to move the processing boundary.
+The current source moves this work to `scripts/generate-project-content.mjs`. The script validates both locales, renders each Markdown body, resolves cover assets, and writes `app/generated/projects.ts` before development, typecheck, and production build commands. The application module now reads the generated records; `marked`, `yaml`, and `zod` are development dependencies and are not imported by the client runtime.
+
+This is a source-level improvement, not a quantified performance result. The build in the supplied project archive predates the generator change. A fresh build must be completed on the pinned Node.js/npm toolchain before recording new client chunk sizes, transfer estimates, or CPU traces. Do not claim a specific bundle reduction until that comparison exists.
 
 ## Evidence gaps
 

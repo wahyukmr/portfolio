@@ -4,6 +4,7 @@ import { defineConfig, loadEnv } from "vite";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
 
 import { resolveSiteUrl } from "./app/lib/site-config.ts";
+import { projectContentWatcherPlugin } from "./scripts/content/project-content-vite-plugin.mjs";
 
 export default defineConfig(({ mode }) => {
 	const env = loadEnv(mode, process.cwd(), "VITE_");
@@ -23,6 +24,7 @@ export default defineConfig(({ mode }) => {
 		},
 		plugins: [
 			tailwindcss(),
+			projectContentWatcherPlugin(),
 			reactRouter(),
 			ViteImageOptimizer({
 				png: { quality: 80 },

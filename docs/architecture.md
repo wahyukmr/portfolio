@@ -8,37 +8,41 @@ The portfolio is a static, content-driven React application. It has no server-si
 
 ## Runtime and toolchain
 
-| Concern         | Current implementation                      |
-| --------------- | ------------------------------------------- |
-| UI              | React 19 and TypeScript 6                   |
-| Routing         | React Router 8 Framework Mode               |
-| Build           | Vite 8 through the React Router integration |
-| Styling         | Tailwind CSS 4                              |
-| Localization    | i18next and react-i18next                   |
-| Project content | YAML parser, Zod schema, Marked renderer    |
-| Hero visual     | React Three Fiber and Three.js              |
-| Hosting         | Netlify static output                       |
+| Concern         | Current implementation                                        |
+| --------------- | ------------------------------------------------------------- |
+| UI              | React 19 and TypeScript 6                                     |
+| Routing         | React Router 8 Framework Mode                                 |
+| Build           | Vite 8 through the React Router integration                   |
+| Styling         | Tailwind CSS 4                                                |
+| Localization    | i18next and react-i18next                                     |
+| Project content | YAML parser, Zod schema, Marked renderer (build-time tooling) |
+| Hero visual     | React Three Fiber and Three.js                                |
+| Hosting         | Netlify static output                                         |
 
 Node.js is pinned to `24.22.1` in `.nvmrc` and `.node-version`. npm is pinned to `11.19.1` through `package.json`. The exact dependency resolution is recorded in `package-lock.json`; version ranges in `package.json` should not be mistaken for the exact installed versions.
 
 ## Code responsibilities
 
-| Location                                          | Responsibility                                                                                                           |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `app/root.tsx`                                    | HTML document shell, metadata slots, shared providers, global links, and route error boundary.                           |
-| `app/routes.ts`                                   | Route tree for the language selector, locale layout, content pages, project details, and not-found routes.               |
-| `app/routes/*.tsx`                                | Page-level metadata and composition for Home, About, Projects, project details, redirects, and not-found states.         |
-| `app/components/providers/ThemeProvider.tsx`      | Root-level theme preference store and synchronization with browser storage and system preference.                        |
-| `app/components/ui/`                              | Shared navigation, theme control, and project-card presentation.                                                         |
-| `app/components/three/`                           | Isolated hero visual, procedural scene, eligibility gate, and WebGL failure handling.                                    |
-| `app/lib/i18n.ts` and `use-locale-translation.ts` | Translation resources and locale-aware React translation access.                                                         |
-| `app/lib/site-config.ts`                          | Supported locales, initial language selection, and canonical site-origin validation.                                     |
-| `app/lib/project-content.ts`                      | YAML frontmatter parsing, strict metadata validation, and constrained Markdown-to-HTML rendering.                        |
-| `app/lib/projects.ts`                             | Discovery and eager loading of localized project Markdown and image assets, project lookup, sorting, and Home selection. |
-| `app/content/projects/`                           | Published EN/ID case-study content and project-local media.                                                              |
-| `react-router.config.ts`                          | Static-rendering mode, route-template expansion, project-locale validation, sitemap, and robots generation.              |
-| `netlify.toml`                                    | Static publish directory, build environment, redirect behavior, response headers, and caching rules.                     |
-| `scripts/` and `tests/`                           | Toolchain, static-output, deployment, HTML parsing, and project-content verification.                                    |
+| Location                                          | Responsibility                                                                                                                                |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/root.tsx`                                    | HTML document shell, metadata slots, shared providers, global links, and route error boundary.                                                |
+| `app/routes.ts`                                   | Route tree for the language selector, locale layout, content pages, project details, and not-found routes.                                    |
+| `app/routes/*.tsx`                                | Page-level metadata and composition for Home, About, Projects, project details, redirects, and not-found states.                              |
+| `app/components/providers/ThemeProvider.tsx`      | Root-level theme preference store and synchronization with browser storage and system preference.                                             |
+| `app/components/ui/`                              | Shared navigation, theme control, and project-card presentation.                                                                              |
+| `app/components/three/`                           | Isolated hero visual, procedural scene, eligibility gate, and WebGL failure handling.                                                         |
+| `app/lib/i18n.ts` and `use-locale-translation.ts` | Translation resources and locale-aware React translation access.                                                                              |
+| `app/lib/site-config.ts`                          | Supported locales, initial language selection, and canonical site-origin validation.                                                          |
+| `app/lib/project-content.ts`                      | YAML frontmatter parsing, strict metadata validation, and constrained Markdown-to-HTML rendering used by the build generator and tests.       |
+| `app/lib/projects.ts`                             | Project lookup, locale filtering, sorting, and Home selection over generated project data.                                                    |
+| `scripts/content/project-content-generator.mjs`   | Reusable content compiler that validates localized Markdown, renders HTML, resolves cover assets, and writes the generated TypeScript module. |
+| `scripts/generate-project-content.mjs`            | CLI entry point for explicit generation and pre-dev/typecheck/build generation.                                                               |
+| `scripts/content/project-content-vite-plugin.mjs` | Development-only watcher that regenerates project data after supported content or cover-asset changes.                                        |
+| `app/generated/projects.ts`                       | Generated project records and Vite asset imports; ignored by Git and recreated by the generator.                                              |
+| `app/content/projects/`                           | Published EN/ID case-study content and project-local media.                                                                                   |
+| `react-router.config.ts`                          | Static-rendering mode, route-template expansion, project-locale validation, sitemap, and robots generation.                                   |
+| `netlify.toml`                                    | Static publish directory, build environment, redirect behavior, response headers, and caching rules.                                          |
+| `scripts/` and `tests/`                           | Toolchain, static-output, deployment, HTML parsing, and project-content verification.                                                         |
 
 The application keeps route composition and reusable presentation components separate without introducing a global state store for static project records. The data is repository-controlled and does not need a runtime API.
 
@@ -52,7 +56,7 @@ The application keeps route composition and reusable presentation components sep
 | `/:lang`                | `lang-layout.tsx` plus `home.tsx` | Localized Home.                                              |
 | `/:lang/about`          | `about.tsx`                       | Localized About.                                             |
 | `/:lang/projects`       | `projects.tsx`                    | Localized project listing.                                   |
-| `/:lang/projects/:slug` | `project-detail.tsx`              | Localized case-study detail.                                 |     |
+| `/:lang/projects/:slug` | `project-detail.tsx`              | Localized case-study detail.                                 |
 | `/:lang/*` and `/*`     | `not-found.tsx`                   | Client-side not-found presentation for unmatched navigation. |
 
 Only `en` and `id` are supported. The root route reads `preferred_lang` from localStorage first, then checks `navigator.language`, and finally falls back to English. An invalid stored value is ignored. The redirect uses client navigation with `replace`; `/` is marked `noindex, nofollow` and is not included in the sitemap.
@@ -78,16 +82,20 @@ The root language selector is prerendered separately. Published content routes a
 
 ## Project content pipeline
 
-`app/lib/projects.ts` discovers Markdown files and image assets with eager `import.meta.glob` imports. At module initialization it parses each Markdown file, validates its frontmatter, resolves its optional cover image, and renders the body to HTML. It then exposes locale-filtered lists and slug lookups to the route components.
+Project content is compiled before the application is served or built. The `dev`, `typecheck`, and `build` scripts invoke `scripts/generate-project-content.mjs`. That CLI delegates to the reusable `scripts/content/project-content-generator.mjs` module, which reads each project directory and requires both `en.md` and `id.md`. It parses YAML frontmatter, validates the strict Zod schema, resolves the optional cover inside the same project directory, and renders the Markdown body to HTML with Marked.
 
-`app/lib/project-content.ts` uses `yaml` to parse frontmatter and a strict Zod schema to validate the supported fields. `marked` renders the Markdown body with a custom renderer:
+The generator writes `app/generated/projects.ts`. Cover images are represented by Vite `?url` imports so the normal asset pipeline can fingerprint and optimize them. The generated module is ignored by Git and recreated by the generator; it is not hand-edited. `app/lib/projects.ts` imports these prepared records and exposes locale-filtered lists, sorting, and slug lookups. The browser receives the rendered HTML and project metadata rather than the YAML parser, Zod schema, and Markdown renderer.
+
+During `npm run dev`, `scripts/content/project-content-vite-plugin.mjs` watches the project-content directory for Markdown, project-folder, and supported cover-image events. It debounces bursts of file-system events, reruns the same generator, and asks Vite to reload the browser after valid changes. If generation fails, the error is reported in the terminal and the generator keeps the previous valid module; no partially generated module replaces it. Image changes also trigger a reload even when the generated TypeScript source is unchanged. This watcher is development-only; production builds remain deterministic and compile content once.
+
+`app/lib/project-content.ts` defines the content boundary used by the generator and tests:
 
 - raw HTML is escaped and displayed as text;
 - links are retained only for the accepted URL protocols;
 - images are retained only for HTTP and HTTPS URLs;
 - generated image markup includes alt text and lazy/async decoding attributes.
 
-The project module currently performs this parsing and rendering eagerly in the client-side bundle. This is a known performance consideration; it is not a build-time content compiler yet. See [Performance](./performance.md).
+A generation or validation error stops the CLI command before React Router starts or builds. During development, an invalid edit is logged and the previous valid module remains available until the source is corrected. The initial dev startup, typecheck, and production build regenerate the module automatically.
 
 The exact metadata contract and authoring procedure are documented in [Content authoring](./content-authoring.md).
 
@@ -136,6 +144,6 @@ The CSP is intentionally not represented as a complete strict script/style polic
 
 - The app is static; changing project content requires a rebuild.
 - A project must have both locale files to be included in the generated routes.
-- The current project-content module eagerly parses and renders all localized Markdown in the browser bundle.
+- Project Markdown parsing, Zod validation, and HTML rendering run in the pre-build generator rather than the browser runtime. A production build is still required to measure the resulting bundle size and compare it with the earlier eager-import baseline.
 - The decorative hero scene may not load on smaller/coarse-pointer devices or when reduced motion is enabled.
 - Deployment response behavior must be checked on the actual Netlify URL; static-output verification alone cannot prove the hosted HTTP status codes or response headers.

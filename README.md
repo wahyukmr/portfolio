@@ -8,7 +8,7 @@ The site publishes English and Indonesian pages, uses Markdown files for project
 
 ## What is included
 
-- Home, About, Projects, project detail pages.
+- Home, About, Projects, and project detail pages.
 - English (`/en`) and Indonesian (`/id`) versions of each published page.
 - Build-time prerendering for the root language selector, localized routes, and project detail pages.
 - A static `404.html` and a deployment configuration that does not turn unknown URLs into HTTP 200 responses.
@@ -16,23 +16,23 @@ The site publishes English and Indonesian pages, uses Markdown files for project
 - A root-level light/dark/system theme preference.
 - A lazily loaded, decorative hero sculpture with an SVG fallback.
 
-The two featured case studies are independent study projects, not client engagements. Their pages describe scope, contribution, and limitations separately; synthetic data and educational project features are not presented as validated commercial outcomes.
+The published case studies are independent study projects, not client engagements. Their pages distinguish implemented work from educational requirements and unvalidated product hypotheses; synthetic data is not presented as real merchant or user data.
 
 ## Technology
 
-| Area                         | Technology                                        |
-| ---------------------------- | ------------------------------------------------- |
-| UI                           | React 19, TypeScript 6                            |
-| Routing and static rendering | React Router 8 Framework Mode                     |
-| Build                        | Vite 8                                            |
-| Styling                      | Tailwind CSS 4                                    |
-| Localization                 | i18next, react-i18next                            |
-| Project content              | YAML, Zod, Marked                                 |
-| 3D hero                      | React Three Fiber, Three.js                       |
-| Hosting                      | Netlify                                           |
-| Tests and quality checks     | Node.js test runner, TypeScript, ESLint, Prettier |
+| Area                         | Technology                                                    |
+| ---------------------------- | ------------------------------------------------------------- |
+| UI                           | React 19, TypeScript 6                                        |
+| Routing and static rendering | React Router 8 Framework Mode                                 |
+| Build                        | Vite 8                                                        |
+| Styling                      | Tailwind CSS 4                                                |
+| Localization                 | i18next, react-i18next                                        |
+| Project content              | YAML, Zod, Marked (build-time tooling)                        |
+| 3D hero                      | React Three Fiber, Three.js                                   |
+| Hosting                      | Netlify                                                       |
+| Tests and quality checks     | Node.js test runner, Playwright, TypeScript, ESLint, Prettier |
 
-The dependency ranges are declared in `package.json`; `package-lock.json` records the resolved dependency tree. GSAP and `@react-three/drei` are declared in `package.json` but are not imported by the current application source.
+The dependency ranges are declared in `package.json`; `package-lock.json` records the resolved dependency tree. YAML, Zod, and Marked are development dependencies used by the pre-build content generator and tests. They are not part of the browser runtime. The current hero scene uses React Three Fiber and Three.js; GSAP and Drei are not installed because the application does not use them.
 
 ## Requirements
 
@@ -57,7 +57,7 @@ npm ci
 npm run dev
 ```
 
-The development server runs through React Router's Vite integration.
++The development command generates the localized project-content module before starting React Router's Vite server. While the server is running, a Vite plugin watches project Markdown and supported cover assets. Valid changes are regenerated automatically and trigger a browser reload. If the content is temporarily invalid while you edit it, the error is reported in the terminal and the last valid generated module is kept; fix the source file to trigger another generation. You can also run `npm run generate:content` manually.
 
 ## Verification
 
@@ -67,16 +67,23 @@ Run the complete local quality gate:
 npm run check
 ```
 
-The command verifies the toolchain, generates React Router types, runs the Node test suite, checks TypeScript, runs ESLint and Prettier, builds the static site, and validates the generated output.
+The command verifies the toolchain, generates React Router types, runs Node unit/integration tests, checks TypeScript, runs ESLint and Prettier, builds and validates the static site, then runs Playwright browser tests against the built static output.
 
 Individual commands are available when diagnosing a failure:
 
 ```bash
 npm run typecheck
 npm test
+npm run test:e2e
 npm run lint
 npm run format:check
 npm run build
+```
+
+Install the Playwright Chromium browser once before running browser tests locally:
+
+```bash
+npx playwright install chromium
 ```
 
 After deploying a Netlify Deploy Preview, run the HTTP-level verifier against that preview URL:
@@ -91,7 +98,7 @@ The deployment verifier checks the deployed HTML, route responses, SEO metadata,
 
 Published project records live in `app/content/projects/`. Each project has one Markdown file per supported language (`en.md` and `id.md`). The build discovers project folders and generates localized detail routes from their slugs; no route component needs to be added for a normal project entry.
 
-Read [Content authoring](./docs/content-authoring.md) before adding or changing a case study. The document describes the required frontmatter, image rules, translation pairing, and validation behavior.
+Read [Content authoring](./docs/content-authoring.md) before adding or changing a case study. The document describes the required frontmatter, image rules, translation pairing, and build-time validation/rendering behavior.
 
 ## Documentation
 
