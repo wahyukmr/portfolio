@@ -47,3 +47,6 @@ app/generated/
 # Playwright artifacts
 playwright-report/
 test-results/
+
+# Vitest reports and artifacts
+.vitest/

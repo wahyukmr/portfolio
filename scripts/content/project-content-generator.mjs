@@ -1,5 +1,6 @@
 import {
 	existsSync,
+	lstatSync,
 	mkdirSync,
 	readdirSync,
 	readFileSync,
@@ -53,6 +54,7 @@ function resolveCover(contentRoot, slug, relativePath, markdownPath) {
 	const segments = cleanPath.split(/[\\/]/);
 	if (
 		path.isAbsolute(cleanPath) ||
+		/^[a-z][a-z\d+.-]*:/i.test(cleanPath) ||
 		cleanPath.includes("\\") ||
 		segments.some((segment) => !segment || segment === "." || segment === "..")
 	) {
@@ -148,9 +150,27 @@ export function generateProjectContent({
 		);
 	}
 
-	const projectDirectories = readdirSync(absoluteContentRoot, {
+	const contentRootStats = lstatSync(absoluteContentRoot);
+	if (!contentRootStats.isDirectory() || contentRootStats.isSymbolicLink()) {
+		throw new Error(
+			`Project content root must be a real directory: ${absoluteContentRoot}`,
+		);
+	}
+
+	const contentEntries = readdirSync(absoluteContentRoot, {
 		withFileTypes: true,
-	})
+	});
+	const linkedProjectDirectories = contentEntries.filter((entry) =>
+		entry.isSymbolicLink(),
+	);
+	if (linkedProjectDirectories.length > 0) {
+		throw new Error(
+			"Project content directories must not be symbolic links: " +
+				linkedProjectDirectories.map((entry) => entry.name).join(", "),
+		);
+	}
+
+	const projectDirectories = contentEntries
 		.filter((entry) => entry.isDirectory())
 		.map((entry) => entry.name)
 		.sort();
@@ -169,13 +189,29 @@ export function generateProjectContent({
 		}
 
 		const projectDirectory = path.join(absoluteContentRoot, slug);
-		const markdownFiles = readdirSync(projectDirectory, {
+		const markdownEntries = readdirSync(projectDirectory, {
 			withFileTypes: true,
-		})
-			.filter(
-				(entry) =>
-					entry.isFile() && path.extname(entry.name).toLowerCase() === ".md",
-			)
+		}).filter((entry) => path.extname(entry.name).toLowerCase() === ".md");
+		const linkedMarkdownFiles = markdownEntries.filter((entry) =>
+			entry.isSymbolicLink(),
+		);
+		if (linkedMarkdownFiles.length > 0) {
+			throw new Error(
+				`Project Markdown files must not be symbolic links in ${slug}: ` +
+					linkedMarkdownFiles.map((entry) => entry.name).join(", "),
+			);
+		}
+		const nonFileMarkdownEntries = markdownEntries.filter(
+			(entry) => !entry.isFile(),
+		);
+		if (nonFileMarkdownEntries.length > 0) {
+			throw new Error(
+				`Project Markdown entries must be regular files in ${slug}: ` +
+					nonFileMarkdownEntries.map((entry) => entry.name).join(", "),
+			);
+		}
+		const markdownFiles = markdownEntries
+			.filter((entry) => entry.isFile())
 			.map((entry) => entry.name);
 		const unsupportedMarkdown = markdownFiles.filter(
 			(fileName) => !SUPPORTED_LANGS.some((lang) => fileName === `${lang}.md`),
@@ -190,8 +226,19 @@ export function generateProjectContent({
 
 		for (const lang of SUPPORTED_LANGS) {
 			const markdownPath = path.join(projectDirectory, `${lang}.md`);
-			if (!existsSync(markdownPath) || !statSync(markdownPath).isFile()) {
-				throw new Error(`Missing ${lang}.md for project ${slug}.`);
+			let markdownStats;
+			try {
+				markdownStats = lstatSync(markdownPath);
+			} catch (error) {
+				if (error?.code === "ENOENT") {
+					throw new Error(`Missing ${lang}.md for project ${slug}.`);
+				}
+				throw error;
+			}
+			if (!markdownStats.isFile()) {
+				throw new Error(
+					`Project Markdown must be a regular file (symlinks are not allowed): ${markdownPath}`,
+				);
 			}
 
 			const rawMarkdown = readFileSync(markdownPath, "utf8");

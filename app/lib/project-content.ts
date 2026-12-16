@@ -9,12 +9,17 @@ const externalUrlSchema = z
 	.refine(
 		(value) => {
 			try {
-				return ["http:", "https:"].includes(new URL(value).protocol);
+				const parsed = new URL(value);
+				return (
+					["http:", "https:"].includes(parsed.protocol) &&
+					!parsed.username &&
+					!parsed.password
+				);
 			} catch {
 				return false;
 			}
 		},
-		{ message: "URL must use HTTP or HTTPS." },
+		{ message: "URL must use HTTP or HTTPS without embedded credentials." },
 	);
 
 const projectFrontmatterSchema = z
@@ -79,33 +84,43 @@ function escapeHtml(value: string): string {
 	});
 }
 
-function getSafeMarkdownProtocol(value: string): string | undefined {
+function getSafeMarkdownUrl(value: string): URL | undefined {
 	const candidate = value.trim();
-	if (!candidate || candidate.startsWith("//")) return undefined;
+	if (!candidate || candidate.startsWith("//") || candidate.startsWith("\\")) {
+		return undefined;
+	}
 
 	try {
-		return new URL(candidate, "https://portfolio.invalid").protocol;
+		return new URL(candidate, "https://portfolio.invalid");
 	} catch {
 		return undefined;
 	}
 }
 
 function isSafeMarkdownLink(value: string): boolean {
-	const protocol = getSafeMarkdownProtocol(value);
+	const url = getSafeMarkdownUrl(value);
 	return Boolean(
-		protocol && ["http:", "https:", "mailto:", "tel:"].includes(protocol),
+		url &&
+		["http:", "https:", "mailto:", "tel:"].includes(url.protocol) &&
+		!url.username &&
+		!url.password,
 	);
 }
 
 function isSafeMarkdownImage(value: string): boolean {
-	const protocol = getSafeMarkdownProtocol(value);
-	return Boolean(protocol && ["http:", "https:"].includes(protocol));
+	const url = getSafeMarkdownUrl(value);
+	return Boolean(
+		url &&
+		["http:", "https:"].includes(url.protocol) &&
+		!url.username &&
+		!url.password,
+	);
 }
 
 function extractFrontmatter(raw: string, filePath: string) {
 	const source = raw.replace(/^\uFEFF/, "");
 	const match = source.match(
-		/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/,
+		/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n\r?\n|\r?\n|$)([\s\S]*)$/,
 	);
 
 	if (!match) {

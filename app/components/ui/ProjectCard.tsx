@@ -32,43 +32,43 @@ export function ProjectCard({ project, lang }: ProjectCardProps) {
 			}`}
 		>
 			<figure className="mb-5 space-y-2">
-				<Link
-					to={detailUrl}
-					aria-label={`${t("projects.viewDetail")}: ${project.title}`}
-					aria-describedby={coverCaptionId}
-					className="block overflow-hidden bg-slate-100 dark:bg-slate-900"
-				>
-					{project.coverUrl ? (
+				{project.coverUrl ? (
+					<Link
+						to={detailUrl}
+						aria-label={`${t("projects.viewDetail")}: ${project.title}`}
+						aria-describedby={coverCaptionId}
+						className="block overflow-hidden bg-slate-100 dark:bg-slate-900"
+					>
 						<img
 							src={project.coverUrl}
-							alt={project.coverAlt ?? ""}
+							alt=""
 							width={1376}
 							height={768}
 							loading="lazy"
 							decoding="async"
 							className="project-card-cover-image aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.025] motion-reduce:transition-none"
 						/>
-					) : (
-						<div
-							aria-hidden="true"
-							className="relative flex aspect-video flex-col justify-between overflow-hidden border border-slate-200 bg-slate-100 p-6 dark:border-slate-800 dark:bg-slate-900"
-						>
-							<span className="font-mono text-xs tracking-widest text-teal-700 uppercase dark:text-teal-300">
-								{project.tags[0] ?? project.status}
-							</span>
-							<span className="self-end font-display text-8xl leading-none font-semibold tracking-[-0.08em] text-slate-300 dark:text-slate-700">
-								{project.title.trim().slice(0, 1).toUpperCase()}
-							</span>
-							<span className="font-mono text-[10px] tracking-[0.18em] text-slate-500 uppercase dark:text-slate-400">
-								{t(`projectStatus.${project.status}`)}
-							</span>
-						</div>
-					)}
-				</Link>
+					</Link>
+				) : (
+					<div
+						aria-hidden="true"
+						className="relative flex aspect-video flex-col justify-between overflow-hidden border border-slate-200 bg-slate-100 p-6 dark:border-slate-800 dark:bg-slate-900"
+					>
+						<span className="font-mono text-xs tracking-widest text-teal-700 uppercase dark:text-teal-300">
+							{project.tags[0] ?? project.status}
+						</span>
+						<span className="self-end font-display text-8xl leading-none font-semibold tracking-[-0.08em] text-slate-300 dark:text-slate-700">
+							{project.title.trim().slice(0, 1).toUpperCase()}
+						</span>
+						<span className="font-mono text-[10px] tracking-[0.18em] text-slate-600 uppercase dark:text-slate-400">
+							{t(`projectStatus.${project.status}`)}
+						</span>
+					</div>
+				)}
 				{coverCaption && (
 					<figcaption
 						id={coverCaptionId}
-						className="text-xs leading-5 text-slate-500 dark:text-slate-400"
+						className="text-xs leading-5 text-slate-600 dark:text-slate-400"
 					>
 						{coverCaption}
 					</figcaption>

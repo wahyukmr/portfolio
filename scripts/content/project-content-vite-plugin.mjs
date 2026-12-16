@@ -48,6 +48,7 @@ export function projectContentWatcherPlugin({
 } = {}) {
 	let server;
 	let debounceTimer;
+	let closeServerListener;
 	let disposed = false;
 	const pendingChanges = new Map();
 	const watchedListeners = [];
@@ -60,6 +61,10 @@ export function projectContentWatcherPlugin({
 		if (server) {
 			for (const { eventName, listener } of watchedListeners) {
 				server.watcher.off(eventName, listener);
+			}
+			if (closeServerListener) {
+				server.httpServer?.off("close", closeServerListener);
+				closeServerListener = undefined;
 			}
 		}
 		watchedListeners.length = 0;
@@ -124,7 +129,8 @@ export function projectContentWatcherPlugin({
 				"[project-content] Watching Markdown files and project " +
 					"cover assets. Changes are regenerated automatically.",
 			);
-			server.httpServer?.once("close", cleanup);
+			closeServerListener = cleanup;
+			server.httpServer?.once("close", closeServerListener);
 		},
 		closeWatcher: cleanup,
 	};

@@ -52,6 +52,7 @@ function resolveRequestFile(pathname) {
 	} catch {
 		return { status: 400 };
 	}
+	if (decodedPath.includes("\\")) return { status: 400 };
 
 	const requestedPath = path.resolve(OUTPUT_ROOT, `.${decodedPath}`);
 	if (!isInsideRoot(requestedPath)) return { status: 400 };
