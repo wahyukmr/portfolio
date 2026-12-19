@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation, useParams } from "react-router";
+import { FolderKanban, House, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, matchPath, useLocation, useParams } from "react-router";
 
 import { fallbackLng, isSupportedLang, type SupportedLang } from "~/lib/i18n";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
@@ -10,25 +11,52 @@ export function Navbar() {
 	const { t } = useLocaleTranslation();
 	const { lang } = useParams();
 	const location = useLocation();
-	const [isMenuOpen, setIsMenuOpen] = useState(false);
-	const menuButtonRef = useRef<HTMLButtonElement>(null);
+	const [isCompact, setIsCompact] = useState(false);
 
 	useEffect(() => {
-		if (!isMenuOpen) return;
+		const desktopViewport = window.matchMedia("(min-width: 48rem)");
+		let frame = 0;
 
-		const handleKeyDown = (event: KeyboardEvent) => {
-			if (event.key === "Escape") {
-				setIsMenuOpen(false);
-				menuButtonRef.current?.focus();
-			}
+		const updateCompactState = () => {
+			if (frame) return;
+			frame = window.requestAnimationFrame(() => {
+				frame = 0;
+				const y = window.scrollY;
+				setIsCompact((prev) => (prev ? y > 16 : y > 36));
+			});
 		};
 
-		document.addEventListener("keydown", handleKeyDown);
+		const handleViewportChange = (event: MediaQueryListEvent) => {
+			if (event.matches) {
+				updateCompactState();
+				window.addEventListener("scroll", updateCompactState, {
+					passive: true,
+				});
+				return;
+			}
+
+			window.removeEventListener("scroll", updateCompactState);
+			if (frame) {
+				window.cancelAnimationFrame(frame);
+				frame = 0;
+			}
+			setIsCompact(false);
+		};
+
+		if (desktopViewport.matches) {
+			updateCompactState();
+			window.addEventListener("scroll", updateCompactState, {
+				passive: true,
+			});
+		}
+		desktopViewport.addEventListener("change", handleViewportChange);
 
 		return () => {
-			document.removeEventListener("keydown", handleKeyDown);
+			desktopViewport.removeEventListener("change", handleViewportChange);
+			window.removeEventListener("scroll", updateCompactState);
+			if (frame) window.cancelAnimationFrame(frame);
 		};
-	}, [isMenuOpen]);
+	}, []);
 
 	const currentLang: SupportedLang = isSupportedLang(lang) ? lang : fallbackLng;
 	const targetLang: SupportedLang = currentLang === "id" ? "en" : "id";
@@ -37,95 +65,153 @@ export function Navbar() {
 		? ["", targetLang, ...segments.slice(2)].join("/")
 		: `/${targetLang}`;
 
-	const closeMenu = () => setIsMenuOpen(false);
-	const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-		`block py-2 text-sm font-medium transition-colors ${
-			isActive
-				? "text-teal-700 dark:text-teal-300"
-				: "text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"
-		}`;
+	const navigationItems = [
+		{
+			label: t("nav.home"),
+			to: `/${currentLang}`,
+			icon: House,
+			end: true,
+		},
+		{
+			label: t("nav.about"),
+			to: `/${currentLang}/about`,
+			icon: UserRound,
+			end: true,
+		},
+		{
+			label: t("nav.projects"),
+			to: `/${currentLang}/projects`,
+			icon: FolderKanban,
+			end: false,
+		},
+	];
+
+	const isNavigationItemActive = (item: { to: string; end: boolean }) => {
+		return (
+			matchPath(
+				{
+					path: item.to,
+					end: item.end,
+				},
+				location.pathname,
+			) !== null
+		);
+	};
+
+	const languageSwitcher = (
+		<Link
+			to={switchLangPath}
+			aria-label={t("nav.switchLanguage", {
+				language: targetLang.toUpperCase(),
+			})}
+			className="inline-flex h-10 min-w-11 items-center justify-center rounded-full border border-slate-200/80 bg-white/65 px-3 text-[0.7rem] font-semibold tracking-[0.12em] text-slate-700 uppercase transition duration-200 focus-visible:outline-offset-4 active:scale-[0.97] md:hover:-translate-y-0.5 md:hover:border-teal-600/40 md:hover:bg-teal-50 md:hover:text-teal-800 dark:border-slate-700/80 dark:bg-slate-900/55 dark:text-slate-200 dark:md:hover:border-teal-400/40 dark:md:hover:bg-teal-400/10 dark:md:hover:text-teal-200"
+		>
+			{targetLang}
+		</Link>
+	);
 
 	return (
-		<header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/90">
-			<div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+		<header className="relative z-50">
+			{/* Keeps the fixed desktop pill from overlapping the first page section. */}
+			<div aria-hidden="true" className="hidden h-16 md:block" />
+
+			<div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-5 sm:px-8 md:hidden">
 				<Link
 					to={`/${currentLang}`}
-					onClick={closeMenu}
 					className="font-display text-lg font-semibold tracking-tight text-slate-950 dark:text-white"
 				>
 					wahyukmr<span className="text-teal-600 dark:text-teal-300">.</span>
 				</Link>
+				<div className="flex items-center gap-2">
+					{languageSwitcher}
+					<ThemeToggle />
+				</div>
+			</div>
 
-				<button
-					ref={menuButtonRef}
-					type="button"
-					className="inline-flex size-10 items-center justify-center rounded-md border border-slate-200 text-slate-700 md:hidden dark:border-slate-700 dark:text-slate-200"
-					aria-expanded={isMenuOpen}
-					aria-controls="mobile-navigation"
-					aria-label={isMenuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
-					onClick={() => setIsMenuOpen((open) => !open)}
-				>
-					<span aria-hidden="true" className="text-xl leading-none">
-						{isMenuOpen ? "×" : "☰"}
-					</span>
-				</button>
-
-				<div
-					id="mobile-navigation"
-					className={`${
-						isMenuOpen ? "flex" : "hidden"
-					} absolute top-full right-0 left-0 flex-col gap-3 border-b border-slate-200 bg-white px-5 py-4 md:static md:flex md:flex-row md:items-center md:gap-7 md:border-0 md:bg-transparent md:p-0 dark:border-slate-800 dark:bg-slate-950 md:dark:bg-transparent`}
-				>
-					<nav
-						aria-label={t("nav.primary")}
-						className="flex flex-col gap-1 md:flex-row md:items-center md:gap-6"
+			<div className="desktop-nav-shell pointer-events-none fixed inset-x-0 top-3 z-50 hidden px-4 md:block">
+				<div className="mx-auto flex max-w-6xl justify-center">
+					<div
+						data-testid="desktop-floating-navigation"
+						data-compact={isCompact}
+						className="desktop-nav-pill pointer-events-auto relative isolate flex min-h-17 w-full items-center justify-between gap-4 overflow-hidden rounded-full border border-white/75 bg-white/75 px-6 py-2 transition-[max-width,padding,transform,box-shadow,background-color] duration-300 ease-out motion-reduce:transition-none dark:border-slate-700/80 dark:bg-slate-950/72"
 					>
-						<NavLink
-							to={`/${currentLang}`}
-							end
-							className={navLinkClass}
-							onClick={closeMenu}
-						>
-							{t("nav.home")}
-						</NavLink>
-						<NavLink
-							to={`/${currentLang}/about`}
-							className={navLinkClass}
-							onClick={closeMenu}
-						>
-							{t("nav.about")}
-						</NavLink>
-						<NavLink
-							to={`/${currentLang}/projects`}
-							className={navLinkClass}
-							onClick={closeMenu}
-						>
-							{t("nav.projects")}
-						</NavLink>
-					</nav>
-
-					<div className="flex items-center gap-2 border-t border-slate-200 pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-5 dark:border-slate-800">
 						<Link
-							to={switchLangPath}
-							onClick={() => {
-								closeMenu();
-								try {
-									localStorage.setItem("preferred_lang", targetLang);
-								} catch {
-									// Language switching still works when storage is unavailable.
-								}
-							}}
-							aria-label={t("nav.switchLanguage", {
-								language: targetLang.toUpperCase(),
-							})}
-							className="inline-flex h-9 items-center rounded-md border border-slate-200 px-3 text-xs font-semibold tracking-wider text-slate-700 uppercase hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+							to={`/${currentLang}`}
+							className="site-nav-brand relative z-10 shrink-0 font-display text-base font-semibold tracking-tight text-slate-950 transition-[font-size] duration-300 dark:text-white"
 						>
-							{targetLang}
+							wahyukmr
+							<span className="text-teal-600 dark:text-teal-300">.</span>
 						</Link>
-						<ThemeToggle />
+
+						<span
+							aria-hidden="true"
+							className="desktop-nav-divider relative z-10 h-6 w-px shrink-0 bg-slate-200 transition-opacity duration-200 dark:bg-slate-700"
+						/>
+
+						<nav
+							aria-label={t("nav.primary")}
+							className="relative z-10 flex items-center gap-1"
+						>
+							{navigationItems.map((item) => {
+								const isActive = isNavigationItemActive(item);
+
+								return (
+									<Link
+										key={item.to}
+										to={item.to}
+										aria-current={isActive ? "page" : undefined}
+										className={`desktop-nav-link rounded-full px-3.5 py-2 text-[0.82rem] font-medium transition-[color,background-color,transform] duration-200 motion-reduce:transition-none ${
+											isActive
+												? "bg-teal-50 text-teal-800 dark:bg-teal-300/12 dark:text-teal-200"
+												: "text-slate-600 hover:-translate-y-0.5 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
+										}`}
+									>
+										{item.label}
+									</Link>
+								);
+							})}
+						</nav>
+
+						<span
+							aria-hidden="true"
+							className="desktop-nav-divider relative z-10 h-6 w-px shrink-0 bg-slate-200 transition-opacity duration-200 dark:bg-slate-700"
+						/>
+
+						<div className="relative z-10 flex shrink-0 items-center gap-2">
+							{languageSwitcher}
+							<ThemeToggle />
+						</div>
 					</div>
 				</div>
 			</div>
+
+			<nav
+				data-testid="mobile-tab-bar"
+				aria-label={t("nav.primary")}
+				className="mobile-tab-bar grid md:hidden"
+			>
+				{navigationItems.map((item) => {
+					const Icon = item.icon;
+					const isActive = isNavigationItemActive(item);
+
+					return (
+						<Link
+							key={item.to}
+							to={item.to}
+							aria-current={isActive ? "page" : undefined}
+							className={`mobile-tab-link relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-[1.1rem] px-2 py-1.5 text-[0.68rem] font-medium transition-[color,background-color,transform] duration-200 focus-visible:outline-offset-2 ${
+								isActive
+									? "bg-teal-50 text-teal-800 dark:bg-teal-300/12 dark:text-teal-200"
+									: "text-slate-700 dark:text-slate-300"
+							}`}
+						>
+							<Icon aria-hidden="true" size={19} strokeWidth={1.9} />
+
+							<span className="relative z-10 leading-none">{item.label}</span>
+						</Link>
+					);
+				})}
+			</nav>
 		</header>
 	);
 }

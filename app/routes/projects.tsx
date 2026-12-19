@@ -1,5 +1,6 @@
 import { useParams } from "react-router";
 
+import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
 import { ProjectCard } from "~/components/ui/ProjectCard";
 import i18n, { fallbackLng, isSupportedLang } from "~/lib/i18n";
 import { getProjectsByLang } from "~/lib/projects";
@@ -49,12 +50,14 @@ export default function ProjectsPage() {
 
 			{projects.length > 0 ? (
 				<div className="grid gap-x-8 gap-y-12 md:grid-cols-2">
-					{projects.map((project) => (
-						<ProjectCard
+					{projects.map((project, index) => (
+						<RevealOnScroll
 							key={project.slug}
-							project={project}
-							lang={activeLang}
-						/>
+							delayMs={(index % 2) * 90}
+							className="flex"
+						>
+							<ProjectCard project={project} lang={activeLang} />
+						</RevealOnScroll>
 					))}
 				</div>
 			) : (

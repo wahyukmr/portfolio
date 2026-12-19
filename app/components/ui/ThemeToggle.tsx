@@ -1,3 +1,5 @@
+import { Moon, Sun } from "lucide-react";
+
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 import { useTheme } from "../providers/ThemeProvider";
@@ -9,7 +11,7 @@ export function ThemeToggle() {
 	if (theme === null) {
 		return (
 			<div
-				className="h-9 w-9 rounded-lg border border-zinc-200 dark:border-zinc-800"
+				className="h-10 w-10 rounded-full border border-slate-200/80 dark:border-slate-700/80"
 				aria-hidden="true"
 			/>
 		);
@@ -23,36 +25,12 @@ export function ThemeToggle() {
 			onClick={() => setThemePreference(isDark ? "light" : "dark")}
 			aria-label={isDark ? t("theme.toLight") : t("theme.toDark")}
 			title={isDark ? t("theme.toLight") : t("theme.toDark")}
-			className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+			className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white/65 text-slate-700 transition duration-200 focus-visible:outline-offset-4 active:scale-[0.97] md:hover:-translate-y-0.5 md:hover:border-teal-600/40 md:hover:bg-teal-50 md:hover:text-teal-800 dark:border-slate-700/80 dark:bg-slate-900/55 dark:text-slate-300 dark:md:hover:border-teal-400/40 dark:md:hover:bg-teal-400/10 dark:md:hover:text-teal-200"
 		>
 			{isDark ? (
-				<svg
-					className="h-4 w-4"
-					fill="none"
-					viewBox="0 0 24 24"
-					stroke="currentColor"
-					strokeWidth={2}
-				>
-					<path
-						strokeLinecap="round"
-						strokeLinejoin="round"
-						d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
-					/>
-				</svg>
+				<Sun aria-hidden="true" size={17} strokeWidth={1.9} />
 			) : (
-				<svg
-					className="h-4 w-4"
-					fill="none"
-					viewBox="0 0 24 24"
-					stroke="currentColor"
-					strokeWidth={2}
-				>
-					<path
-						strokeLinecap="round"
-						strokeLinejoin="round"
-						d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
-					/>
-				</svg>
+				<Moon aria-hidden="true" size={17} strokeWidth={1.9} />
 			)}
 		</button>
 	);

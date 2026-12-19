@@ -1,5 +1,7 @@
+import { ViewTransition } from "react";
 import { Link, useParams } from "react-router";
 
+import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
 import i18n, { fallbackLng, isSupportedLang, SITE_URL } from "~/lib/i18n";
 import { getProjectBySlug } from "~/lib/projects";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
@@ -145,15 +147,20 @@ export default function ProjectDetailPage() {
 
 			{project.coverUrl && (
 				<figure className="space-y-2">
-					<img
-						src={project.coverUrl}
-						alt={project.coverAlt ?? ""}
-						width={1376}
-						height={768}
-						loading="lazy"
-						decoding="async"
-						className="h-auto w-full border border-slate-200 dark:border-slate-800"
-					/>
+					<ViewTransition
+						name={`project-cover-${project.slug}`}
+						share="project-cover-share"
+						default="none"
+					>
+						<img
+							src={project.coverUrl}
+							alt={project.coverAlt ?? ""}
+							width={1376}
+							height={768}
+							decoding="async"
+							className="h-auto w-full border border-slate-200 dark:border-slate-800"
+						/>
+					</ViewTransition>
 					{project.coverKind && (
 						<figcaption className="text-xs text-slate-500 dark:text-slate-400">
 							{t(`projects.coverKind.${project.coverKind}`)}
@@ -162,10 +169,12 @@ export default function ProjectDetailPage() {
 				</figure>
 			)}
 
-			<div
-				className="prose max-w-none prose-zinc dark:prose-invert prose-headings:font-bold prose-a:text-teal-800 dark:prose-a:text-teal-300"
-				dangerouslySetInnerHTML={{ __html: project.htmlContent }}
-			/>
+			<RevealOnScroll>
+				<div
+					className="prose max-w-none prose-zinc dark:prose-invert prose-headings:font-bold prose-a:text-teal-800 dark:prose-a:text-teal-300"
+					dangerouslySetInnerHTML={{ __html: project.htmlContent }}
+				/>
+			</RevealOnScroll>
 		</article>
 	);
 }

@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import { Link } from "react-router";
 
 import type { SupportedLang } from "~/lib/i18n";
@@ -25,11 +26,9 @@ export function ProjectCard({ project, lang }: ProjectCardProps) {
 
 	return (
 		<article
-			className={`group flex min-w-0 flex-col border-t-2 pt-4 ${
-				project.featured
-					? "border-teal-700 dark:border-teal-300"
-					: "border-slate-300 dark:border-slate-700"
-			}`}
+			className={
+				"group dark:hover:border-teal-400border-slate-300 flex min-w-0 flex-col border-t-2 pt-4 transition-colors duration-300 hover:border-teal-600 dark:border-slate-700"
+			}
 		>
 			<figure className="mb-5 space-y-2">
 				{project.coverUrl ? (
@@ -39,15 +38,21 @@ export function ProjectCard({ project, lang }: ProjectCardProps) {
 						aria-describedby={coverCaptionId}
 						className="block overflow-hidden bg-slate-100 dark:bg-slate-900"
 					>
-						<img
-							src={project.coverUrl}
-							alt=""
-							width={1376}
-							height={768}
-							loading="lazy"
-							decoding="async"
-							className="project-card-cover-image aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.025] motion-reduce:transition-none"
-						/>
+						<ViewTransition
+							name={`project-cover-${project.slug}`}
+							share="project-cover-share"
+							default="none"
+						>
+							<img
+								src={project.coverUrl}
+								alt=""
+								width={1376}
+								height={768}
+								loading="lazy"
+								decoding="async"
+								className="project-card-cover-image aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.025] motion-reduce:transition-none"
+							/>
+						</ViewTransition>
 					</Link>
 				) : (
 					<div
@@ -108,7 +113,10 @@ export function ProjectCard({ project, lang }: ProjectCardProps) {
 					className="mt-6 inline-flex w-fit border-b border-teal-700 pb-1 text-sm font-semibold text-teal-800 dark:text-teal-300"
 				>
 					{t("projects.viewDetail")}
-					<span aria-hidden="true" className="ml-2">
+					<span
+						aria-hidden="true"
+						className="ml-2 inline-block transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+					>
 						↗
 					</span>
 				</Link>

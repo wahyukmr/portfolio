@@ -55,7 +55,7 @@ function HeroVisualFallback() {
 			className="hero-visual__fallback"
 			fill="none"
 			viewBox="0 0 320 320"
-			xmlns="http://www.w3.org/2000/svg"
+			xmlns="http://w3.org"
 		>
 			<defs>
 				<radialGradient id="hero-core-fill" cx="50%" cy="50%" r="60%">
@@ -66,8 +66,16 @@ function HeroVisualFallback() {
 			</defs>
 
 			<g stroke="#5EEAD4" strokeLinecap="round" strokeWidth="1.35">
-				<ellipse cx="160" cy="160" opacity="0.55" rx="128" ry="48" />
 				<ellipse
+					className="hero-visual__orbit-cw"
+					cx="160"
+					cy="160"
+					opacity="0.55"
+					rx="128"
+					ry="48"
+				/>
+				<ellipse
+					className="hero-visual__orbit-ccw"
 					cx="160"
 					cy="160"
 					opacity="0.42"
@@ -76,6 +84,7 @@ function HeroVisualFallback() {
 					transform="rotate(62 160 160)"
 				/>
 				<ellipse
+					className="hero-visual__orbit-cw-slow"
 					cx="160"
 					cy="160"
 					opacity="0.32"
@@ -99,10 +108,19 @@ function HeroVisualFallback() {
 				strokeOpacity="0.48"
 				strokeWidth="1.1"
 			/>
-			<circle cx="160" cy="160" r="13" fill="#CCFBF1" fillOpacity="0.85" />
-			<circle cx="275" cy="113" r="5" fill="#5EEAD4" />
-			<circle cx="68" cy="207" r="4" fill="#99F6E4" />
-			<circle cx="147" cy="27" r="3.5" fill="#5EEAD4" />
+			<circle
+				className="hero-visual__core-pulse"
+				cx="160"
+				cy="160"
+				r="13"
+				fill="#CCFBF1"
+				fillOpacity="0.85"
+			/>
+			<g className="hero-visual__satellites">
+				<circle cx="275" cy="113" r="5" fill="#5EEAD4" />
+				<circle cx="68" cy="207" r="4" fill="#99F6E4" />
+				<circle cx="147" cy="27" r="3.5" fill="#5EEAD4" />
+			</g>
 		</svg>
 	);
 }

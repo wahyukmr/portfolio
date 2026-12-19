@@ -34,13 +34,14 @@ test.describe("prerendered localized pages", () => {
 			})
 			.click();
 
-		expect(page.url()).toContain(projectDetailPath);
+		await expect(page).toHaveURL(new RegExp(`${projectDetailPath}$`));
 		await expect(
 			page.getByRole("heading", {
 				name: "E-commerce Analytics Dashboard",
 				level: 1,
 			}),
 		).toBeVisible();
+
 		await expect(
 			page.getByRole("heading", { name: "Product Scope", level: 2 }),
 		).toBeVisible();
@@ -159,15 +160,15 @@ test.describe("prerendered localized pages", () => {
 			);
 			await expect(page.locator('meta[name="description"]')).toHaveAttribute(
 				"content",
-				/\S+/,
+				/\S/,
 			);
 			await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
 				"content",
-				/\S+/,
+				/\S/,
 			);
 			await expect(
 				page.locator('meta[property="og:description"]'),
-			).toHaveAttribute("content", /\S+/);
+			).toHaveAttribute("content", /\S/);
 			await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
 				"content",
 				canonical,
@@ -178,13 +179,13 @@ test.describe("prerendered localized pages", () => {
 			);
 			await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
 				"content",
-				/\S+/,
+				/\S/,
 			);
 			await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
 				"content",
 				"index, follow",
 			);
-			await expect(page).toHaveTitle(/\S+/);
+			await expect(page).toHaveTitle(/\S/);
 		}
 	});
 
@@ -194,7 +195,7 @@ test.describe("prerendered localized pages", () => {
 		await page.goto(projectDetailPath);
 		const cover = page.locator("article figure img");
 		if ((await cover.count()) === 0) test.skip();
-		await expect(cover).toHaveAttribute("alt", /\S+/);
+		await expect(cover).toHaveAttribute("alt", /\S/);
 		await expect
 			.poll(() => cover.evaluate((image: HTMLImageElement) => image.complete))
 			.toBe(true);
@@ -391,59 +392,271 @@ test.describe("theme preference", () => {
 	});
 });
 
+test("client-side route navigation animates only the localized route content", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/en");
+
+	const supportsViewTransitions = await page.evaluate(
+		() => typeof document.startViewTransition === "function",
+	);
+	expect(supportsViewTransitions).toBe(true);
+
+	// Extend the transition only in this test so the animation event can be observed reliably.
+	await page.addStyleTag({
+		content: `
+				::view-transition-group(.portfolio-route-transition),
+				::view-transition-old(.portfolio-route-transition),
+				::view-transition-new(.portfolio-route-transition) {
+					animation-duration: 600ms !important;
+				}
+			`,
+	});
+
+	await page.evaluate(() => {
+		const eventStore = window as Window & {
+			__portfolioRouteTransitionAnimations?: string[];
+		};
+		eventStore.__portfolioRouteTransitionAnimations = [];
+
+		window.addEventListener(
+			"animationstart",
+			(event) => {
+				const pseudoElement = (event as AnimationEvent).pseudoElement;
+				if (pseudoElement.includes("view-transition")) {
+					eventStore.__portfolioRouteTransitionAnimations?.push(pseudoElement);
+				}
+			},
+			true,
+		);
+	});
+
+	await page
+		.getByTestId("mobile-tab-bar")
+		.getByRole("link", { name: "Projects" })
+		.click();
+	await expect(page).toHaveURL(/\/en\/projects$/);
+	await expect(
+		page.getByRole("heading", { name: "Projects", exact: true }),
+	).toBeVisible();
+
+	await expect
+		.poll(
+			() =>
+				page.evaluate(() => {
+					const eventStore = window as Window & {
+						__portfolioRouteTransitionAnimations?: string[];
+					};
+					return eventStore.__portfolioRouteTransitionAnimations ?? [];
+				}),
+			{ intervals: [100], timeout: 1_500 },
+		)
+		.toEqual(
+			expect.arrayContaining([
+				expect.stringMatching(/^::view-transition-new\((?!root\)).+\)$/),
+			]),
+		);
+
+	const animations = await page.evaluate(() => {
+		const eventStore = window as Window & {
+			__portfolioRouteTransitionAnimations?: string[];
+		};
+		return eventStore.__portfolioRouteTransitionAnimations ?? [];
+	});
+	expect(
+		animations.some((pseudoElement) => pseudoElement.includes("(root)")),
+	).toBe(false);
+});
+
+test("route navigation remains functional when the View Transition API is unavailable", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(document, "startViewTransition", {
+			configurable: true,
+			value: undefined,
+		});
+	});
+
+	await page.goto("/en");
+	await page.getByRole("link", { name: "Explore projects" }).click();
+	await expect(page).toHaveURL(/\/en\/projects$/);
+	await expect(
+		page.getByRole("heading", { name: "Projects", exact: true }),
+	).toBeVisible();
+});
+
+test("route transitions are disabled when reduced motion is requested", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/en");
+
+	await page.evaluate(() => {
+		const eventStore = window as Window & {
+			__portfolioRouteTransitionAnimations?: string[];
+		};
+		eventStore.__portfolioRouteTransitionAnimations = [];
+		window.addEventListener(
+			"animationstart",
+			(event) => {
+				const pseudoElement = (event as AnimationEvent).pseudoElement;
+				if (pseudoElement.includes("view-transition")) {
+					eventStore.__portfolioRouteTransitionAnimations?.push(pseudoElement);
+				}
+			},
+			true,
+		);
+	});
+
+	await page
+		.getByTestId("mobile-tab-bar")
+		.getByRole("link", { name: "Projects" })
+		.click();
+	await expect(page).toHaveURL(/\/en\/projects$/);
+	const animations = await page.evaluate(() => {
+		const eventStore = window as Window & {
+			__portfolioRouteTransitionAnimations?: string[];
+		};
+		return eventStore.__portfolioRouteTransitionAnimations ?? [];
+	});
+	expect(animations).toEqual([]);
+});
+
 test.describe("navigation and responsive behavior", () => {
-	test("mobile navigation opens, closes with Escape, and restores focus in both locales", async ({
+	test("mobile bottom tabs stay in the thumb zone and navigate in both locales", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		for (const locale of [
 			{
 				route: "/en",
-				openLabel: "Open navigation menu",
 				navLabel: "Primary navigation",
+				homeLabel: "Home",
+				projectsLabel: "Projects",
 				aboutLabel: "About",
 			},
 			{
 				route: "/id",
-				openLabel: "Buka menu navigasi",
 				navLabel: "Navigasi utama",
+				homeLabel: "Beranda",
+				projectsLabel: "Proyek",
 				aboutLabel: "Tentang",
 			},
 		]) {
 			await page.goto(locale.route);
-			const menuButton = page.locator(
-				'button[aria-controls="mobile-navigation"]',
-			);
-			await expect(menuButton).toHaveAttribute("aria-label", locale.openLabel);
-			await menuButton.click();
-			await expect(menuButton).toHaveAttribute("aria-expanded", "true");
-
-			const navigation = page.getByRole("navigation", {
-				name: locale.navLabel,
-			});
+			const navigation = page.getByTestId("mobile-tab-bar");
+			await expect(navigation).toBeVisible();
+			await expect(navigation).toHaveAttribute("aria-label", locale.navLabel);
+			await expect(
+				navigation.getByRole("link", { name: locale.homeLabel }),
+			).toHaveAttribute("aria-current", "page");
 			await expect(
 				navigation.getByRole("link", { name: locale.aboutLabel }),
 			).toBeVisible();
+			await expect(
+				navigation.getByRole("link", { name: locale.projectsLabel }),
+			).toBeVisible();
+			await expect(navigation.locator("svg")).toHaveCount(3);
+			expect(await navigation.getByRole("link").count()).toBeLessThanOrEqual(5);
+			await expect(
+				page.locator('button[aria-controls="mobile-navigation"]'),
+			).toHaveCount(0);
 
-			await page.keyboard.press("Escape");
-			await expect(menuButton).toHaveAttribute("aria-expanded", "false");
-			await expect(menuButton).toBeFocused();
+			const box = await navigation.boundingBox();
+			expect(box).not.toBeNull();
+			expect(box!.width).toBeLessThanOrEqual(420);
+			expect(box!.y + box!.height).toBeGreaterThan(800);
+			expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+
+			await navigation
+				.getByRole("link", { name: locale.projectsLabel })
+				.click();
+			await expect(page).toHaveURL(new RegExp(`${locale.route}/projects$`));
+			await expect(
+				navigation.getByRole("link", { name: locale.projectsLabel }),
+			).toHaveAttribute("aria-current", "page");
+
+			await page
+				.getByRole("link", {
+					name: "E-commerce Analytics Dashboard",
+					exact: true,
+				})
+				.click();
+			await expect(page).toHaveURL(
+				new RegExp(`${locale.route}/projects/ecommerce-analytics-dashboard$`),
+			);
+			await expect(
+				navigation.getByRole("link", { name: locale.projectsLabel }),
+			).toHaveAttribute("aria-current", "page");
 		}
 	});
 
-	test("mobile navigation closes after selecting a route", async ({ page }) => {
+	test("mobile top utilities preserve language and theme controls", async ({
+		page,
+	}) => {
 		await page.setViewportSize({ width: 390, height: 844 });
-		await page.goto("/en");
-		const menuButton = page.locator(
-			'button[aria-controls="mobile-navigation"]',
+		await page.goto("/en/about");
+		await expect(
+			page.getByTestId("mobile-tab-bar").getByRole("link", { name: "About" }),
+		).toHaveAttribute("aria-current", "page");
+
+		const languageLink = page.getByRole("link", {
+			name: "Switch language to ID",
+		});
+		await expect(languageLink).toBeVisible();
+		await languageLink.click();
+		await expect(page).toHaveURL(/\/id\/about$/);
+
+		const themeToggle = page.getByRole("button", {
+			name: /(?:Switch to (?:light|dark) mode|Ubah ke mode (?:terang|gelap))/,
+		});
+		await expect(themeToggle).toBeVisible();
+		const initialLabel = await themeToggle.getAttribute("aria-label");
+		await themeToggle.click();
+		await expect(themeToggle).not.toHaveAttribute(
+			"aria-label",
+			initialLabel ?? "",
 		);
-		await menuButton.click();
-		await page
-			.getByRole("navigation", { name: "Primary navigation" })
-			.getByRole("link", { name: "Projects" })
-			.click();
-		await expect(page).toHaveURL(/\/en\/projects$/);
-		await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+	});
+
+	test("desktop navigation is a floating glass pill and compacts after scrolling", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto("/en");
+
+		const pill = page.getByTestId("desktop-floating-navigation");
+		await expect(pill).toBeVisible();
+		await expect(page.getByTestId("mobile-tab-bar")).toBeHidden();
+		await expect(pill).toHaveAttribute("data-compact", "false");
+
+		const expandedBox = await pill.boundingBox();
+		expect(expandedBox).not.toBeNull();
+		await page.evaluate(() =>
+			window.scrollTo(0, document.documentElement.scrollHeight),
+		);
+		await expect(pill).toHaveAttribute("data-compact", "true");
+
+		await expect
+			.poll(async () => (await pill.boundingBox())?.height ?? 0)
+			.toBeLessThan(expandedBox!.height);
+		const box = await pill.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.y).toBeGreaterThanOrEqual(0);
+		await expect(
+			pill.getByRole("navigation", { name: "Primary navigation" }),
+		).toBeVisible();
+
+		await page.setViewportSize({ width: 768, height: 900 });
+		await page.goto("/en");
+		await expect(pill).toBeVisible();
+		const tabletBox = await pill.boundingBox();
+		expect(tabletBox).not.toBeNull();
+		expect(tabletBox!.x).toBeGreaterThanOrEqual(0);
+		expect(tabletBox!.x + tabletBox!.width).toBeLessThanOrEqual(768);
 	});
 
 	test("skip-to-content link receives focus first and targets main content", async ({
@@ -485,6 +698,31 @@ test.describe("navigation and responsive behavior", () => {
 				).toBeLessThanOrEqual(dimensions.viewport);
 			}
 		}
+	});
+
+	test("disables navigation entrance and interaction motion when reduced motion is requested", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.goto("/en");
+
+		const navigationMotion = await page
+			.getByTestId("desktop-floating-navigation")
+			.evaluate((element) => ({
+				animationName: getComputedStyle(element.closest(".desktop-nav-shell")!)
+					.animationName,
+				transitionDuration: getComputedStyle(element).transitionDuration,
+			}));
+		expect(navigationMotion.animationName).toBe("none");
+		expect(navigationMotion.transitionDuration).toBe("0s");
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto("/en");
+		const tabBarAnimation = await page
+			.getByTestId("mobile-tab-bar")
+			.evaluate((element) => getComputedStyle(element).animationName);
+		expect(tabBarAnimation).toBe("none");
 	});
 
 	test("keeps the static hero illustration when reduced motion is requested", async ({
@@ -599,6 +837,11 @@ test.describe("browser runtime and static routing", () => {
 			);
 			expect(favicon.headers()["x-content-type-options"]).toBe("nosniff");
 		}
+
+		const dotTexture = await request.get("/assets/grid-dot.svg");
+		expect(dotTexture.status()).toBe(200);
+		expect(dotTexture.headers()["content-type"]).toContain("image/svg+xml");
+		expect(await dotTexture.text()).toContain("<svg");
 	});
 
 	test("keeps the root language chooser usable without JavaScript", async ({
@@ -727,6 +970,14 @@ test.describe("automated accessibility audit", () => {
 
 		for (const route of routes) {
 			await page.goto(route);
+			await page.evaluate(() => {
+				for (const el of document.querySelectorAll<HTMLElement>(
+					"[data-reveal]",
+				)) {
+					el.dataset.revealed = "true";
+					el.style.transition = "none";
+				}
+			});
 			const results = await new AxeBuilder({ page })
 				.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
 				.analyze();
@@ -747,13 +998,21 @@ test.describe("automated accessibility audit", () => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		for (const route of ["/en", "/id"]) {
 			await page.goto(route);
-			await page.locator('button[aria-controls="mobile-navigation"]').click();
-			const mobileMenuResults = await new AxeBuilder({ page })
+			await page.evaluate(() => {
+				for (const el of document.querySelectorAll<HTMLElement>(
+					"[data-reveal]",
+				)) {
+					el.dataset.revealed = "true";
+					el.style.transition = "none";
+				}
+			});
+			await expect(page.getByTestId("mobile-tab-bar")).toBeVisible();
+			const mobileNavigationResults = await new AxeBuilder({ page })
 				.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
 				.analyze();
-			if (mobileMenuResults.violations.length > 0) {
-				violationsByRoute[`${route} (mobile navigation open)`] =
-					mobileMenuResults.violations.map((violation) => ({
+			if (mobileNavigationResults.violations.length > 0) {
+				violationsByRoute[`${route} (mobile bottom navigation)`] =
+					mobileNavigationResults.violations.map((violation) => ({
 						id: violation.id,
 						impact: violation.impact,
 						help: violation.help,

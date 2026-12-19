@@ -99,6 +99,14 @@ A generation or validation error stops the CLI command before React Router start
 
 The exact metadata contract and authoring procedure are documented in [Content authoring](./content-authoring.md).
 
+## Responsive navigation
+
+`app/components/ui/Navbar.tsx` provides two responsive navigation presentations. At desktop widths, the primary links, language switcher, and theme control sit in a centered floating pill with a translucent backdrop. A passive scroll listener updates a compact state after the page passes a small threshold; CSS handles the size and motion change so the scroll handler does not perform layout measurements.
+
+At mobile widths, the hamburger/dropdown navigation is replaced by a three-item bottom tab bar for Home, About, and Projects. Each tab has a Lucide icon and a visible text label. Language and theme controls remain in the top utility row instead of consuming one of the primary tabs. The bottom bar accounts for `safe-area-inset-bottom`, and the localized layout reserves bottom space so the bar does not cover the page footer or content. The decorative dot texture on the desktop pill reuses `public/assets/grid-dot.svg` through a CSS mask; it remains decorative and is hidden from assistive technology.
+
+Navigation links use React Router `NavLink`, preserving active-route semantics for localized pages and project-detail descendants. Motion is transition-based, limited to the navigation surfaces, and disabled by the global reduced-motion rules.
+
 ## Theme state
 
 Theme preference is mounted at the root document layer so it survives route changes and route error rendering. The supported stored preferences are `light`, `dark`, and `system`.

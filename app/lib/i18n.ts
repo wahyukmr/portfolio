@@ -36,8 +36,6 @@ const resources = {
 				home: "Beranda",
 				about: "Tentang",
 				projects: "Proyek",
-				openMenu: "Buka menu navigasi",
-				closeMenu: "Tutup menu navigasi",
 				switchLanguage: "Ganti bahasa ke {{language}}",
 			},
 			hero: {
@@ -129,7 +127,7 @@ const resources = {
 					"Fokus saya saat ini adalah engineering frontend dengan React dan TypeScript, struktur aplikasi web, antarmuka berbasis data, serta API browser seperti Web Workers dan IndexedDB. Area-area ini saya praktikkan melalui proyek mandiri dan studi kasus.",
 				beliefTitle: "Hal yang saya pegang",
 				nextLabel: "Langkah berikutnya",
-				nextTitle: "Lihat pekerjaan atau mulai percakapan.",
+				nextTitle: "Lihat pekerjaan.",
 				projectsLink: "Jelajahi proyek",
 				beliefs: [
 					"Pahami masalah sebelum memilih solusi.",
@@ -170,8 +168,6 @@ const resources = {
 				home: "Home",
 				about: "About",
 				projects: "Projects",
-				openMenu: "Open navigation menu",
-				closeMenu: "Close navigation menu",
 				switchLanguage: "Switch language to {{language}}",
 			},
 			hero: {
@@ -264,7 +260,7 @@ const resources = {
 					"My current focus is frontend engineering with React and TypeScript, web application structure, data-focused interfaces, and browser APIs such as Web Workers and IndexedDB. I practice these areas through independent projects and study cases.",
 				beliefTitle: "Principles I follow",
 				nextLabel: "Next step",
-				nextTitle: "Explore the work or start a conversation.",
+				nextTitle: "Explore the work.",
 				projectsLink: "Explore projects",
 				beliefs: [
 					"Understand the problem before choosing a solution.",

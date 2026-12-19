@@ -97,7 +97,9 @@ Avoid scroll hijacking, continuous movement without a user purpose, full-screen 
 ## Interaction and accessibility principles
 
 - Primary navigation must remain available without the 3D scene.
-- The mobile menu exposes its expanded state and can be closed with Escape; focus returns to the menu button when Escape closes it.
+- Desktop navigation uses a compact floating glass pill. It reduces its height and visual footprint after scrolling while keeping the active route and utility controls visible.
+- Mobile navigation uses a three-item bottom tab bar for Home, About, and Projects. Language and theme controls stay in the top utility row so the primary tab bar remains focused and within the thumb zone.
+- The mobile tab bar respects device safe-area insets, leaves content clearance at the bottom of the page, and uses text labels in addition to icons.
 - The skip link must lead to a focusable main-content target and remain visibly focused for keyboard users.
 - Focus indicators, semantic landmarks, heading order, link purpose, and image alternatives are part of the interface rather than post-release decoration.
 - Respect `prefers-reduced-motion`. The current hero gate does not load Canvas when reduced motion is requested.

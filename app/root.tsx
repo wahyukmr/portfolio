@@ -96,7 +96,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 		<html lang={activeLang} suppressHydrationWarning>
 			<head>
 				<meta charSet="utf-8" />
-				<meta name="viewport" content="width=device-width, initial-scale=1" />
+				<meta
+					name="viewport"
+					content="width=device-width, initial-scale=1, viewport-fit=cover"
+				/>
 				<meta
 					name="google-site-verification"
 					content="0Q18gPj0in3QgprFJlzBh9Up5boSopBIOaZM44GqtC8"
