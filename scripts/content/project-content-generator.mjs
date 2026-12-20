@@ -192,8 +192,10 @@ export function generateProjectContent({
 		const markdownEntries = readdirSync(projectDirectory, {
 			withFileTypes: true,
 		}).filter((entry) => path.extname(entry.name).toLowerCase() === ".md");
-		const linkedMarkdownFiles = markdownEntries.filter((entry) =>
-			entry.isSymbolicLink(),
+		const linkedMarkdownFiles = markdownEntries.filter(
+			(entry) =>
+				entry.isSymbolicLink() &&
+				!SUPPORTED_LANGS.some((lang) => entry.name === `${lang}.md`),
 		);
 		if (linkedMarkdownFiles.length > 0) {
 			throw new Error(
@@ -202,7 +204,7 @@ export function generateProjectContent({
 			);
 		}
 		const nonFileMarkdownEntries = markdownEntries.filter(
-			(entry) => !entry.isFile(),
+			(entry) => !entry.isFile() && !entry.isSymbolicLink(),
 		);
 		if (nonFileMarkdownEntries.length > 0) {
 			throw new Error(
