@@ -1,20 +1,62 @@
 @import "tailwindcss";
+@import "@fontsource-variable/public-sans";
+@import "@fontsource-variable/jetbrains-mono";
+@plugin "@tailwindcss/typography";
+
+/* Wajib di Tailwind CSS v4 agar dark:* merespons class .dark pada <html> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Self-Hosted General Sans */
+@font-face {
+	font-family: "General Sans";
+	src: url("/fonts/GeneralSans-Regular.woff2") format("woff2");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "General Sans";
+	src: url("/fonts/GeneralSans-Medium.woff2") format("woff2");
+	font-weight: 500;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "General Sans";
+	src: url("/fonts/GeneralSans-Semibold.woff2") format("woff2");
+	font-weight: 600;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "General Sans";
+	src: url("/fonts/GeneralSans-Bold.woff2") format("woff2");
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
 
 @theme {
-	--font-generalSans: "General Sans", sans-serif;
-	--font-publicSans: "Public Sans", sans-serif;
+	--font-display: "General Sans", "Public Sans Variable", sans-serif;
+	--font-sans:
+		"Public Sans Variable", "Public Sans", ui-sans-serif, system-ui, sans-serif;
+	--font-mono:
+		"JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
 
 	--color-error: #e84e4f;
 
-	--color-primary-100: #e05297;
-	--color-primary-200: #f3bad6;
-	--color-primary-300: #e0e2e5;
+	--color-primary-100: #68d9cf;
+	--color-primary-200: #b9f0eb;
+	--color-primary-300: #dce4ed;
 
-	--color-accent-100: #f5be0b;
-	--color-accent-200: #fef1c7;
+	--color-accent-100: #64748b;
+	--color-accent-200: #cbd5e1;
 
 	/* Background pada light theme */
-	--color-light-bg: #f0f5f9; /* Primary background */
+	--color-light-bg: #f8fafc; /* Primary background */
 	--color-light-surface: #e1e9f2; /* Secondary surface, Cards, panels */
 	--color-light-surface2: #d2d2db; /* Tertiary surface, Dropdowns, tooltips */
 	--color-light-border: #c3d1de; /* Dividers, borders */
@@ -66,9 +108,376 @@
 	--heading-default: 1rem; /* h4 */
 }
 
-/* @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *)); */
-@custom-variant dark {
-	&:where(.dark *, .dark) {
-		@slot;
+@layer base {
+	html {
+		scroll-behavior: smooth;
+		font-family: var(--font-sans);
+	}
+
+	h1,
+	h2,
+	h3,
+	h4 {
+		font-family: var(--font-display);
+	}
+
+	body {
+		@apply bg-white text-slate-900 antialiased transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100;
+	}
+}
+
+@layer base {
+	:focus-visible {
+		outline: 2px solid #0f766e;
+		outline-offset: 3px;
+	}
+
+	/* Matikan animasi pada root agar Navbar & Footer tetap diam saat rute berganti */
+	::view-transition-group(root),
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation: none !important;
+	}
+
+	main:focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		html {
+			scroll-behavior: auto;
+		}
+
+		*,
+		*::before,
+		*::after {
+			animation: none !important;
+			scroll-behavior: auto !important;
+			transition: none !important;
+		}
+
+		.project-card-cover-image {
+			transform: none !important;
+		}
+
+		.hero-visual__fallback-layer,
+		.hero-visual__canvas-layer {
+			transition: none !important;
+		}
+
+		.desktop-nav-shell {
+			animation: none !important;
+		}
+
+		.desktop-nav-pill,
+		.desktop-nav-divider,
+		.site-nav-brand,
+		.desktop-nav-link {
+			transition: none !important;
+		}
+
+		.desktop-nav-pill[data-compact="true"] {
+			transform: none !important;
+		}
+
+		.mobile-tab-bar,
+		.mobile-tab-link,
+		.mobile-tab-link::before,
+		.mobile-tab-link svg {
+			transition: none !important;
+		}
+
+		html::view-transition-group(*),
+		html::view-transition-old(*),
+		html::view-transition-new(*) {
+			animation: none !important;
+		}
+
+		[data-reveal] {
+			opacity: 1 !important;
+			transform: none !important;
+			transition: none !important;
+		}
+	}
+}
+
+/* Decorative hero sculpture: static fallback stays visible until WebGL is ready. */
+.hero-visual {
+	position: relative;
+	isolation: isolate;
+	width: 100%;
+	max-width: 21rem;
+	margin-inline: auto;
+	aspect-ratio: 1 / 1;
+	overflow: hidden;
+}
+
+.hero-visual__fallback-layer,
+.hero-visual__canvas-layer {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.hero-visual__fallback-layer,
+.hero-visual__canvas-layer {
+	transition: opacity 220ms ease;
+}
+
+.hero-visual__fallback-layer[data-visible="false"],
+.hero-visual__canvas-layer[data-ready="false"] {
+	opacity: 0;
+}
+
+.hero-visual__canvas-layer[data-ready="true"] {
+	opacity: 1;
+}
+
+.hero-visual__fallback {
+	display: block;
+	width: 100%;
+	height: 100%;
+	animation: hero-float 7.5s ease-in-out infinite;
+}
+
+.hero-visual__orbit-cw,
+.hero-visual__orbit-ccw,
+.hero-visual__orbit-cw-slow,
+.hero-visual__core-pulse,
+.hero-visual__satellites {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+.hero-visual__orbit-cw {
+	animation: hero-orbit-spin 26s linear infinite;
+}
+
+.hero-visual__orbit-ccw {
+	animation: hero-orbit-spin-reverse 32s linear infinite;
+}
+
+.hero-visual__orbit-cw-slow {
+	animation: hero-orbit-spin 38s linear infinite;
+}
+
+.hero-visual__satellites {
+	animation: hero-orbit-spin 22s linear infinite;
+}
+
+.hero-visual__core-pulse {
+	animation: hero-core-breathe 4.2s ease-in-out infinite;
+}
+
+.hero-visual__canvas-layer canvas {
+	display: block;
+	width: 100% !important;
+	height: 100% !important;
+	pointer-events: none;
+}
+
+/* Floating desktop navigation and native-feeling mobile tab bar. */
+.desktop-nav-shell {
+	animation: navigation-enter 420ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@media (max-width: 47.999rem) {
+	.desktop-nav-shell {
+		display: none;
+	}
+}
+
+.desktop-nav-pill {
+	max-width: 72rem;
+	box-shadow: 0 12px 42px -22px rgb(15 23 42 / 45%);
+	backdrop-filter: blur(22px) saturate(155%);
+	-webkit-backdrop-filter: blur(22px) saturate(155%);
+	transform-origin: top center;
+}
+
+.dark .desktop-nav-pill {
+	box-shadow: 0 14px 46px -24px rgb(0 0 0 / 80%);
+}
+
+.desktop-nav-divider {
+	opacity: 0;
+}
+
+.desktop-nav-pill[data-compact="true"] {
+	max-width: 35rem;
+	padding-inline: 1rem;
+	transform: translateY(-2px) scale(0.97);
+	box-shadow: 0 10px 35px -20px rgb(15 23 42 / 58%);
+	background-color: rgb(255 255 255 / 86%);
+}
+
+.desktop-nav-pill[data-compact="true"] .desktop-nav-divider {
+	opacity: 1;
+}
+
+.dark .desktop-nav-pill[data-compact="true"] {
+	background-color: rgb(2 6 23 / 84%);
+	box-shadow: 0 14px 38px -22px rgb(0 0 0 / 88%);
+}
+
+.desktop-nav-pill[data-compact="true"] .site-nav-brand {
+	font-size: 0.94rem;
+}
+
+.desktop-nav-pill[data-compact="true"] .desktop-nav-link {
+	padding-block: 0.4rem;
+}
+
+.mobile-tab-bar {
+	position: fixed;
+	z-index: 50;
+	bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+	left: 50%;
+	width: min(26.25rem, calc(100vw - 1.5rem));
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.375rem;
+	padding: 0.45rem;
+	transform: translateX(-50%);
+	border: 1px solid rgb(203 213 225 / 72%);
+	border-radius: 1.65rem;
+	background-color: rgb(255 255 255 / 82%);
+	box-shadow:
+		0 18px 48px -24px rgb(15 23 42 / 48%),
+		0 2px 8px -4px rgb(15 23 42 / 22%);
+	backdrop-filter: blur(24px) saturate(165%);
+	-webkit-backdrop-filter: blur(24px) saturate(165%);
+	animation: tab-bar-enter 480ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.dark .mobile-tab-bar {
+	border-color: rgb(71 85 105 / 72%);
+	background-color: rgb(2 6 23 / 82%);
+	box-shadow:
+		0 20px 52px -24px rgb(0 0 0 / 82%),
+		0 2px 8px -4px rgb(0 0 0 / 55%);
+}
+
+.mobile-tab-link {
+	min-width: 0;
+	min-height: 3.5rem;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.mobile-tab-link:active {
+	transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.mobile-tab-link:not([aria-current="page"]):hover {
+		background-color: rgb(241 245 249 / 85%);
+		color: rgb(15 23 42);
+	}
+
+	.dark .mobile-tab-link:not([aria-current="page"]):hover {
+		background-color: rgb(30 41 59 / 85%);
+		color: rgb(255 255 255);
+	}
+}
+
+.mobile-tab-link::before {
+	position: absolute;
+	top: 0.35rem;
+	left: 50%;
+	width: 0.9rem;
+	height: 0.16rem;
+	transform: translateX(-50%) scaleX(0.4);
+	border-radius: 999px;
+	background: currentColor;
+	content: "";
+	opacity: 0;
+	transition:
+		transform 180ms ease,
+		opacity 180ms ease;
+}
+
+.mobile-tab-link[aria-current="page"]::before {
+	transform: translateX(-50%) scaleX(1);
+	opacity: 0.72;
+}
+
+.mobile-tab-link svg {
+	transition: transform 180ms ease;
+}
+
+.mobile-tab-link[aria-current="page"] svg {
+	transform: translateY(-1px) scale(1.06);
+}
+
+[data-reveal] {
+	opacity: 0;
+	transform: translate3d(0, 10px, 0);
+	transition:
+		opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+		transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-reveal][data-revealed="true"] {
+	opacity: 1;
+	transform: none;
+}
+
+@keyframes navigation-enter {
+	from {
+		transform: translateY(-0.55rem);
+	}
+
+	to {
+		transform: translateY(0);
+	}
+}
+
+@keyframes tab-bar-enter {
+	from {
+		transform: translate(-50%, 0.65rem);
+	}
+
+	to {
+		transform: translate(-50%, 0);
+	}
+}
+
+@keyframes hero-float {
+	0%,
+	100% {
+		transform: translate3d(0, 0, 0);
+	}
+	50% {
+		transform: translate3d(0, -8px, 0);
+	}
+}
+
+@keyframes hero-orbit-spin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes hero-orbit-spin-reverse {
+	from {
+		transform: rotate(360deg);
+	}
+	to {
+		transform: rotate(0deg);
+	}
+}
+
+@keyframes hero-core-breathe {
+	0%,
+	100% {
+		transform: scale(1);
+		opacity: 0.85;
+	}
+	50% {
+		transform: scale(1.22);
+		opacity: 1;
 	}
 }

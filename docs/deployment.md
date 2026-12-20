@@ -1,0 +1,96 @@
+# Deployment
+
+The portfolio is deployed as a static site on Netlify. React Router prerenders the known routes at build time; Netlify serves the generated files and does not run a portfolio application server for each request.
+
+## Toolchain
+
+The repository pins Node.js `24.22.1` in `.nvmrc` and `.node-version`, and npm `11.19.1` in `package.json` through `packageManager`. Netlify's `[build.environment]` in `netlify.toml` also specifies these versions. `scripts/verify-toolchain.mjs` checks that the runtime agrees with the repository pins before installation, quality checks, and builds.
+
+For a local environment, use:
+
+```bash
+nvm install 24.22.1
+nvm use 24.22.1
+npm install --global npm@11.19.1
+npm ci
+```
+
+## Netlify build configuration
+
+The checked-in `netlify.toml` declares:
+
+| Setting             | Value           |
+| ------------------- | --------------- |
+| Build command       | `npm run build` |
+| Publish directory   | `build/client`  |
+| Node.js             | `24.22.1`       |
+| npm                 | `11.19.1`       |
+| Development command | `npm run dev`   |
+
+The build script runs toolchain verification, `scripts/generate-project-content.mjs`, `react-router build`, and `scripts/verify-static-output.mjs`. The build requires development dependencies because the content generator uses YAML, Zod, and Marked before Vite creates the browser bundles. A content or route change is not reflected on the hosted site until a new build is deployed.
+
+## Canonical origin
+
+The configured production origin is `https://wahyukmr.netlify.app`, defined as `PRODUCTION_SITE_URL` in `app/lib/site-config.ts`.
+
+- On Netlify, the built-in `URL` environment variable must normalize to the configured production origin. A mismatch fails the build.
+- Local builds use the configured production origin by default.
+- `VITE_SITE_URL` is an optional local override for deliberately testing a different origin. It must be an HTTPS origin (loopback HTTP is permitted by the normalizer), without a path, query, hash, or credentials.
+- `DEPLOY_URL` and `DEPLOY_PRIME_URL` are not canonical origins. A hash-specific Deploy Preview URL must not appear in canonical metadata or the sitemap.
+
+If the production domain changes, update `PRODUCTION_SITE_URL`, the static-output verifier, the deployment verifier expectations, and this document in one reviewed change. Do not make the Netlify dashboard URL and source constant disagree.
+
+## Static output and HTTP 404 behavior
+
+The build prerenders the root language entry, the EN/ID Home, About, and Projects pages, and both locale versions of every discovered project detail page. It writes `sitemap.xml` and `robots.txt` into `build/client`.
+
+The root `/` page performs a client-side locale redirect and is marked noindex. The public content pages use localized canonical and alternate language links. Unknown direct URLs must return a genuine HTTP 404, not the generated application fallback with status 200.
+
+The Netlify configuration routes `/__spa-fallback.html` to `/404.html` with status 404. There is intentionally no catch-all rewrite for `/*` with status 200. Keep that distinction when changing redirects or the React Router output.
+
+## Headers and caching
+
+The current Netlify rules configure:
+
+- `/assets/*`: `public, max-age=31536000, immutable` for fingerprinted build assets;
+- `/fonts/*`: `public, max-age=0, must-revalidate` because filenames are stable;
+- `/robots.txt` and `/sitemap.xml`: revalidation so new deployment metadata is not held as a long-lived cached response;
+- `/404.html`: `no-cache` and `X-Robots-Tag: noindex, nofollow`;
+- site-wide `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY`;
+- a Permissions Policy disabling camera, microphone, and geolocation;
+- a deliberately scoped CSP with `base-uri 'self'`, `object-src 'none'`, and `frame-ancestors 'none'`.
+
+The current CSP does not define a complete restrictive `script-src` or `style-src` policy. Do not describe it as a strict CSP; a more restrictive policy must be checked against the inline theme bootstrap and the framework-generated output.
+
+## Verify a Deploy Preview
+
+After Netlify has deployed a preview, run the verifier against its origin (no route path):
+
+```bash
+npm run verify:deployment -- --url https://deploy-preview-123--your-site.netlify.app
+```
+
+For local Netlify CLI testing, loopback HTTP is accepted:
+
+```bash
+npm run verify:deployment -- --url http://localhost:8888
+```
+
+The script checks HTTP responses and HTML content types for published routes; canonical links and locale alternates; localized metadata; robots directives; sitemap/robots status and route membership; the configured Google verification tag; static 404 availability and real HTTP 404 responses for the fallback and an unknown URL; security/cache headers; font revalidation; fingerprinted asset caching; and compression metadata for the hero chunk when the response exposes it.
+
+The verifier returns a non-zero exit code when it finds failures. It distinguishes the deployment URL used for requests from the production origin expected in canonical metadata. When a HEAD response does not expose a content-encoding header, compression may need to be confirmed with a GET request in browser DevTools.
+
+## Recorded Deploy Preview result
+
+A Deploy Preview verification recorded on 12 December 2026 reported **303 passed, 0 warnings, and 0 failures**. It covered the published EN/ID routes, metadata, robots/sitemap, 404 behavior, configured headers/cache rules, font and hero asset delivery, and Brotli compression.
+
+The same record reports that `npm run check` was run on Node.js `24.22.1` / npm `11.19.1`: 27 tests passed, typecheck/ESLint/Prettier passed, the client and server build steps completed, 13 routes were prerendered, and static-output verification passed. This is the recorded pre-change baseline; the P1 code changes require a fresh run before they can be considered verified.
+
+These are dated results preserved from the source documentation. They were not reproduced during this documentation change. The recorded follow-up checks were:
+
+- run a smoke check against the production origin after publishing the approved build;
+- complete Google Search Console property verification and inspect indexing status;
+- review linked external project destinations and their public content;
+- provide a real social preview image only when a suitable project screenshot is available.
+
+A passing Deploy Preview verifier does not prove that Google has indexed the site, that external linked sites meet every platform requirement, or that the production origin serves the same deployment.

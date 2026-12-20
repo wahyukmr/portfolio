@@ -140,3 +140,17 @@ dist
 # aws-cdk
 .cdk.staging
 cdk.out
+
+node_modules
+build
+.netlify
+.react-router
+
+package-lock.json
+
+*.min.js
+*.min.css
+app/generated/
+
+playwright-report
+test-results
