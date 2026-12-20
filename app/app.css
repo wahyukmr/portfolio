@@ -425,24 +425,20 @@
 @keyframes navigation-enter {
 	from {
 		transform: translateY(-0.55rem);
-		opacity: 0;
 	}
 
 	to {
 		transform: translateY(0);
-		opacity: 1;
 	}
 }
 
 @keyframes tab-bar-enter {
 	from {
 		transform: translate(-50%, 0.65rem);
-		opacity: 0;
 	}
 
 	to {
 		transform: translate(-50%, 0);
-		opacity: 1;
 	}
 }
 
