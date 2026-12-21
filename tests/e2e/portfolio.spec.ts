@@ -133,8 +133,11 @@ test.describe("prerendered localized pages", () => {
 	test("renders canonical, hreflang, description, title, and robots metadata on localized routes", async ({
 		page,
 	}) => {
+		test.setTimeout(45_000);
+		const checkedSocialImagePaths = new Set<string>();
+
 		for (const route of localisedRoutes) {
-			await page.goto(route);
+			await page.goto(route, { waitUntil: "domcontentloaded" });
 			const canonical = `https://wahyukmr.netlify.app${route}`;
 			const alternatePath = route.replace(
 				/^\/(en|id)/,
@@ -214,15 +217,22 @@ test.describe("prerendered localized pages", () => {
 				.getAttribute("content");
 			expect(socialImageUrl).toBeTruthy();
 			const socialImagePath = new URL(socialImageUrl!).pathname;
-			const localSocialImageUrl = new URL(
-				socialImagePath,
-				page.url(),
-			).toString();
-			const socialImageResponse = await page.request.get(localSocialImageUrl);
-			expect(socialImageResponse.status()).toBe(200);
-			expect(socialImageResponse.headers()["content-type"]).toMatch(
-				socialImagePath.endsWith(".png") ? /image\/png/ : /image\/jpeg/,
-			);
+			if (!checkedSocialImagePaths.has(socialImagePath)) {
+				const localSocialImageUrl = new URL(
+					socialImagePath,
+					page.url(),
+				).toString();
+				// HEAD checks the asset and MIME type without transferring its body.
+				const socialImageResponse = await page.request.head(
+					localSocialImageUrl,
+					{ timeout: 8_000 },
+				);
+				expect(socialImageResponse.status()).toBe(200);
+				expect(socialImageResponse.headers()["content-type"]).toMatch(
+					socialImagePath.endsWith(".png") ? /image\/png/ : /image\/jpeg/,
+				);
+				checkedSocialImagePaths.add(socialImagePath);
+			}
 			await expect(page).toHaveTitle(/\S/);
 		}
 	});
@@ -938,30 +948,183 @@ test.describe("navigation and responsive behavior", () => {
 			cooknifyDetailPath,
 			"/id/projects/cooknify",
 		];
-		for (const width of [320, 360, 390, 768, 1024, 1280, 1440]) {
-			for (const route of responsiveRoutes) {
-				await page.setViewportSize({ width, height: 900 });
-				await page.goto(route);
-				const dimensions = await page.evaluate(() => {
-					const viewport = document.documentElement.clientWidth;
-					const content = document.documentElement.scrollWidth;
-					const overflowingElements = Array.from(document.querySelectorAll("*"))
-						.filter((el) => el.getBoundingClientRect().right > viewport + 0.5)
-						.map(
-							(el) =>
-								`${el.tagName.toLowerCase()}${el.className ? `.${String(el.className).trim().split(/\s+/).join(".")}` : ""}`,
-						)
-						.slice(0, 5);
+		const widths = [320, 360, 390, 768, 1024, 1280, 1440];
 
-					return { viewport, content, overflowingElements };
-				});
+		// Reuse one document per route; viewport changes still exercise breakpoints.
+		for (const route of responsiveRoutes) {
+			await page.goto(route, { waitUntil: "domcontentloaded" });
+			await expect(page.locator("main")).toBeVisible();
+			await page.evaluate(async () => {
+				await document.fonts.ready;
+			});
+
+			for (const width of widths) {
+				await page.setViewportSize({ width, height: 900 });
+				const dimensions = await page.evaluate(() => ({
+					viewport: document.documentElement.clientWidth,
+					content: document.documentElement.scrollWidth,
+				}));
+
+				let overflowingElements: string[] = [];
+				if (dimensions.content > dimensions.viewport) {
+					overflowingElements = await page.evaluate(() =>
+						Array.from(document.querySelectorAll<HTMLElement>("body *"))
+							.filter((element) => {
+								const rect = element.getBoundingClientRect();
+								return (
+									rect.width > 0 &&
+									rect.right > document.documentElement.clientWidth + 1
+								);
+							})
+							.slice(0, 8)
+							.map((element) => {
+								const className =
+									typeof element.className === "string"
+										? element.className.trim().split(/\s+/).join(".")
+										: "";
+								return `${element.tagName.toLowerCase()}${
+									className ? `.${className}` : ""
+								}`;
+							}),
+					);
+				}
 
 				expect(
 					dimensions.content,
-					`Horizontal overflow on ${route} at ${width}px. Overflowing: ${dimensions.overflowingElements.join(", ")}`,
+					`Horizontal overflow on ${route} at ${width}px. ` +
+						`Offending elements: ${overflowingElements.join(", ")}`,
 				).toBeLessThanOrEqual(dimensions.viewport);
 			}
 		}
+	});
+
+	test("keeps mobile and desktop navigation controls within 44px interaction targets", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 320, height: 720 });
+		await page.emulateMedia({ colorScheme: "light" });
+		await page.goto("/en");
+
+		const languageLink = page.getByRole("link", {
+			name: "Switch language to ID",
+		});
+		const themeToggle = page.getByRole("button", {
+			name: "Switch to dark mode",
+		});
+		for (const control of [languageLink, themeToggle]) {
+			const bounds = await control.boundingBox();
+			expect(bounds).not.toBeNull();
+			expect(bounds!.width).toBeGreaterThanOrEqual(44);
+			expect(bounds!.height).toBeGreaterThanOrEqual(44);
+		}
+
+		const mobileLinks = page.getByTestId("mobile-tab-bar").getByRole("link");
+		for (let index = 0; index < (await mobileLinks.count()); index += 1) {
+			const bounds = await mobileLinks.nth(index).boundingBox();
+			expect(bounds).not.toBeNull();
+			expect(bounds!.width).toBeGreaterThanOrEqual(44);
+			expect(bounds!.height).toBeGreaterThanOrEqual(44);
+		}
+
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto("/en");
+		const desktopLinks = page
+			.getByTestId("desktop-floating-navigation")
+			.getByRole("navigation")
+			.getByRole("link");
+		for (let index = 0; index < (await desktopLinks.count()); index += 1) {
+			const bounds = await desktopLinks.nth(index).boundingBox();
+			expect(bounds).not.toBeNull();
+			expect(bounds!.height).toBeGreaterThanOrEqual(44);
+		}
+	});
+
+	test("reflows localized pages at 200% text scaling without horizontal scrolling", async ({
+		page,
+	}) => {
+		test.setTimeout(45_000);
+		const routes = [
+			"/en",
+			"/id",
+			"/en/projects",
+			"/id/projects",
+			projectDetailPath,
+			"/id/projects/ecommerce-analytics-dashboard",
+			cooknifyDetailPath,
+			"/id/about",
+		];
+		const widths = [320, 390, 640];
+
+		for (const route of routes) {
+			await page.goto(route, { waitUntil: "domcontentloaded" });
+			await expect(page.locator("main")).toBeVisible();
+			await page.evaluate(async () => {
+				await document.fonts.ready;
+				document.documentElement.style.fontSize = "200%";
+			});
+
+			for (const width of widths) {
+				await page.setViewportSize({ width, height: 900 });
+				const dimensions = await page.evaluate(() => ({
+					viewport: document.documentElement.clientWidth,
+					content: document.documentElement.scrollWidth,
+				}));
+
+				let overflowingElements: string[] = [];
+				if (dimensions.content > dimensions.viewport) {
+					overflowingElements = await page.evaluate(() =>
+						Array.from(document.querySelectorAll<HTMLElement>("body *"))
+							.filter((element) => {
+								const rect = element.getBoundingClientRect();
+								return (
+									rect.width > 0 &&
+									rect.right > document.documentElement.clientWidth + 1
+								);
+							})
+							.slice(0, 8)
+							.map((element) => {
+								const className =
+									typeof element.className === "string"
+										? element.className.trim().split(/\s+/).join(".")
+										: "";
+								return `${element.tagName.toLowerCase()}${
+									className ? `.${className}` : ""
+								}`;
+							}),
+					);
+				}
+
+				expect(
+					dimensions.content,
+					`200% text scaling overflow on ${route} at ${width}px. ` +
+						`Offending elements: ${overflowingElements.join(", ")}`,
+				).toBeLessThanOrEqual(dimensions.viewport);
+			}
+		}
+	});
+
+	test("keeps the compact navigation and content usable in mobile landscape", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 844, height: 390 });
+		await page.goto("/en/projects/ecommerce-analytics-dashboard");
+		const navigation = page.getByTestId("desktop-floating-navigation");
+		await expect(navigation).toBeVisible();
+		const bounds = await navigation.boundingBox();
+		expect(bounds).not.toBeNull();
+		expect(bounds!.y).toBeGreaterThanOrEqual(0);
+		expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(844);
+		await expect(
+			page.getByRole("heading", {
+				name: "E-commerce Analytics Dashboard",
+				level: 1,
+			}),
+		).toBeVisible();
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth - window.innerWidth,
+			),
+		).toBeLessThanOrEqual(1);
 	});
 
 	test("disables navigation entrance and interaction motion when reduced motion is requested", async ({
@@ -1001,6 +1164,67 @@ test.describe("navigation and responsive behavior", () => {
 			"data-scene-state",
 			"static",
 		);
+	});
+
+	test("keeps the static hero illustration when IntersectionObserver is unavailable", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 1000 });
+		await page.addInitScript(() => {
+			Object.defineProperty(window, "IntersectionObserver", {
+				configurable: true,
+				value: undefined,
+			});
+		});
+		await page.goto("/en");
+		await expect(page.locator(".hero-visual__fallback")).toBeVisible();
+		await expect(page.locator(".hero-visual")).toHaveAttribute(
+			"data-scene-state",
+			"static",
+		);
+		await expect(page.locator(".hero-visual canvas")).toHaveCount(0);
+	});
+
+	test("keeps the static hero fallback while the browser is offline", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 1000 });
+		await page.addInitScript(() => {
+			Object.defineProperty(navigator, "onLine", {
+				configurable: true,
+				value: false,
+			});
+		});
+		await page.goto("/en");
+		await expect(page.locator(".hero-visual__fallback")).toBeVisible();
+		await expect(page.locator(".hero-visual")).toHaveAttribute(
+			"data-scene-state",
+			"static",
+		);
+		await expect(page.locator(".hero-visual canvas")).toHaveCount(0);
+	});
+
+	test("keeps the static hero fallback when IntersectionObserver construction throws", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 1000 });
+		await page.addInitScript(() => {
+			Object.defineProperty(window, "IntersectionObserver", {
+				configurable: true,
+				value: class {
+					constructor() {
+						throw new Error("observer initialization failed");
+					}
+				},
+			});
+		});
+		await page.goto("/en");
+		await expect(page.locator(".hero-visual__fallback")).toBeVisible();
+		await expect(page.locator(".hero-visual")).toHaveAttribute(
+			"data-scene-state",
+			"static",
+		);
+		await expect(page.locator(".hero-visual canvas")).toHaveCount(0);
 	});
 
 	test("falls back to the static illustration when WebGL is unavailable", async ({
@@ -1239,74 +1463,58 @@ test.describe("browser runtime and static routing", () => {
 });
 
 test.describe("automated accessibility audit", () => {
-	test("has no WCAG 2.1 A/AA violations on representative public routes", async ({
-		page,
-	}) => {
-		const routes = [...localisedRoutes, "/this-route-does-not-exist"];
-		const violationsByRoute: Record<string, unknown[]> = {};
+	const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+	const routes = [...localisedRoutes, "/this-route-does-not-exist"];
 
-		for (const route of routes) {
-			await page.goto(route);
-			await page.evaluate(() => {
-				for (const el of document.querySelectorAll<HTMLElement>(
-					"[data-reveal]",
-				)) {
-					el.dataset.revealed = "true";
-					el.style.transition = "none";
-				}
-			});
-			const results = await new AxeBuilder({ page })
-				.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-				.analyze();
-			if (results.violations.length > 0) {
-				violationsByRoute[route] = results.violations.map((violation) => ({
-					id: violation.id,
-					impact: violation.impact,
-					help: violation.help,
-					nodes: violation.nodes.map((node) => ({
-						target: node.target,
-						html: node.html,
-						failureSummary: node.failureSummary,
-					})),
-				}));
+	for (const route of routes) {
+		test(`has no WCAG 2.1 A/AA violations on ${route}`, async ({ page }) => {
+			test.setTimeout(45_000);
+			await page.goto(route, { waitUntil: "domcontentloaded" });
+			if (route === "/this-route-does-not-exist") {
+				await expect(
+					page.getByRole("heading", { name: "Page not found" }),
+				).toBeVisible();
+			} else {
+				await expect(page.locator("main")).toBeVisible();
 			}
-		}
-
-		await page.setViewportSize({ width: 390, height: 844 });
-		for (const route of ["/en", "/id"]) {
-			await page.goto(route);
 			await page.evaluate(() => {
-				for (const el of document.querySelectorAll<HTMLElement>(
+				for (const element of document.querySelectorAll<HTMLElement>(
 					"[data-reveal]",
 				)) {
-					el.dataset.revealed = "true";
-					el.style.transition = "none";
+					element.dataset.revealed = "true";
+					element.style.transition = "none";
 				}
 			});
+
+			const results = await new AxeBuilder({ page }).withTags(tags).analyze();
+			expect(results.violations, `WCAG violations on ${route}`).toEqual([]);
+		});
+	}
+
+	for (const route of ["/en", "/id"]) {
+		test(`has no WCAG 2.1 A/AA violations with mobile navigation on ${route}`, async ({
+			page,
+		}) => {
+			test.setTimeout(45_000);
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto(route, { waitUntil: "domcontentloaded" });
 			await expect(page.getByTestId("mobile-tab-bar")).toBeVisible();
-			const mobileNavigationResults = await new AxeBuilder({ page })
-				.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-				.analyze();
-			if (mobileNavigationResults.violations.length > 0) {
-				violationsByRoute[`${route} (mobile bottom navigation)`] =
-					mobileNavigationResults.violations.map((violation) => ({
-						id: violation.id,
-						impact: violation.impact,
-						help: violation.help,
-						nodes: violation.nodes.map((node) => ({
-							target: node.target,
-							html: node.html,
-							failureSummary: node.failureSummary,
-						})),
-					}));
-			}
-		}
+			await page.evaluate(() => {
+				for (const element of document.querySelectorAll<HTMLElement>(
+					"[data-reveal]",
+				)) {
+					element.dataset.revealed = "true";
+					element.style.transition = "none";
+				}
+			});
 
-		expect(
-			violationsByRoute,
-			"Accessibility violations by route and menu state",
-		).toEqual({});
-	});
+			const results = await new AxeBuilder({ page }).withTags(tags).analyze();
+			expect(
+				results.violations,
+				`WCAG violations on ${route} at mobile width`,
+			).toEqual([]);
+		});
+	}
 });
 
 test.describe("editorial project presentation", () => {

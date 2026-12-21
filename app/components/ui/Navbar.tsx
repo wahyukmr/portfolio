@@ -104,7 +104,7 @@ export function Navbar() {
 			aria-label={t("nav.switchLanguage", {
 				language: targetLang.toUpperCase(),
 			})}
-			className="inline-flex h-10 min-w-11 items-center justify-center rounded-full border border-slate-200/80 bg-white/65 px-3 text-[0.7rem] font-semibold tracking-[0.12em] text-slate-700 uppercase transition duration-200 focus-visible:outline-offset-4 active:scale-[0.97] md:hover:-translate-y-0.5 md:hover:border-pink-600/40 md:hover:bg-pink-50 md:hover:text-pink-800 dark:border-slate-700/80 dark:bg-slate-900/55 dark:text-slate-200 dark:md:hover:border-pink-400/40 dark:md:hover:bg-pink-400/10 dark:md:hover:text-pink-200"
+			className="inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-slate-200/80 bg-white/65 px-3 text-[0.7rem] font-semibold tracking-[0.12em] text-slate-700 uppercase transition duration-200 focus-visible:outline-offset-4 active:scale-[0.97] md:hover:-translate-y-0.5 md:hover:border-pink-600/40 md:hover:bg-pink-50 md:hover:text-pink-800 dark:border-slate-700/80 dark:bg-slate-900/55 dark:text-slate-200 dark:md:hover:border-pink-400/40 dark:md:hover:bg-pink-400/10 dark:md:hover:text-pink-200"
 		>
 			{targetLang}
 		</Link>
@@ -115,14 +115,14 @@ export function Navbar() {
 			{/* Keeps the fixed desktop pill from overlapping the first page section. */}
 			<div aria-hidden="true" className="hidden h-16 md:block" />
 
-			<div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-5 sm:px-8 md:hidden">
+			<div className="mobile-site-header mx-auto flex h-auto min-h-18 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-3 sm:px-8 md:hidden">
 				<Link
 					to={`/${currentLang}`}
-					className="font-display text-lg font-semibold tracking-tight text-slate-950 dark:text-white"
+					className="mobile-site-brand inline-flex min-h-11 max-w-full min-w-0 items-center font-display text-lg font-semibold tracking-tight text-slate-950 dark:text-white"
 				>
 					wahyukmr<span className="text-pink-600 dark:text-pink-300">.</span>
 				</Link>
-				<div className="flex items-center gap-2">
+				<div className="mobile-site-controls ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
 					{languageSwitcher}
 					<ThemeToggle />
 				</div>
@@ -160,7 +160,7 @@ export function Navbar() {
 										key={item.to}
 										to={item.to}
 										aria-current={isActive ? "page" : undefined}
-										className={`desktop-nav-link rounded-full px-3.5 py-2 text-[0.82rem] font-medium transition-[color,background-color,transform] duration-200 motion-reduce:transition-none ${
+										className={`desktop-nav-link inline-flex min-h-11 items-center rounded-full px-3.5 py-2 text-[0.82rem] font-medium transition-[color,background-color,transform] duration-200 motion-reduce:transition-none ${
 											isActive
 												? "bg-pink-50 text-pink-800 dark:bg-pink-300/12 dark:text-pink-200"
 												: "text-slate-600 hover:-translate-y-0.5 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"

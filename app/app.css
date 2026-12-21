@@ -614,6 +614,9 @@
 
 .nexus-hero__title > span {
 	display: block;
+	min-width: 0;
+	overflow-wrap: anywhere;
+	hyphens: auto;
 }
 
 .nexus-hero__title-accent {
@@ -1030,6 +1033,77 @@
 		min-height: 3.2rem;
 		font-size: 0.46rem;
 	}
+}
+
+/* Large text and nested layouts must reflow at 200% text scaling. */
+.nexus-hero__body,
+.nexus-hero__copy,
+.nexus-hero__visual-column,
+.nexus-hero__overline,
+.nexus-hero__actions,
+.projects-page__header,
+.projects-page__heading,
+.projects-grid,
+.home-projects-grid,
+.project-card,
+.project-card__body,
+.project-card__footer,
+.case-study,
+.case-study__header,
+.case-study__layout,
+.about-page__intro,
+.contact-cta,
+.contact-cta__copy,
+.contact-cta__actions {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.nexus-hero__brandline,
+.nexus-hero__index,
+.nexus-hero__overline > span:first-child,
+.nexus-hero__title,
+.nexus-hero__title > span,
+.projects-page__heading h1,
+.project-card__title,
+.case-study__header h1,
+.about-page__intro h1,
+.contact-cta__copy h2 {
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+	hyphens: auto;
+}
+
+.nexus-hero__actions > a {
+	min-width: 0;
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+/* Let narrow flex/grid children shrink instead of widening the document. */
+main :where(section, article, aside, figure, header, footer, .grid, .flex) {
+	min-width: 0;
+}
+
+main
+	:where(
+		h1,
+		h2,
+		h3,
+		p,
+		a,
+		li,
+		figcaption,
+		blockquote,
+		span,
+		strong,
+		em,
+		small,
+		time
+	) {
+	overflow-wrap: anywhere;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -2592,5 +2666,308 @@
 	.home-projects-grid > *,
 	.home-projects-grid > .home-projects-grid__featured {
 		grid-column: 1 / -1;
+	}
+}
+
+/* -------------------------------------------------------------------------- */
+/* PART 5 — responsive fidelity, safe areas, and interaction target polish     */
+/* -------------------------------------------------------------------------- */
+
+/* Keep anchored content clear of the fixed desktop navigation. */
+:target {
+	scroll-margin-block-start: 6.5rem;
+}
+
+/* Respect device cutouts without changing the established navigation model. */
+.mobile-site-header {
+	box-sizing: border-box;
+	height: auto;
+	min-height: calc(4.5rem + env(safe-area-inset-top, 0px));
+	flex-wrap: wrap;
+	align-items: center;
+	row-gap: 0.75rem;
+	padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+	padding-bottom: 0.75rem;
+	padding-left: max(1.25rem, calc(env(safe-area-inset-left, 0px) + 1.25rem));
+	padding-right: max(1.25rem, calc(env(safe-area-inset-right, 0px) + 1.25rem));
+}
+
+.mobile-site-brand {
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
+.mobile-site-controls {
+	min-width: 0;
+	max-width: 100%;
+	margin-inline-start: auto;
+}
+
+.desktop-nav-shell {
+	top: max(0.75rem, env(safe-area-inset-top, 0px));
+	padding-left: max(1rem, calc(env(safe-area-inset-left, 0px) + 1rem));
+	padding-right: max(1rem, calc(env(safe-area-inset-right, 0px) + 1rem));
+}
+
+@media (min-width: 40rem) and (max-width: 47.999rem) {
+	.mobile-site-header {
+		padding-left: max(2rem, calc(env(safe-area-inset-left, 0px) + 2rem));
+		padding-right: max(2rem, calc(env(safe-area-inset-right, 0px) + 2rem));
+	}
+}
+
+.mobile-tab-bar {
+	left: calc(
+		50% + (env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 2
+	);
+	width: min(
+		26.25rem,
+		calc(
+			100vw - 1.5rem - env(safe-area-inset-left, 0px) -
+				env(safe-area-inset-right, 0px)
+		)
+	);
+}
+
+/* Interactive controls use a comfortable 44px minimum hit area. */
+.desktop-nav-link,
+.site-nav-brand,
+.case-study__breadcrumb a,
+.case-study__outbound-links a,
+.case-study__related > a,
+.about-page__next > a,
+.project-card__read-link,
+.nexus-hero__secondary-action,
+.contact-cta__github,
+.contact-cta__projects {
+	min-height: 2.75rem;
+}
+
+/* The compact pill scales to 97%; keep the rendered hit area comfortably above 44px. */
+.desktop-nav-pill .desktop-nav-link {
+	min-height: 3.125rem;
+}
+
+.site-nav-brand,
+.nexus-hero__secondary-action {
+	display: inline-flex;
+	align-items: center;
+}
+
+.case-study__breadcrumb a,
+.case-study__outbound-links a,
+.case-study__related > a,
+.about-page__next > a,
+.project-card__read-link,
+.contact-cta__github,
+.contact-cta__projects {
+	padding-block: 0.55rem;
+}
+
+/* Long-form content must reflow instead of widening the document. */
+.case-study__prose :where(p, li, a, h2, h3, blockquote) {
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+
+.case-study__prose pre {
+	max-width: 100%;
+	overflow: auto;
+	overscroll-behavior-inline: contain;
+	padding: 1rem;
+	border: 1px solid rgb(141 104 132 / 24%);
+	border-radius: 0.9rem;
+	background: #211824;
+	color: #f6eaf2;
+	font-family: var(--font-mono);
+	font-size: 0.82rem;
+	line-height: 1.7;
+}
+
+.case-study__prose pre code {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	white-space: pre;
+}
+
+.case-study__prose table {
+	display: block;
+	max-width: 100%;
+	overflow-x: auto;
+	border-collapse: collapse;
+	overscroll-behavior-inline: contain;
+	font-size: 0.86rem;
+}
+
+.case-study__prose :where(th, td) {
+	min-width: 7rem;
+	padding: 0.65rem 0.8rem;
+	border: 1px solid rgb(141 104 132 / 25%);
+	text-align: start;
+	vertical-align: top;
+}
+
+.case-study__prose th {
+	background: rgb(217 70 145 / 8%);
+	color: #342738;
+	font-weight: 650;
+}
+
+.dark .case-study__prose th {
+	color: #fff0f7;
+}
+
+.case-study__prose blockquote {
+	margin-inline: 0;
+	padding: 0.35rem 0 0.35rem 1rem;
+	border-inline-start: 3px solid #d66ca8;
+	color: #655867;
+}
+
+.dark .case-study__prose blockquote {
+	color: #d1c4d2;
+}
+
+/* Keep small editorial metadata legible while preserving its visual role. */
+.project-card__caption,
+.project-card__tags > span,
+.case-study__cover figcaption,
+.case-study__stack li {
+	font-size: 0.625rem;
+}
+
+.project-card__micro-label,
+.case-study__micro-label,
+.about-page__micro-label,
+.contact-cta__eyebrow {
+	font-size: 0.625rem;
+}
+
+/* Slightly looser wrapping at compact widths and large text settings. */
+.nexus-hero__topline,
+.nexus-hero__bottomline,
+.nexus-hero__visual-heading,
+.nexus-hero__visual-footer,
+.projects-page__footnote,
+.site-footer__inner {
+	flex-wrap: wrap;
+}
+
+.nexus-hero__brandline,
+.nexus-hero__index,
+.nexus-hero__visual-heading > span,
+.nexus-hero__visual-footer > span,
+.site-footer__inner > * {
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
+.site-footer__inner {
+	row-gap: 0.65rem;
+}
+
+@media (max-width: 47.999rem) {
+	.nexus-hero__topline,
+	.nexus-hero__bottomline {
+		align-items: flex-start;
+	}
+
+	.nexus-hero__visual-heading,
+	.nexus-hero__visual-footer {
+		row-gap: 0.35rem;
+	}
+
+	.nexus-hero__visual-heading > span,
+	.nexus-hero__visual-footer > span {
+		font-size: 0.55rem;
+		letter-spacing: 0.09em;
+	}
+
+	.nexus-hero__coordinate {
+		font-size: 0.5rem;
+	}
+
+	.site-footer__inner {
+		align-items: flex-start;
+		flex-direction: column;
+	}
+
+	.project-card__read-link,
+	.case-study__outbound-links a,
+	.case-study__breadcrumb a,
+	.case-study__related > a,
+	.about-page__next > a,
+	.contact-cta__projects {
+		min-height: 2.75rem;
+	}
+}
+
+@media (max-width: 22.5rem) {
+	.nexus-hero__topline {
+		align-items: flex-start;
+		flex-direction: column;
+		justify-content: center;
+		gap: 0.4rem;
+		padding-block: 0.75rem;
+	}
+
+	.nexus-hero__index {
+		text-align: start;
+	}
+
+	.nexus-hero__bottomline {
+		align-items: flex-start;
+		flex-direction: column;
+		justify-content: center;
+		gap: 0.35rem;
+		padding-block: 0.65rem;
+	}
+
+	.nexus-hero__title {
+		font-size: clamp(2.35rem, 11.8vw, 2.8rem);
+	}
+
+	.nexus-hero__coordinate {
+		font-size: 0.46rem;
+	}
+
+	.nexus-hero__coordinate--bottom {
+		max-width: 42%;
+	}
+
+	.projects-page__heading h1,
+	.case-study__header h1,
+	.about-page__intro h1 {
+		max-width: 100%;
+		font-size: clamp(2.25rem, 11vw, 2.8rem);
+	}
+}
+
+@media (orientation: landscape) and (max-height: 30rem) and (max-width: 67.999rem) {
+	.mobile-site-header {
+		height: auto;
+		min-height: calc(3.75rem + env(safe-area-inset-top, 0px));
+	}
+
+	.nexus-hero__body {
+		padding-block: 1.5rem;
+	}
+
+	.nexus-hero__visual-stage .hero-visual {
+		max-width: 25rem;
+	}
+}
+
+@media (hover: none) and (pointer: coarse) {
+	.project-card__cover-link:hover .project-card__cover-image {
+		transform: none;
+	}
+
+	.project-card__cover-link:hover .project-card__media-arrow {
+		transform: none;
 	}
 }

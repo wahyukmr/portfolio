@@ -50,12 +50,22 @@ class SceneErrorBoundary extends Component<
 	}
 }
 
+type NetworkInformationLike = {
+	addEventListener?: (
+		type: "change",
+		listener: EventListenerOrEventListenerObject,
+	) => void;
+	removeEventListener?: (
+		type: "change",
+		listener: EventListenerOrEventListenerObject,
+	) => void;
+	saveData?: boolean;
+	effectiveType?: string;
+};
+
 type NavigatorWithCapabilities = Navigator & {
 	deviceMemory?: number;
-	connection?: {
-		saveData?: boolean;
-		effectiveType?: string;
-	};
+	connection?: NetworkInformationLike;
 };
 
 function getSceneQuality(): "constrained" | "standard" | null {
@@ -119,7 +129,7 @@ export function HeroVisual() {
 			observer = undefined;
 
 			const quality = getSceneQuality();
-			if (!sceneMedia.matches || quality === null) {
+			if (!sceneMedia.matches || quality === null || !navigator.onLine) {
 				setShouldLoadScene(false);
 				setIsInView(false);
 				setSceneReady(false);
@@ -130,30 +140,60 @@ export function HeroVisual() {
 			setSceneQuality(quality);
 
 			if (typeof window.IntersectionObserver !== "function") {
-				setIsInView(true);
-				setShouldLoadScene(true);
+				// The 3D scene is optional. Without an observer, keep the static visual
+				// rather than eagerly loading WebGL for a visitor on an unknown device.
+				setIsInView(false);
+				setShouldLoadScene(false);
+				setSceneReady(false);
+				setSceneFailed(false);
 				return;
 			}
 
-			observer = new window.IntersectionObserver(
-				(entries) => {
-					const visible = entries.some((entry) => entry.isIntersecting);
-					setIsInView(visible);
+			try {
+				observer = new window.IntersectionObserver(
+					(entries) => {
+						const visible = entries.some((entry) => entry.isIntersecting);
+						setIsInView(visible);
 
-					if (visible) {
-						setShouldLoadScene(true);
-					}
-				},
-				{ rootMargin: "180px 0px", threshold: 0.01 },
-			);
-			observer.observe(container);
+						if (visible) {
+							setShouldLoadScene(true);
+						}
+					},
+					{ rootMargin: "180px 0px", threshold: 0.01 },
+				);
+				observer.observe(container);
+			} catch {
+				observer?.disconnect();
+				observer = undefined;
+				setShouldLoadScene(false);
+				setIsInView(false);
+				setSceneReady(false);
+				setSceneFailed(false);
+			}
 		};
 
+		const connection = (navigator as NavigatorWithCapabilities).connection;
+		const supportsMediaChangeEvents =
+			typeof sceneMedia.addEventListener === "function";
 		updateSceneEligibility();
-		sceneMedia.addEventListener("change", updateSceneEligibility);
+		if (supportsMediaChangeEvents) {
+			sceneMedia.addEventListener("change", updateSceneEligibility);
+		} else {
+			sceneMedia.addListener(updateSceneEligibility);
+		}
+		connection?.addEventListener?.("change", updateSceneEligibility);
+		window.addEventListener("online", updateSceneEligibility);
+		window.addEventListener("offline", updateSceneEligibility);
 
 		return () => {
-			sceneMedia.removeEventListener("change", updateSceneEligibility);
+			if (supportsMediaChangeEvents) {
+				sceneMedia.removeEventListener("change", updateSceneEligibility);
+			} else {
+				sceneMedia.removeListener(updateSceneEligibility);
+			}
+			connection?.removeEventListener?.("change", updateSceneEligibility);
+			window.removeEventListener("online", updateSceneEligibility);
+			window.removeEventListener("offline", updateSceneEligibility);
 			observer?.disconnect();
 		};
 	}, []);
