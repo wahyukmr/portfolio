@@ -74,3 +74,13 @@ CPU throttling and mobile viewport emulation are not substitutes for testing on 
 Before changing the renderer or content pipeline, record the route, browser version, device class, viewport, network conditions, CPU setting, asset transfer size, and the exact interaction being measured. Use repeatable runs and report the median where timing varies. Keep build chunk size, compressed transfer, and runtime CPU/GPU behavior as separate measurements.
 
 Do not raise `chunkSizeWarningLimit` merely to suppress a warning. Do not add perpetual animation, shadows, higher DPR, model downloads, or extra preloads without evidence that the change improves the actual experience.
+
+## Part 6 — repeatable budgets and profiling
+
+The production build now emits a Vite manifest and runs a size-budget verifier after the React Router build. The verifier separates the initial JavaScript/CSS graph from the dynamically imported `HeroSceneCanvas` graph, then records gzip/Brotli estimates and raster/font asset totals. The limits and implementation details are documented in `docs/implementation/part-6-performance-accessibility.md`.
+
+Use `npm run report:performance` for an advisory report or `npm run verify:performance` for the strict build gate. The JSON artifact is written to `build/performance-budget-report.json`.
+
+Use `npm run profile:performance` after a production build to run three fresh-context samples for desktop and mobile across the home, project listing, and a case study. It records navigation timing, observed LCP, session-window CLS, long tasks, same-origin resource transfer observations, and hero scene state in `build/performance-profile.json`.
+
+These local reports are diagnostic. They do not represent Netlify CDN compression/cache behavior, field Core Web Vitals, GPU frame rate, or results on a physical low-powered device. Record browser version, viewport, throttling, and device class when comparing runs. Do not make performance claims until a production Deploy Preview and representative physical devices have been measured.

@@ -2971,3 +2971,43 @@ main
 		transform: none;
 	}
 }
+
+/* Preserve focus and navigation affordances in Windows High Contrast modes. */
+@media (forced-colors: active) {
+	:focus-visible {
+		outline: 2px solid Highlight !important;
+		outline-offset: 3px;
+	}
+
+	.desktop-nav-pill,
+	.mobile-tab-bar {
+		border: 1px solid CanvasText;
+		background: Canvas;
+		color: CanvasText;
+		box-shadow: none;
+		forced-color-adjust: auto;
+	}
+
+	.desktop-nav-link[aria-current="page"],
+	.mobile-tab-link[aria-current="page"] {
+		outline: 1px solid Highlight;
+		background: Highlight;
+		color: HighlightText;
+	}
+
+	.nexus-hero {
+		border-color: CanvasText;
+		box-shadow: none;
+	}
+
+	.nexus-hero__primary-action {
+		border: 1px solid ButtonText;
+		background: ButtonFace;
+		color: ButtonText;
+	}
+
+	.nexus-hero__secondary-action {
+		border: 1px solid LinkText;
+		color: LinkText;
+	}
+}

@@ -3,7 +3,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "node scripts/verify-toolchain.mjs && npm run generate:content && react-router build && node scripts/verify-static-output.mjs",
+		"build": "node scripts/verify-toolchain.mjs && npm run generate:content && react-router build && npm run verify:performance && node scripts/verify-static-output.mjs",
 		"dev": "npm run generate:content && react-router dev",
 		"preview": "vite preview",
 		"preview:netlify": "npx -y netlify-cli serve",
@@ -23,7 +23,10 @@
 		"test:coverage": "vitest run --coverage",
 		"test:e2e": "npm run build && npm run test:e2e:built",
 		"test:e2e:built": "playwright test",
-		"serve:build": "node scripts/serve-static-build.mjs"
+		"serve:build": "node scripts/serve-static-build.mjs",
+		"report:performance": "node scripts/verify-performance-budget.mjs",
+		"verify:performance": "node scripts/verify-performance-budget.mjs --strict",
+		"profile:performance": "node scripts/profile-performance.mjs"
 	},
 	"lint-staged": {
 		"*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}": [

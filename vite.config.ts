@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => {
 	});
 
 	return {
+		build: {
+			manifest: true,
+		},
 		define: {
 			__SITE_URL__: JSON.stringify(siteUrl),
 		},

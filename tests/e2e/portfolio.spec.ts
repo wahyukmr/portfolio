@@ -1640,3 +1640,26 @@ test.describe("editorial project presentation", () => {
 			.toBeLessThanOrEqual(1);
 	});
 });
+
+test.describe("accessibility preference modes", () => {
+	test("keeps keyboard focus visible in forced-colors mode", async ({
+		page,
+	}) => {
+		await page.emulateMedia({ forcedColors: "active" });
+		await page.goto("/en");
+		await page.keyboard.press("Tab");
+
+		const skipLink = page.locator('a[href="#main-content"]');
+		await expect(skipLink).toBeFocused();
+		const focusStyle = await skipLink.evaluate((element) => {
+			const style = getComputedStyle(element);
+			return {
+				outlineStyle: style.outlineStyle,
+				outlineWidth: Number.parseFloat(style.outlineWidth),
+			};
+		});
+
+		expect(focusStyle.outlineStyle).not.toBe("none");
+		expect(focusStyle.outlineWidth).toBeGreaterThanOrEqual(2);
+	});
+});
