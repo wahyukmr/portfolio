@@ -84,7 +84,7 @@ This file records decisions that explain the current implementation. It keeps th
 
 ## ADR-013 — Use a lazy procedural hero sculpture with a static fallback
 
-**Status:** Accepted (8 December 2026); performance review recorded 10 December 2026
+**Status:** Superseded by ADR-017; historical context retained (8 December 2026)
 
 **Decision:** Use one decorative procedural sculpture in the Home hero. Keep the React Three Fiber renderer in a separate dynamically imported module. Attempt to load it only on viewports at least `64rem` wide, with a fine pointer, when reduced motion is not requested, and after the visual approaches the viewport.
 
@@ -135,3 +135,15 @@ This file records decisions that explain the current implementation. It keeps th
 ## Review rule
 
 Add or revise an ADR when a change materially affects routing/rendering, the content model, application state boundaries, security, deployment, or the hero-scene loading policy. Include the context, chosen option, rejected alternatives where useful, and consequences. Update the relevant implementation document at the same time so the decision record does not become a second, contradictory source of truth.
+
+## ADR-017 — Keep the Nexus Operator procedural and centrally schedule ambient frames
+
+**Status:** Accepted (21 December 2026)
+
+**Decision:** Keep the faceless Nexus Operator, Connected Core, and the small industrial tech artifacts as procedural Three.js geometry for the current release. Do not add a third-party character GLB until the downloadable file, visual fit, texture payload, mesh complexity, rig, and license/attribution text have been inspected. Run the decorative scene with `frameloop="demand"` and one central 30 FPS scheduler (24 FPS on constrained devices). Pause scheduling when the hero leaves the viewport or the document is hidden. Individual scene components may mutate transforms in `useFrame`, but must not call `invalidate()` themselves.
+
+**Context:** The art direction is now a character-centered neon-industrial cyberpunk scene. The project owner does not have a smooth local Blender workflow, so the implementation must remain buildable from code and browser-accessible tools. Listing-level information about external models is not sufficient to establish that a specific asset is safe and performant to ship.
+
+**Consequences:** The initial character and surrounding objects remain code-built geometry. The SVG fallback mirrors the scene composition without requiring WebGL. Devices with very limited memory/CPU, Save-Data, or 2G connections use the static fallback; constrained capable devices use lower DPR and a 24 FPS schedule. Physical-device profiling and the pinned project checks remain release gates.
+
+**Supersedes:** The former ADR-013 render policy, which described a single sculpture and did not specify centralized frame scheduling or surrounding tech artifacts. The lazy Canvas, static fallback, decorative semantics, and no-blocking-content principles remain in force.

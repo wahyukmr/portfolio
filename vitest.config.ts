@@ -15,6 +15,7 @@ export default defineConfig({
 			provider: "v8",
 			include: [
 				"app/lib/project-content.ts",
+				"app/lib/seo.ts",
 				"app/lib/site-config.ts",
 				"scripts/content/project-content-generator.mjs",
 				"scripts/content/project-content-vite-plugin.mjs",

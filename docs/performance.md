@@ -10,18 +10,25 @@ The current architecture applies these priorities in the hero scene and through 
 
 ## Hero scene loading strategy
 
-`app/components/three/HeroVisual.tsx` keeps an inline SVG visible as the default. It dynamically imports `HeroSceneCanvas` only when the viewport and user preference meet the following conditions:
+`app/components/three/HeroVisual.tsx` keeps a detailed inline SVG illustration of the Nexus Operator as the default visual. The Canvas is dynamically imported only when all of the following conditions are met:
 
 - viewport width is at least `64rem`;
 - the primary pointer is fine;
 - `prefers-reduced-motion` is `no-preference`;
-- the scene container intersects the viewport, using a `160px` IntersectionObserver root margin.
+- the browser does not report very constrained device memory (`deviceMemory <= 2`), very low logical CPU count (`hardwareConcurrency <= 2`), `saveData`, or a `2g`/`slow-2g` connection;
+- the visual enters the viewport, observed with a `180px` root margin.
 
-The Canvas remains separate from page content and navigation. It draws a procedural sculpture, so the current scene does not download an external model or texture. It uses `frameloop="demand"` rather than a continuous render loop, DPR `[1, 1.25]`, `powerPreference: "low-power"`, and `preserveDrawingBuffer: false`. No shadows, `useFrame`, or GSAP timeline are configured in the current scene.
+The WebGL scene is kept mounted after first activation and uses `frameloop="demand"`. A single scheduler requests frames at 30 FPS on standard devices and 24 FPS on constrained devices. It runs only while the hero intersects the viewport and the document is visible; it pauses when the hero leaves view or the tab is backgrounded. Individual `useFrame` callbacks only mutate scene transforms and do not invalidate the renderer themselves. This avoids accidentally turning demand rendering into an uncapped render loop. Ambient motion is deliberately slow and does not depend on pointer tracking.
 
-The SVG remains visible until Canvas reports readiness. The scene error boundary and WebGL lifecycle guard return to the static visual after a render/import failure or `webglcontextlost` event. The containing visual is marked `aria-hidden` because the scene is decorative.
+The constrained profile is selected when the browser reports up to 4 GB device memory, four or fewer logical cores, or a 3G connection. It reduces the DPR range to `[0.7, 0.88]`. Standard devices use `[0.8, 1.08]`. Devices that request Save-Data, report 2 GB or less memory, have two or fewer logical cores, or use 2G/slow-2G remain on the static SVG fallback. These browser properties are heuristics, not direct GPU measurements.
 
-This strategy means smaller/coarse-pointer layouts and reduced-motion users do not mount the WebGL Canvas. It is not a claim that every device or browser has been tested.
+`HeroSceneCanvas.tsx` uses procedural geometry for a faceless synthetic operator, an interconnected ring/cage structure, and three sparse industrial tech artifacts (a data module, signal prism and relay pod). It does not download a character model or texture from a third-party host. The render configuration uses an adaptive DPR range, `powerPreference: "low-power"`, disabled antialiasing, no shadows, and no post-processing pipeline. The geometry and scene complexity are intentionally modest; actual performance still requires measurement on representative physical devices.
+
+The SVG remains visible until Canvas reports readiness. The error boundary and WebGL lifecycle guard return to the static visual after an import/render failure or `webglcontextlost` event. The visual is marked `aria-hidden` because the character and technical scene are decorative. Page positioning, CTAs, navigation, selected projects, and all meaningful content remain ordinary DOM.
+
+The current character is a code-built procedural visual, not a final downloaded GLB asset. A replacement asset must be checked for license, attribution obligations, mesh/triangle count, texture dimensions and memory, material count, rig/animation requirements, and actual rendered appearance before it is included. A third-party model is not assumed to be lighter simply because its triangle count is low.
+
+The resource heuristics are conservative fallbacks rather than a comprehensive GPU capability detector. Browser APIs do not provide a reliable cross-vendor estimate of GPU performance. A physical low-powered Android test remains required before describing the experience as verified for mainstream devices.
 
 ## Recorded build and browser observations
 
@@ -36,7 +43,7 @@ The performance review recorded the following observations for the source snapsh
 | Desktop idle trace, CPU 6×      | About 18 seconds; `Evaluate Script` about 9.7 ms, with another script around 6.6 ms | Same limitation: an idle trace cannot establish all interactive performance.                                                                         |
 | Mobile viewport emulation       |               393 × 852 CSS pixels; coarse pointer; scene state `static`; no Canvas | Supports the source gate behavior in the captured emulation. It is not a physical low-powered Android device test.                                   |
 
-An earlier trace contained one `Major GC` event of 80.5 ms; it did not recur in the later 4×/6× idle captures. A single event is not enough to diagnose a memory leak.
+An earlier trace contained one `Major GC` event of 80.5 ms; it did not recur in the later 4×/6× idle captures. A single event is not enough to diagnose a memory leak. These measurements belong to the prior teal sculpture implementation and must not be presented as measurements of the Nexus Operator scene.
 
 The owner also supplied a CPU 4× page-initialization trace with a recorded `Layout` entry of 1,190.3 ms and entries associated with `getRegex`, `blockTokens`, and `list` in the projects chunk. That trace covered full page initialization, not an isolated hero measurement. It does not prove that the hero Canvas caused the layout or Markdown-processing cost.
 
@@ -57,6 +64,7 @@ The available record does not include:
 - an isolated JavaScript execution profile for `HeroSceneCanvas`;
 - reliable attribution of GPU/compositor activity to the hero scene;
 - a physical low-powered Android device run;
+- a physical device capture confirming the 24/30 FPS scheduler's real frame cadence and battery/thermal impact;
 - a published LCP, INP, or CLS baseline for representative routes.
 
 CPU throttling and mobile viewport emulation are not substitutes for testing on a physical lower-powered device. The recorded idle traces also do not prove that all interactive work is inexpensive.

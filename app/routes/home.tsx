@@ -1,10 +1,12 @@
 import { Link, useParams } from "react-router";
 
+import { PortfolioStructuredData } from "~/components/shared/PortfolioStructuredData";
 import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
 import { HeroVisual } from "~/components/three/HeroVisual";
 import { ProjectCard } from "~/components/ui/ProjectCard";
-import i18n, { fallbackLng, isSupportedLang } from "~/lib/i18n";
+import i18n, { fallbackLng, isSupportedLang, SITE_URL } from "~/lib/i18n";
 import { getSelectedProjects } from "~/lib/projects";
+import { createPageMetadata } from "~/lib/seo";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 import type { Route } from "./+types/home";
@@ -19,21 +21,15 @@ const capabilityItems = [
 export function meta({ params }: Route.MetaArgs) {
 	const activeLang = isSupportedLang(params.lang) ? params.lang : fallbackLng;
 	const t = i18n.getFixedT(activeLang);
-	return [
-		{ title: t("meta.homeTitle") },
-		{
-			name: "robots",
-			content: isSupportedLang(params.lang)
-				? "index, follow"
-				: "noindex, nofollow",
-		},
-		{ name: "description", content: t("meta.homeDescription") },
-		{ property: "og:title", content: t("meta.homeTitle") },
-		{ property: "og:description", content: t("meta.homeDescription") },
-		{ name: "twitter:card", content: "summary" },
-		{ name: "twitter:title", content: t("meta.homeTitle") },
-		{ name: "twitter:description", content: t("meta.homeDescription") },
-	];
+	return createPageMetadata({
+		title: t("meta.homeTitle"),
+		description: t("meta.homeDescription"),
+		siteUrl: SITE_URL,
+		lang: activeLang,
+		robots: isSupportedLang(params.lang)
+			? "index, follow"
+			: "noindex, nofollow",
+	});
 }
 
 export default function HomePage() {
@@ -44,42 +40,97 @@ export default function HomePage() {
 
 	return (
 		<div className="space-y-24 sm:space-y-32">
-			<section className="grid gap-10 border-b border-slate-200 pt-10 pb-16 md:grid-cols-[minmax(0,1.5fr)_minmax(15rem,0.7fr)] md:items-end md:gap-16 md:pt-16 md:pb-24 dark:border-slate-800">
-				<div className="space-y-7">
-					<p className="font-mono text-xs font-medium tracking-[0.2em] text-teal-700 uppercase dark:text-teal-300">
+			<PortfolioStructuredData />
+			<section className="nexus-hero">
+				<div aria-hidden="true" className="nexus-hero__grid" />
+				<div
+					aria-hidden="true"
+					className="nexus-hero__ambient nexus-hero__ambient--one"
+				/>
+				<div
+					aria-hidden="true"
+					className="nexus-hero__ambient nexus-hero__ambient--two"
+				/>
+
+				<div className="nexus-hero__topline">
+					<span className="nexus-hero__brandline">
+						<span className="nexus-hero__signal-dot" />
 						{t("hero.eyebrow")}
-					</p>
-					<h1 className="max-w-3xl font-display text-5xl leading-[1.05] font-semibold tracking-[-0.045em] text-slate-950 sm:text-6xl lg:text-7xl dark:text-white">
-						{t("hero.title")}
-					</h1>
-					<p className="max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-300">
-						{t("hero.subtitle")}
-					</p>
-					<div className="flex flex-wrap gap-5 pt-2">
-						<Link
-							to={`/${activeLang}/projects`}
-							className="group inline-flex items-center border-b border-teal-700 pb-1 text-sm font-semibold text-teal-800 hover:border-teal-500 dark:text-teal-300"
-						>
-							{t("hero.projectsLink")}
-							<span
-								aria-hidden="true"
-								className="ml-2 inline-block transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-							>
-								↗
+					</span>
+					<span className="nexus-hero__index">{t("hero.signalCode")}</span>
+				</div>
+
+				<div className="nexus-hero__body">
+					<div className="nexus-hero__copy">
+						<p className="nexus-hero__overline">
+							<span>{t("hero.kicker")}</span>
+							<span className="nexus-hero__overline-rule" />
+						</p>
+						<h1 className="nexus-hero__title">
+							<span>{t("hero.titleLead")}</span>
+							<span className="nexus-hero__title-accent">
+								{t("hero.titleAccent")}
 							</span>
-						</Link>
+						</h1>
+						<p className="nexus-hero__subtitle">{t("hero.subtitle")}</p>
+
+						<div className="nexus-hero__actions">
+							<Link
+								to={`/${activeLang}/projects`}
+								className="nexus-hero__primary-action"
+							>
+								{t("hero.projectsLink")}
+								<span aria-hidden="true">↗</span>
+							</Link>
+							<Link
+								to={`/${activeLang}/about`}
+								className="nexus-hero__secondary-action"
+							>
+								{t("hero.aboutLink")}
+							</Link>
+						</div>
+
+						<div
+							className="nexus-hero__capabilities"
+							role="group"
+							aria-label={t("hero.capabilitiesLabel")}
+						>
+							<span>{t("hero.capabilityOne")}</span>
+							<span>{t("hero.capabilityTwo")}</span>
+							<span>{t("hero.capabilityThree")}</span>
+						</div>
+					</div>
+
+					<div className="nexus-hero__visual-column" aria-hidden="true">
+						<div className="nexus-hero__visual-heading">
+							<span>{t("hero.visualLabel")}</span>
+							<span>SYS / 001</span>
+						</div>
+						<div className="nexus-hero__visual-stage">
+							<HeroVisual />
+							<div className="nexus-hero__coordinate nexus-hero__coordinate--top">
+								<span>NX-01</span>
+								<span>OPERATOR FIELD</span>
+							</div>
+							<div className="nexus-hero__coordinate nexus-hero__coordinate--bottom">
+								<span>ROSE SIGNAL</span>
+								<span>CONNECTED / ACTIVE</span>
+							</div>
+							<div className="nexus-hero__crosshair nexus-hero__crosshair--one" />
+							<div className="nexus-hero__crosshair nexus-hero__crosshair--two" />
+						</div>
+						<div className="nexus-hero__visual-footer">
+							<span>{t("hero.visualCaption")}</span>
+							<span aria-hidden="true">✳</span>
+						</div>
 					</div>
 				</div>
-				<div className="space-y-5 md:mb-2">
-					<HeroVisual />
-					<aside className="border-l-2 border-teal-600 pl-5">
-						<p className="font-mono text-xs tracking-widest text-slate-500 uppercase dark:text-slate-400">
-							{t("hero.principleLabel")}
-						</p>
-						<p className="mt-3 max-w-xs text-base leading-7 text-slate-700 dark:text-slate-300">
-							{t("hero.principle")}
-						</p>
-					</aside>
+
+				<div className="nexus-hero__bottomline">
+					<span>{t("hero.principle")}</span>
+					<span className="nexus-hero__scroll-cue">
+						{t("hero.scrollCue")} <span aria-hidden="true">↓</span>
+					</span>
 				</div>
 			</section>
 
@@ -87,7 +138,7 @@ export default function HomePage() {
 				<RevealOnScroll>
 					<div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
 						<div>
-							<p className="font-mono text-xs tracking-widest text-slate-500 uppercase dark:text-slate-400">
+							<p className="font-mono text-xs tracking-widest text-slate-600 uppercase dark:text-slate-400">
 								01 / {t("projects.sectionLabel")}
 							</p>
 							<h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">
@@ -99,7 +150,7 @@ export default function HomePage() {
 						</div>
 						<Link
 							to={`/${activeLang}/projects`}
-							className="group inline-flex items-center gap-1 text-sm font-semibold text-teal-800 hover:underline dark:text-teal-300"
+							className="group inline-flex items-center gap-1 text-sm font-semibold text-pink-800 hover:underline dark:text-pink-300"
 						>
 							{t("projects.viewAll")}
 							<span
@@ -111,14 +162,14 @@ export default function HomePage() {
 						</Link>
 					</div>
 				</RevealOnScroll>
-				<div className="grid gap-10 md:grid-cols-2 md:gap-8">
+				<div className="home-projects-grid">
 					{selectedProjects.map((project, index) => (
 						<RevealOnScroll
 							key={project.slug}
 							delayMs={index * 90}
-							className="flex"
+							className={project.featured ? "home-projects-grid__featured" : ""}
 						>
-							<ProjectCard project={project} lang={activeLang} />
+							<ProjectCard project={project} lang={activeLang} index={index} />
 						</RevealOnScroll>
 					))}
 				</div>
@@ -127,7 +178,7 @@ export default function HomePage() {
 			<section className="space-y-8 border-y border-slate-200 py-12 md:py-16 dark:border-slate-800">
 				<RevealOnScroll>
 					<header className="max-w-3xl space-y-4">
-						<p className="font-mono text-xs tracking-widest text-slate-500 uppercase dark:text-slate-400">
+						<p className="font-mono text-xs tracking-widest text-slate-600 uppercase dark:text-slate-400">
 							02 / {t("capabilities.label")}
 						</p>
 						<h2 className="font-display text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
@@ -142,7 +193,7 @@ export default function HomePage() {
 					{capabilityItems.map(({ key, slug }, index) => (
 						<RevealOnScroll key={key} delayMs={index * 70}>
 							<article className="border-t border-slate-200 pt-4 dark:border-slate-800">
-								<p className="font-mono text-xs text-teal-700 dark:text-teal-300">
+								<p className="font-mono text-xs text-pink-700 dark:text-pink-300">
 									0{index + 1}
 								</p>
 								<h3 className="mt-3 font-display text-xl font-semibold tracking-tight text-slate-950 dark:text-white">
@@ -153,7 +204,7 @@ export default function HomePage() {
 								</p>
 								<Link
 									to={`/${activeLang}/projects/${slug}`}
-									className="group mt-4 inline-flex items-center gap-1 text-sm font-semibold text-teal-800 hover:underline dark:text-teal-300"
+									className="group mt-4 inline-flex items-center gap-1 text-sm font-semibold text-pink-800 hover:underline dark:text-pink-300"
 								>
 									{t("capabilities.evidenceLink")}
 									<span
@@ -171,7 +222,7 @@ export default function HomePage() {
 
 			<RevealOnScroll>
 				<section className="grid gap-8 md:grid-cols-[0.7fr_1.3fr]">
-					<p className="font-mono text-xs tracking-widest text-slate-500 uppercase dark:text-slate-400">
+					<p className="font-mono text-xs tracking-widest text-slate-600 uppercase dark:text-slate-400">
 						03 / {t("philosophy.label")}
 					</p>
 					<div className="space-y-5">
@@ -183,7 +234,7 @@ export default function HomePage() {
 						</p>
 						<Link
 							to={`/${activeLang}/about`}
-							className="group inline-flex items-center gap-1 border-b border-teal-700 pb-1 text-sm font-semibold text-teal-800 dark:text-teal-300"
+							className="group inline-flex items-center gap-1 border-b border-pink-700 pb-1 text-sm font-semibold text-pink-800 dark:text-pink-300"
 						>
 							{t("philosophy.link")}
 							<span

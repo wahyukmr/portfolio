@@ -104,7 +104,7 @@ export function Navbar() {
 			aria-label={t("nav.switchLanguage", {
 				language: targetLang.toUpperCase(),
 			})}
-			className="inline-flex h-10 min-w-11 items-center justify-center rounded-full border border-slate-200/80 bg-white/65 px-3 text-[0.7rem] font-semibold tracking-[0.12em] text-slate-700 uppercase transition duration-200 focus-visible:outline-offset-4 active:scale-[0.97] md:hover:-translate-y-0.5 md:hover:border-teal-600/40 md:hover:bg-teal-50 md:hover:text-teal-800 dark:border-slate-700/80 dark:bg-slate-900/55 dark:text-slate-200 dark:md:hover:border-teal-400/40 dark:md:hover:bg-teal-400/10 dark:md:hover:text-teal-200"
+			className="inline-flex h-10 min-w-11 items-center justify-center rounded-full border border-slate-200/80 bg-white/65 px-3 text-[0.7rem] font-semibold tracking-[0.12em] text-slate-700 uppercase transition duration-200 focus-visible:outline-offset-4 active:scale-[0.97] md:hover:-translate-y-0.5 md:hover:border-pink-600/40 md:hover:bg-pink-50 md:hover:text-pink-800 dark:border-slate-700/80 dark:bg-slate-900/55 dark:text-slate-200 dark:md:hover:border-pink-400/40 dark:md:hover:bg-pink-400/10 dark:md:hover:text-pink-200"
 		>
 			{targetLang}
 		</Link>
@@ -120,7 +120,7 @@ export function Navbar() {
 					to={`/${currentLang}`}
 					className="font-display text-lg font-semibold tracking-tight text-slate-950 dark:text-white"
 				>
-					wahyukmr<span className="text-teal-600 dark:text-teal-300">.</span>
+					wahyukmr<span className="text-pink-600 dark:text-pink-300">.</span>
 				</Link>
 				<div className="flex items-center gap-2">
 					{languageSwitcher}
@@ -140,7 +140,7 @@ export function Navbar() {
 							className="site-nav-brand relative z-10 shrink-0 font-display text-base font-semibold tracking-tight text-slate-950 transition-[font-size] duration-300 dark:text-white"
 						>
 							wahyukmr
-							<span className="text-teal-600 dark:text-teal-300">.</span>
+							<span className="text-pink-600 dark:text-pink-300">.</span>
 						</Link>
 
 						<span
@@ -162,7 +162,7 @@ export function Navbar() {
 										aria-current={isActive ? "page" : undefined}
 										className={`desktop-nav-link rounded-full px-3.5 py-2 text-[0.82rem] font-medium transition-[color,background-color,transform] duration-200 motion-reduce:transition-none ${
 											isActive
-												? "bg-teal-50 text-teal-800 dark:bg-teal-300/12 dark:text-teal-200"
+												? "bg-pink-50 text-pink-800 dark:bg-pink-300/12 dark:text-pink-200"
 												: "text-slate-600 hover:-translate-y-0.5 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
 										}`}
 									>
@@ -201,7 +201,7 @@ export function Navbar() {
 							aria-current={isActive ? "page" : undefined}
 							className={`mobile-tab-link relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-[1.1rem] px-2 py-1.5 text-[0.68rem] font-medium transition-[color,background-color,transform] duration-200 focus-visible:outline-offset-2 ${
 								isActive
-									? "bg-teal-50 text-teal-800 dark:bg-teal-300/12 dark:text-teal-200"
+									? "bg-pink-50 text-pink-800 dark:bg-pink-300/12 dark:text-pink-200"
 									: "text-slate-700 dark:text-slate-300"
 							}`}
 						>

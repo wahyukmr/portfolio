@@ -10,6 +10,8 @@ import {
 	useState,
 } from "react";
 
+import { HeroVisualFallback } from "./HeroVisualFallback";
+
 const HeroSceneCanvas = lazy(() =>
 	import("./HeroSceneCanvas").then((module) => ({
 		default: module.HeroSceneCanvas,
@@ -37,7 +39,7 @@ class SceneErrorBoundary extends Component<
 
 	componentDidCatch(error: Error, _errorInfo: ErrorInfo) {
 		console.error(
-			"The decorative hero scene failed to render. The static illustration remains available.",
+			"The decorative hero scene failed. The static character illustration remains available.",
 			error,
 		);
 		this.props.onFailure();
@@ -48,88 +50,53 @@ class SceneErrorBoundary extends Component<
 	}
 }
 
-function HeroVisualFallback() {
-	return (
-		<svg
-			aria-hidden="true"
-			className="hero-visual__fallback"
-			fill="none"
-			viewBox="0 0 320 320"
-			xmlns="http://w3.org"
-		>
-			<defs>
-				<radialGradient id="hero-core-fill" cx="50%" cy="50%" r="60%">
-					<stop offset="0" stopColor="#99F6E4" stopOpacity="0.9" />
-					<stop offset="0.58" stopColor="#0F766E" stopOpacity="0.76" />
-					<stop offset="1" stopColor="#134E4A" stopOpacity="0.9" />
-				</radialGradient>
-			</defs>
+type NavigatorWithCapabilities = Navigator & {
+	deviceMemory?: number;
+	connection?: {
+		saveData?: boolean;
+		effectiveType?: string;
+	};
+};
 
-			<g stroke="#5EEAD4" strokeLinecap="round" strokeWidth="1.35">
-				<ellipse
-					className="hero-visual__orbit-cw"
-					cx="160"
-					cy="160"
-					opacity="0.55"
-					rx="128"
-					ry="48"
-				/>
-				<ellipse
-					className="hero-visual__orbit-ccw"
-					cx="160"
-					cy="160"
-					opacity="0.42"
-					rx="128"
-					ry="48"
-					transform="rotate(62 160 160)"
-				/>
-				<ellipse
-					className="hero-visual__orbit-cw-slow"
-					cx="160"
-					cy="160"
-					opacity="0.32"
-					rx="128"
-					ry="48"
-					transform="rotate(-62 160 160)"
-				/>
-				<path d="M160 25V295M25 160H295" opacity="0.12" />
-			</g>
+function getSceneQuality(): "constrained" | "standard" | null {
+	const browser = navigator as NavigatorWithCapabilities;
+	const memory = browser.deviceMemory;
+	const logicalCores = browser.hardwareConcurrency;
+	const connection = browser.connection;
+	const requestsDataSaving = connection?.saveData === true;
+	const verySlowConnection =
+		connection?.effectiveType === "slow-2g" ||
+		connection?.effectiveType === "2g";
+	const veryLimitedMemory = typeof memory === "number" && memory <= 2;
+	const veryLimitedCpu = typeof logicalCores === "number" && logicalCores <= 2;
 
-			<path
-				d="M160 88 216 121 226 185 160 232 94 185 104 121Z"
-				fill="url(#hero-core-fill)"
-				stroke="#99F6E4"
-				strokeOpacity="0.8"
-				strokeWidth="1.4"
-			/>
-			<path
-				d="m160 88 0 144m56-111-112 64m122 0-132-64"
-				stroke="#CCFBF1"
-				strokeOpacity="0.48"
-				strokeWidth="1.1"
-			/>
-			<circle
-				className="hero-visual__core-pulse"
-				cx="160"
-				cy="160"
-				r="13"
-				fill="#CCFBF1"
-				fillOpacity="0.85"
-			/>
-			<g className="hero-visual__satellites">
-				<circle cx="275" cy="113" r="5" fill="#5EEAD4" />
-				<circle cx="68" cy="207" r="4" fill="#99F6E4" />
-				<circle cx="147" cy="27" r="3.5" fill="#5EEAD4" />
-			</g>
-		</svg>
-	);
+	if (
+		requestsDataSaving ||
+		verySlowConnection ||
+		veryLimitedMemory ||
+		veryLimitedCpu
+	) {
+		return null;
+	}
+
+	const constrainedMemory = typeof memory === "number" && memory <= 4;
+	const constrainedCpu = typeof logicalCores === "number" && logicalCores <= 4;
+	const slowConnection = connection?.effectiveType === "3g";
+
+	return constrainedMemory || constrainedCpu || slowConnection
+		? "constrained"
+		: "standard";
 }
 
 export function HeroVisual() {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [shouldLoadScene, setShouldLoadScene] = useState(false);
+	const [isInView, setIsInView] = useState(false);
 	const [sceneReady, setSceneReady] = useState(false);
 	const [sceneFailed, setSceneFailed] = useState(false);
+	const [sceneQuality, setSceneQuality] = useState<"constrained" | "standard">(
+		"standard",
+	);
 
 	useEffect(() => {
 		const container = containerRef.current;
@@ -151,25 +118,33 @@ export function HeroVisual() {
 			observer?.disconnect();
 			observer = undefined;
 
-			if (
-				!sceneMedia.matches ||
-				typeof window.IntersectionObserver !== "function"
-			) {
+			const quality = getSceneQuality();
+			if (!sceneMedia.matches || quality === null) {
 				setShouldLoadScene(false);
+				setIsInView(false);
 				setSceneReady(false);
 				setSceneFailed(false);
 				return;
 			}
 
-			setSceneFailed(false);
+			setSceneQuality(quality);
+
+			if (typeof window.IntersectionObserver !== "function") {
+				setIsInView(true);
+				setShouldLoadScene(true);
+				return;
+			}
+
 			observer = new window.IntersectionObserver(
-				(entries, currentObserver) => {
-					if (entries.some((entry) => entry.isIntersecting)) {
+				(entries) => {
+					const visible = entries.some((entry) => entry.isIntersecting);
+					setIsInView(visible);
+
+					if (visible) {
 						setShouldLoadScene(true);
-						currentObserver.disconnect();
 					}
 				},
-				{ rootMargin: "160px" },
+				{ rootMargin: "180px 0px", threshold: 0.01 },
 			);
 			observer.observe(container);
 		};
@@ -185,6 +160,7 @@ export function HeroVisual() {
 
 	const handleSceneReady = useCallback(() => {
 		setSceneReady(true);
+		setSceneFailed(false);
 	}, []);
 
 	const handleSceneFailure = useCallback(() => {
@@ -197,6 +173,7 @@ export function HeroVisual() {
 			ref={containerRef}
 			aria-hidden="true"
 			className="hero-visual"
+			data-scene-quality={sceneQuality}
 			data-scene-state={
 				sceneReady ? "ready" : sceneFailed ? "fallback" : "static"
 			}
@@ -210,6 +187,8 @@ export function HeroVisual() {
 					<SceneErrorBoundary onFailure={handleSceneFailure}>
 						<Suspense fallback={null}>
 							<HeroSceneCanvas
+								active={isInView}
+								quality={sceneQuality}
 								onReady={handleSceneReady}
 								onUnavailable={handleSceneFailure}
 							/>

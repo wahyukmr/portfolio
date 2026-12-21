@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Wahyu Komarudin Hidayah — Frontend Engineering</title>
+  <desc id="desc">A Rose Signal cyberpunk-inspired visual with a faceless synthetic operator, interconnected geometry, and a dark plum grid.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17121c"/>
+      <stop offset="0.55" stop-color="#241729"/>
+      <stop offset="1" stop-color="#100f18"/>
+    </linearGradient>
+    <radialGradient id="roseGlow" cx="72%" cy="48%" r="48%">
+      <stop offset="0" stop-color="#ef4c98" stop-opacity=".42"/>
+      <stop offset=".48" stop-color="#a73a78" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#201723" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8bfd9"/>
+      <stop offset=".3" stop-color="#7e547d"/>
+      <stop offset=".72" stop-color="#302238"/>
+      <stop offset="1" stop-color="#15111b"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff9dce"/>
+      <stop offset=".52" stop-color="#ef4c98"/>
+      <stop offset="1" stop-color="#9a63b7"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#dca6cc" stroke-opacity=".095" stroke-width="1"/>
+      <circle cx="0" cy="0" r="1.2" fill="#e8b5d7" fill-opacity=".2"/>
+    </pattern>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect width="1200" height="630" fill="url(#roseGlow)"/>
+  <ellipse cx="865" cy="323" rx="265" ry="210" fill="#ef4c98" opacity=".18" filter="url(#blur)"/>
+
+  <g transform="translate(92 92)">
+    <text x="0" y="0" fill="#f2a5cf" font-family="Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="5">WAHYUKMR <tspan fill="#ef4c98">/</tspan> PORTFOLIO</text>
+    <path d="M0 34H90" stroke="#ef4c98" stroke-width="3"/>
+    <text x="0" y="150" fill="#fff7fc" font-family="Arial, sans-serif" font-size="69" font-weight="700" letter-spacing="-3">FRONTEND</text>
+    <text x="0" y="228" fill="#f184bd" font-family="Arial, sans-serif" font-size="69" font-weight="700" letter-spacing="-3">ENGINEERING.</text>
+    <text x="2" y="284" fill="#d4c2d2" font-family="Arial, sans-serif" font-size="23" letter-spacing=".2">Interfaces, interaction, and browser-side systems.</text>
+    <g transform="translate(0 380)">
+      <text x="0" y="0" fill="#e9b8d4" font-family="Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="3">INTERFACE  /  INTERACTION  /  SYSTEMS</text>
+      <text x="0" y="38" fill="#9d849b" font-family="Arial, sans-serif" font-size="13" letter-spacing="2">ROSE SIGNAL · NEXUS OPERATOR · 001</text>
+    </g>
+  </g>
+
+  <!-- Connected Core field -->
+  <g fill="none" stroke="url(#ring)" filter="url(#softGlow)">
+    <ellipse cx="900" cy="306" rx="224" ry="106" stroke-width="3" transform="rotate(-27 900 306)"/>
+    <ellipse cx="900" cy="306" rx="190" ry="146" stroke-width="2.4" transform="rotate(38 900 306)"/>
+    <ellipse cx="900" cy="306" rx="133" ry="205" stroke-width="2" transform="rotate(-58 900 306)"/>
+    <path d="M713 302C778 163 875 154 956 294S1050 444 1102 280" stroke-width="2.5"/>
+  </g>
+  <g stroke="#e8a7ce" stroke-opacity=".78" fill="none" stroke-width="1.5">
+    <path d="M717 233L779 264L805 283M1082 210L1023 260L995 282M732 410L800 369L822 343M1080 402L1015 358L991 340"/>
+    <path d="M760 178l22-12 22 12v25l-22 12-22-12zM1052 390l20-12 20 12v23l-20 12-20-12z"/>
+  </g>
+  <g fill="#ef4c98" filter="url(#softGlow)">
+    <circle cx="782" cy="178" r="6"/><circle cx="1072" cy="390" r="6"/><circle cx="1091" cy="210" r="4"/><circle cx="730" cy="411" r="4"/>
+  </g>
+
+  <!-- Abstract synthetic operator silhouette -->
+  <g transform="translate(902 315)">
+    <path d="M-54-112Q-50-185 0-190Q50-185 54-112L43-52Q30-25 0-22Q-30-25-43-52Z" fill="url(#metal)" stroke="#e8a8d0" stroke-width="2.5"/>
+    <path d="M-45-112Q0-133 45-112L39-76Q0-54-39-76Z" fill="#120f19" stroke="#ef4c98" stroke-width="2.5"/>
+    <path d="M-26-99Q0-107 26-99" stroke="#ff8bc5" stroke-width="5" stroke-linecap="round" filter="url(#softGlow)"/>
+    <path d="M-26-19L-82 15L-112 104L-83 139L-43 104L-32 52H32L43 104L83 139L112 104L82 15L26-19Z" fill="url(#metal)" stroke="#b77aa7" stroke-width="2.5"/>
+    <path d="M-31-5L0 17L31-5L48 55L0 91L-48 55Z" fill="#3a263e" stroke="#ef74b5" stroke-width="2"/>
+    <path d="M0 21L18 53L0 79L-18 53Z" fill="#ef4c98" filter="url(#softGlow)"/>
+    <path d="M-85 31L-110 81M85 31L110 81" stroke="#ed9aca" stroke-width="7" stroke-linecap="round"/>
+    <path d="M-8-17V-45H8V-17" fill="#57405d" stroke="#d58bbd" stroke-width="1.5"/>
+  </g>
+
+  <g font-family="Arial, sans-serif" font-size="11" letter-spacing="2" fill="#e7bdd7">
+    <text x="692" y="120">CONNECTED CORE</text>
+    <text x="1013" y="510">SIGNAL / 001</text>
+  </g>
+  <path d="M690 132H803M1010 522H1122" stroke="#ef4c98" stroke-opacity=".7"/>
+  <rect x="1" y="1" width="1198" height="628" fill="none" stroke="#e8b4d3" stroke-opacity=".28" stroke-width="2"/>
+</svg>

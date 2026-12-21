@@ -1,9 +1,11 @@
+import { ArrowLeft, ArrowUpRight, ExternalLink } from "lucide-react";
 import { ViewTransition } from "react";
 import { Link, useParams } from "react-router";
 
 import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
 import i18n, { fallbackLng, isSupportedLang, SITE_URL } from "~/lib/i18n";
-import { getProjectBySlug } from "~/lib/projects";
+import { getProjectBySlug, getProjectsByLang } from "~/lib/projects";
+import { createPageMetadata, getProjectSocialImage } from "~/lib/seo";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 import type { Route } from "./+types/project-detail";
@@ -22,33 +24,16 @@ export function meta({ params }: Route.MetaArgs) {
 		];
 	}
 
-	const tags = [
-		{ title: `${project.title} — wahyukmr` },
-		{ name: "robots", content: "index, follow" },
-		{ name: "description", content: project.summary },
-		{ property: "og:title", content: project.title },
-		{ property: "og:description", content: project.summary },
-		{
-			name: "twitter:card",
-			content:
-				project.coverUrl && project.coverKind !== "illustration"
-					? "summary_large_image"
-					: "summary",
-		},
-		{ name: "twitter:title", content: project.title },
-		{ name: "twitter:description", content: project.summary },
-	];
-
-	if (project.coverUrl && project.coverKind !== "illustration") {
-		const socialImageUrl = new URL(project.coverUrl, SITE_URL).toString();
-		tags.push(
-			{ property: "og:image", content: socialImageUrl },
-			{ property: "og:image:alt", content: project.coverAlt ?? "" },
-			{ name: "twitter:image", content: socialImageUrl },
-		);
-	}
-
-	return tags;
+	const socialImage = getProjectSocialImage(project.slug, activeLang);
+	return createPageMetadata({
+		title: `${project.title} — wahyukmr`,
+		description: project.summary,
+		siteUrl: SITE_URL,
+		lang: activeLang,
+		imagePath: socialImage.path,
+		imageAlt: socialImage.alt,
+		imageType: socialImage.type,
+	});
 }
 
 export default function ProjectDetailPage() {
@@ -60,7 +45,7 @@ export default function ProjectDetailPage() {
 	if (!project) {
 		return (
 			<section className="mx-auto max-w-3xl space-y-4 py-16">
-				<p className="font-mono text-sm font-semibold text-teal-700 dark:text-teal-300">
+				<p className="font-mono text-sm font-semibold text-pink-700 dark:text-pink-300">
 					404
 				</p>
 				<h1 className="font-display text-3xl font-semibold text-slate-950 dark:text-white">
@@ -71,110 +56,155 @@ export default function ProjectDetailPage() {
 				</p>
 				<Link
 					to={`/${activeLang}/projects`}
-					className="inline-flex text-sm font-semibold text-teal-800 hover:underline dark:text-teal-300"
+					className="inline-flex items-center gap-2 text-sm font-semibold text-pink-800 hover:underline dark:text-pink-300"
 				>
+					<ArrowLeft size={16} aria-hidden="true" />
 					{t("projects.backToProjects")}
 				</Link>
 			</section>
 		);
 	}
 
+	const relatedProject = getProjectsByLang(activeLang).find(
+		(candidate) => candidate.slug !== project.slug,
+	);
+	const coverCaption = project.coverKind
+		? t(`projects.coverKind.${project.coverKind}`)
+		: undefined;
+
 	return (
-		<article className="mx-auto max-w-3xl space-y-8 py-6 sm:py-10">
-			<Link
-				to={`/${activeLang}/projects`}
-				className="inline-flex items-center text-sm font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"
+		<article className="case-study">
+			<nav
+				aria-label={t("projects.caseStudyBreadcrumb")}
+				className="case-study__breadcrumb"
 			>
-				{t("projects.backToProjects")}
-			</Link>
+				<Link to={`/${activeLang}/projects`}>
+					<ArrowLeft size={15} aria-hidden="true" />
+					{t("projects.backToProjects")}
+				</Link>
+				<span aria-hidden="true">/</span>
+				<span>{project.slug}</span>
+			</nav>
 
-			<header className="space-y-4 border-b border-slate-200 pb-8 dark:border-slate-800">
-				<p className="font-mono text-xs tracking-wider text-slate-500 uppercase dark:text-slate-400">
-					{project.role} <span aria-hidden="true">/</span>{" "}
-					{t(`projectStatus.${project.status}`)}
-				</p>
-				<h1 className="font-display text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
-					{project.title}
-				</h1>
-				<p className="text-lg text-slate-600 dark:text-slate-300">
-					{project.summary}
-				</p>
-				<div className="max-w-2xl border-l-2 border-teal-700 pl-4 dark:border-teal-300">
-					<p className="font-mono text-[10px] tracking-widest text-slate-500 uppercase dark:text-slate-400">
-						{t("projects.contributionLabel")}
-					</p>
-					<p className="mt-2 text-sm leading-7 text-slate-700 dark:text-slate-300">
-						{project.contribution}
-					</p>
+			<header className="case-study__header">
+				<div className="case-study__eyebrow">
+					<span>
+						{project.featured
+							? t("projects.featuredLabel")
+							: t("projects.supportingLabel")}
+					</span>
+					<span aria-hidden="true">/</span>
+					<span>{t(`projectStatus.${project.status}`)}</span>
 				</div>
-
-				<div className="flex flex-wrap gap-2 pt-2">
-					{project.tags.map((tag) => (
-						<span
-							key={tag}
-							className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200"
-						>
-							{tag}
-						</span>
-					))}
+				<h1>{project.title}</h1>
+				<p className="case-study__summary">{project.summary}</p>
+				<div className="case-study__header-meta">
+					<span>{project.role}</span>
+					<span className="case-study__meta-separator" aria-hidden="true" />
+					<span>{t("projects.independentWorkLabel")}</span>
 				</div>
-
-				{(project.demoUrl || project.repoUrl) && (
-					<div className="flex flex-wrap gap-3 pt-4">
-						{project.demoUrl && (
-							<a
-								href={project.demoUrl}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-500"
-							>
-								{t("projects.liveDemo")} ↗
-							</a>
-						)}
-						{project.repoUrl && (
-							<a
-								href={project.repoUrl}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-							>
-								{t("projects.sourceCode")} ↗
-							</a>
-						)}
-					</div>
-				)}
 			</header>
 
-			{project.coverUrl && (
-				<figure className="space-y-2">
-					<ViewTransition
-						name={`project-cover-${project.slug}`}
-						share="project-cover-share"
-						default="none"
-					>
-						<img
-							src={project.coverUrl}
-							alt={project.coverAlt ?? ""}
-							width={1376}
-							height={768}
-							decoding="async"
-							className="h-auto w-full border border-slate-200 dark:border-slate-800"
-						/>
-					</ViewTransition>
-					{project.coverKind && (
-						<figcaption className="text-xs text-slate-500 dark:text-slate-400">
-							{t(`projects.coverKind.${project.coverKind}`)}
-						</figcaption>
-					)}
-				</figure>
-			)}
+			<div className="case-study__layout">
+				<aside
+					className="case-study__sidebar"
+					aria-label={t("projects.projectDetailsLabel")}
+				>
+					<section className="case-study__sidebar-block">
+						<p className="case-study__micro-label">
+							{t("projects.contributionLabel")}
+						</p>
+						<p className="case-study__contribution">{project.contribution}</p>
+					</section>
 
-			<RevealOnScroll>
-				<div
-					className="prose max-w-none prose-zinc dark:prose-invert prose-headings:font-bold prose-a:text-teal-800 dark:prose-a:text-teal-300"
-					dangerouslySetInnerHTML={{ __html: project.htmlContent }}
-				/>
-			</RevealOnScroll>
+					<section className="case-study__sidebar-block">
+						<p className="case-study__micro-label">{t("projects.techStack")}</p>
+						<ul className="case-study__stack">
+							{project.tags.map((tag) => (
+								<li key={tag}>{tag}</li>
+							))}
+						</ul>
+					</section>
+
+					{(project.demoUrl || project.repoUrl) && (
+						<section className="case-study__sidebar-block">
+							<p className="case-study__micro-label">
+								{t("projects.projectLinks")}
+							</p>
+							<div className="case-study__outbound-links">
+								{project.demoUrl && (
+									<a
+										href={project.demoUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										<span>{t("projects.liveDemo")}</span>
+										<ExternalLink size={14} aria-hidden="true" />
+									</a>
+								)}
+								{project.repoUrl && (
+									<a
+										href={project.repoUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										<span>{t("projects.sourceCode")}</span>
+										<ExternalLink size={14} aria-hidden="true" />
+									</a>
+								)}
+							</div>
+						</section>
+					)}
+				</aside>
+
+				<div className="case-study__main">
+					{project.coverUrl && (
+						<figure className="case-study__cover">
+							<ViewTransition
+								name={`project-cover-${project.slug}`}
+								share="project-cover-share"
+								default="none"
+							>
+								<img
+									src={project.coverUrl}
+									alt={project.coverAlt ?? ""}
+									width={1600}
+									height={900}
+									fetchPriority="high"
+									decoding="async"
+									className="case-study__cover-image"
+								/>
+							</ViewTransition>
+							{coverCaption && <figcaption>{coverCaption}</figcaption>}
+						</figure>
+					)}
+
+					<RevealOnScroll>
+						<div
+							className="case-study__prose prose max-w-none prose-zinc dark:prose-invert prose-headings:font-bold prose-a:text-pink-800 dark:prose-a:text-pink-300"
+							dangerouslySetInnerHTML={{ __html: project.htmlContent }}
+						/>
+					</RevealOnScroll>
+				</div>
+			</div>
+
+			{relatedProject && (
+				<RevealOnScroll>
+					<footer className="case-study__related">
+						<div>
+							<p className="case-study__micro-label">
+								{t("projects.continueExploring")}
+							</p>
+							<h2>{relatedProject.title}</h2>
+							<p>{relatedProject.summary}</p>
+						</div>
+						<Link to={`/${activeLang}/projects/${relatedProject.slug}`}>
+							{t("projects.readNextCase")}
+							<ArrowUpRight size={17} aria-hidden="true" />
+						</Link>
+					</footer>
+				</RevealOnScroll>
+			)}
 		</article>
 	);
 }

@@ -2,8 +2,9 @@ import { useParams } from "react-router";
 
 import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
 import { ProjectCard } from "~/components/ui/ProjectCard";
-import i18n, { fallbackLng, isSupportedLang } from "~/lib/i18n";
+import i18n, { fallbackLng, isSupportedLang, SITE_URL } from "~/lib/i18n";
 import { getProjectsByLang } from "~/lib/projects";
+import { createPageMetadata } from "~/lib/seo";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 import type { Route } from "./+types/projects";
@@ -11,21 +12,15 @@ import type { Route } from "./+types/projects";
 export function meta({ params }: Route.MetaArgs) {
 	const activeLang = isSupportedLang(params.lang) ? params.lang : fallbackLng;
 	const t = i18n.getFixedT(activeLang);
-	return [
-		{ title: t("meta.projectsTitle") },
-		{
-			name: "robots",
-			content: isSupportedLang(params.lang)
-				? "index, follow"
-				: "noindex, nofollow",
-		},
-		{ name: "description", content: t("meta.projectsDescription") },
-		{ property: "og:title", content: t("meta.projectsTitle") },
-		{ property: "og:description", content: t("meta.projectsDescription") },
-		{ name: "twitter:card", content: "summary" },
-		{ name: "twitter:title", content: t("meta.projectsTitle") },
-		{ name: "twitter:description", content: t("meta.projectsDescription") },
-	];
+	return createPageMetadata({
+		title: t("meta.projectsTitle"),
+		description: t("meta.projectsDescription"),
+		siteUrl: SITE_URL,
+		lang: activeLang,
+		robots: isSupportedLang(params.lang)
+			? "index, follow"
+			: "noindex, nofollow",
+	});
 }
 
 export default function ProjectsPage() {
@@ -33,38 +28,50 @@ export default function ProjectsPage() {
 	const { t } = useLocaleTranslation();
 	const activeLang = isSupportedLang(lang) ? lang : fallbackLng;
 	const projects = getProjectsByLang(activeLang);
+	const featuredCount = projects.filter((project) => project.featured).length;
 
 	return (
-		<div className="space-y-10 py-6 sm:py-10">
-			<header className="max-w-3xl space-y-5 border-b border-slate-200 pb-10 dark:border-slate-800">
-				<p className="font-mono text-xs tracking-[0.2em] text-teal-700 uppercase dark:text-teal-300">
-					{t("projects.sectionLabel")}
-				</p>
-				<h1 className="font-display text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl dark:text-white">
-					{t("projects.allTitle")}
-				</h1>
-				<p className="max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-300">
-					{t("projects.allSubtitle")}
-				</p>
+		<div className="projects-page">
+			<header className="projects-page__header">
+				<div className="projects-page__heading">
+					<p className="projects-page__eyebrow">
+						<span aria-hidden="true" />
+						{t("projects.sectionLabel")}
+					</p>
+					<h1>{t("projects.allTitle")}</h1>
+					<p className="projects-page__intro">{t("projects.allSubtitle")}</p>
+				</div>
+				<div
+					className="projects-page__index"
+					aria-label={t("projects.projectCount", { count: projects.length })}
+				>
+					<span>{String(projects.length).padStart(2, "0")}</span>
+					<span>{t("projects.projectCountLabel")}</span>
+				</div>
 			</header>
 
 			{projects.length > 0 ? (
-				<div className="grid gap-x-8 gap-y-12 md:grid-cols-2">
+				<section aria-label={t("projects.allTitle")} className="projects-grid">
 					{projects.map((project, index) => (
 						<RevealOnScroll
 							key={project.slug}
 							delayMs={(index % 2) * 90}
-							className="flex"
+							className={project.featured ? "projects-grid__featured" : ""}
 						>
-							<ProjectCard project={project} lang={activeLang} />
+							<ProjectCard project={project} lang={activeLang} index={index} />
 						</RevealOnScroll>
 					))}
-				</div>
+				</section>
 			) : (
-				<p className="py-12 text-slate-600 dark:text-slate-300">
-					{t("projects.empty")}
-				</p>
+				<p className="projects-page__empty">{t("projects.empty")}</p>
 			)}
+
+			<RevealOnScroll>
+				<div className="projects-page__footnote">
+					<span>{t("projects.featuredCount", { count: featuredCount })}</span>
+					<span>{t("projects.scopeNote")}</span>
+				</div>
+			</RevealOnScroll>
 		</div>
 	);
 }

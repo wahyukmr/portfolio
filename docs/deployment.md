@@ -53,6 +53,7 @@ The Netlify configuration routes `/__spa-fallback.html` to `/404.html` with stat
 The current Netlify rules configure:
 
 - `/assets/*`: `public, max-age=31536000, immutable` for fingerprinted build assets;
+- `/social/*`: `public, max-age=31536000, immutable` for versioned Open Graph/Twitter preview cards;
 - `/fonts/*`: `public, max-age=0, must-revalidate` because filenames are stable;
 - `/robots.txt` and `/sitemap.xml`: revalidation so new deployment metadata is not held as a long-lived cached response;
 - `/404.html`: `no-cache` and `X-Robots-Tag: noindex, nofollow`;
@@ -76,7 +77,7 @@ For local Netlify CLI testing, loopback HTTP is accepted:
 npm run verify:deployment -- --url http://localhost:8888
 ```
 
-The script checks HTTP responses and HTML content types for published routes; canonical links and locale alternates; localized metadata; robots directives; sitemap/robots status and route membership; the configured Google verification tag; static 404 availability and real HTTP 404 responses for the fallback and an unknown URL; security/cache headers; font revalidation; fingerprinted asset caching; and compression metadata for the hero chunk when the response exposes it.
+The script checks HTTP responses and HTML content types for published routes; canonical links and locale alternates; localized metadata; social card paths, alt text, dimensions, MIME declarations and matching Open Graph/Twitter URLs; delivery and immutable caching for every referenced social asset; homepage Person/WebSite JSON-LD; robots directives; sitemap/robots status and route membership; the configured Google verification tag; static 404 availability and real HTTP 404 responses for the fallback and an unknown URL; security/cache headers; font revalidation; fingerprinted asset caching; and compression metadata for the hero chunk when the response exposes it.
 
 The verifier returns a non-zero exit code when it finds failures. It distinguishes the deployment URL used for requests from the production origin expected in canonical metadata. When a HEAD response does not expose a content-encoding header, compression may need to be confirmed with a GET request in browser DevTools.
 

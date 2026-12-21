@@ -122,15 +122,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 				<meta
 					name="theme-color"
-					content="#f0f5f9"
+					content="#f5f0eb"
 					media="(prefers-color-scheme: light)"
 				/>
 				<meta
 					name="theme-color"
-					content="#09090b"
+					content="#17131d"
 					media="(prefers-color-scheme: dark)"
 				/>
-				<meta name="msapplication-TileColor" content="#f0f5f9" />
+				<meta name="msapplication-TileColor" content="#f5f0eb" />
 				<meta name="msapplication-TileImage" content="/ms-icon-144x144.png" />
 				<meta name="msapplication-config" content="/browserconfig.xml" />
 
@@ -170,7 +170,7 @@ export function ErrorBoundary() {
 			<title>{pageTitle}</title>
 			<meta name="robots" content="noindex, nofollow" />
 
-			<span className="text-6xl font-extrabold text-teal-700 dark:text-teal-300">
+			<span className="text-6xl font-extrabold text-pink-700 dark:text-pink-300">
 				{is404 ? t("error.notFoundCode") : "500"}
 			</span>
 			<h1 className="mt-4 text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-white">
@@ -181,7 +181,7 @@ export function ErrorBoundary() {
 			</p>
 			<Link
 				to={`/${activeLang}`}
-				className="mt-8 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-500"
+				className="mt-8 rounded-lg bg-pink-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-pink-600 dark:bg-pink-600 dark:hover:bg-pink-500"
 			>
 				{t("error.backHome")}
 			</Link>

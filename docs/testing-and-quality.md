@@ -37,7 +37,7 @@ npm run build
 
 Vitest 5.1.2 is the unit and integration test runner. `npm test` runs the suite once, `npm run test:watch` keeps it in watch mode, and `npm run test:coverage` produces text, HTML, and LCOV reports under `coverage/unit/`. The coverage provider is V8. Coverage thresholds are intentionally not hard-coded yet; establish a measured baseline first, then introduce thresholds that protect critical modules without rewarding tests that only execute lines.
 
-The current suite defines 178 Vitest cases on Linux: 68 individual cases, 104 parameterized cases, and 6 filesystem-symlink cases. The six symlink cases are skipped on Windows because creating symbolic links may require elevated privileges. The Playwright suite defines 37 browser tests and exercises all 12 localized public routes, plus the root redirect and static 404 paths. This is a risk-based regression suite, not a claim that every possible input combination or every browser/device has been tested.
+The current suite defines 178 Vitest cases on Linux: 68 individual cases, 104 parameterized cases, and 6 filesystem-symlink cases. The six symlink cases are skipped on Windows because creating symbolic links may require elevated privileges. The Playwright suite defines 39 browser tests and exercises all 12 localized public routes, plus the root redirect and static 404 paths. The two Nexus Operator additions verify that Save-Data keeps WebGL disabled and that a modest desktop capability profile selects the lower-DPR render configuration. This is a risk-based regression suite, not a claim that every possible input combination or every browser/device has been tested.
 
 ## React View Transitions
 
@@ -59,7 +59,7 @@ The automated scenario matrix is organized by responsibility:
 | Vite content watcher                | Event filtering, nested/hidden/outside paths, debounce/coalescing, unchanged-content no-op, Markdown and image add/change/unlink, referenced-cover deletion failure/recovery, project add/delete, partially-created projects, invalid-edit recovery, final-project deletion, idempotent disposal, server-close listener cleanup, and regeneration through a real Vite filesystem watcher | Vitest integration with fake timers, a fake watcher, and a real Vite dev server |
 | Static HTML helpers                 | Attribute order/case/quoting, duplicate attributes, tag boundaries, missing tags                                                                                                                                                                                                                                                                                                         | Vitest unit                                                                     |
 | Browser routing and content         | EN/ID routes, project detail, route-preserving locale switch in both directions, root language selection including unavailable storage, prerendered content with JavaScript disabled, unknown route and unknown project HTTP 404                                                                                                                                                         | Playwright E2E                                                                  |
-| Browser preferences and interaction | Theme persistence, system preference changes, cross-tab storage events, unavailable storage, mobile bottom-tab navigation, language/theme utilities, desktop pill compaction on scroll, skip link, responsive widths, reduced motion, WebGL fallback                                                                                                                                     | Playwright E2E                                                                  |
+| Browser preferences and interaction | Theme persistence, system preference changes, cross-tab storage events, unavailable storage, mobile bottom-tab navigation, language/theme utilities, desktop pill compaction on scroll, skip link, responsive widths, reduced motion, WebGL fallback, Save-Data fallback, constrained 3D profile                                                                                         | Playwright E2E                                                                  |
 | Browser output and accessibility    | Page errors, titles/descriptions/canonical/hreflang/robots/Open Graph metadata on all localized page types, image loading, WCAG 2.1 A/AA axe scans across localized routes, 404, and the mobile bottom navigation                                                                                                                                                                        | Playwright E2E                                                                  |
 | Static server behavior              | GET/HEAD, directory index resolution, rejection of unsupported methods, encoded slash/backslash traversal and malformed percent encoding, robots.txt, sitemap URLs, favicon asset responses, actual static response status and security headers                                                                                                                                          | Playwright API/E2E                                                              |
 
@@ -86,7 +86,9 @@ The axe scans detect a useful class of automated accessibility issues, but a cle
 - the oversized embedded-raster SVG favicon remains absent and the configured PNG favicon exists;
 - the static `404.html` is noindex and includes the expected preference bootstrap behavior;
 - the Netlify configuration has no catch-all HTTP 200 rewrite and routes the generated SPA fallback to a 404;
-- configured security and cache rules are present;
+- configured security and cache rules are present, including immutable caching for versioned social cards;
+- each indexable route references its intended local social card, and the file signature, actual 1200×630 dimensions, MIME type, Open Graph fields, and Twitter image metadata agree;
+- the homepage contains one valid Person/WebSite JSON-LD graph;
 - sitemap entries, canonical links, and locale alternates use the expected origin and routes;
 - the configured Google verification tag is present exactly once in the root document head.
 
@@ -130,3 +132,11 @@ A passing `npm run check` means the configured automated source and build checks
 - a performance budget on physical low-powered devices.
 
 Keep those claims tied to the evidence that actually exists.
+
+## Recent presentation coverage
+
+The Playwright suite also covers the editorial project index, provenance labels for project diagrams, project-context sidebars, related-case-study navigation, the global GitHub contact path, and a narrow-viewport case-study layout. These checks verify route wiring and core semantic structure; they do not replace screenshot comparison, keyboard review, real-device layout inspection, or an accessibility audit after visual changes.
+
+## Part 4 — release hardening
+
+The release-hardening suite covers the default Rose Signal social card, project-specific 1200×630 social cards, same-origin Open Graph/Twitter image metadata, homepage Person/WebSite JSON-LD, and progressive scroll-reveal behavior. Server-rendered content must remain visible when JavaScript is disabled; reveal opacity is activated per element only after its client-side observer is installed. Reduced motion, missing IntersectionObserver, and observer-construction failure must all preserve visible content. The static-output verifier checks the generated raster image signatures, actual dimensions, MIME type, route-to-card mapping, metadata consistency, cache rules, and structured-data graph. The deployment verifier additionally checks social image HTTP delivery and immutable caching plus JSON-LD on both localized homepages.

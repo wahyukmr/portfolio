@@ -48,6 +48,70 @@ function assertRobotsDirective(html, expected, description) {
 	);
 }
 
+function readRasterDimensions(bytes, imagePath) {
+	if (imagePath.endsWith(".png")) {
+		assert.ok(bytes.length >= 24, `PNG is truncated: ${imagePath}.`);
+		return {
+			width: bytes.readUInt32BE(16),
+			height: bytes.readUInt32BE(20),
+		};
+	}
+
+	const startOfFrameMarkers = new Set([
+		0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce,
+		0xcf,
+	]);
+	let offset = 2;
+	while (offset < bytes.length) {
+		if (bytes[offset] !== 0xff) {
+			offset += 1;
+			continue;
+		}
+
+		while (bytes[offset] === 0xff) offset += 1;
+		const marker = bytes[offset];
+		offset += 1;
+		if (
+			marker === 0xd8 ||
+			marker === 0xd9 ||
+			marker === 0x01 ||
+			(marker >= 0xd0 && marker <= 0xd7)
+		) {
+			continue;
+		}
+
+		assert.ok(offset + 1 < bytes.length, `JPEG is truncated: ${imagePath}.`);
+		const segmentLength = bytes.readUInt16BE(offset);
+		assert.ok(segmentLength >= 2, `JPEG segment is invalid: ${imagePath}.`);
+		assert.ok(
+			offset + segmentLength <= bytes.length,
+			`JPEG segment exceeds file bounds: ${imagePath}.`,
+		);
+
+		if (startOfFrameMarkers.has(marker)) {
+			assert.ok(segmentLength >= 7, `JPEG frame is invalid: ${imagePath}.`);
+			return {
+				height: bytes.readUInt16BE(offset + 3),
+				width: bytes.readUInt16BE(offset + 5),
+			};
+		}
+
+		offset += segmentLength;
+	}
+
+	throw new Error(`Could not read raster dimensions for ${imagePath}.`);
+}
+
+function expectedSocialImageForRoute(routePath) {
+	if (routePath.endsWith("/projects/cooknify")) {
+		return "/social/cooknify-case-study-v1.jpg";
+	}
+	if (routePath.endsWith("/projects/ecommerce-analytics-dashboard")) {
+		return "/social/ecommerce-analytics-dashboard-case-study-v1.jpg";
+	}
+	return "/social/rose-signal-v1.png";
+}
+
 assert.ok(
 	existsSync(outputDir),
 	`Build output directory is missing: ${outputDir}`,
@@ -255,6 +319,11 @@ assert.match(
 );
 assert.match(
 	netlifyConfig,
+	/for\s*=\s*["']\/social\/\*["'][\s\S]*?Cache-Control\s*=\s*["']public, max-age=31536000, immutable["']/,
+	"Versioned social preview assets should retain immutable caching.",
+);
+assert.match(
+	netlifyConfig,
 	/for\s*=\s*["']\/fonts\/\*["'][\s\S]*?Cache-Control\s*=\s*["']public, max-age=0, must-revalidate["']/,
 	"Public fonts use stable filenames and must be revalidated.",
 );
@@ -322,7 +391,8 @@ for (const routePath of indexableRoutes) {
 		`The x-default hreflang alternate is missing or incorrect for ${routePath}.`,
 	);
 
-	const openGraphUrls = getHtmlTagAttributes(html, "meta").filter(
+	const metaTags = getHtmlTagAttributes(html, "meta");
+	const openGraphUrls = metaTags.filter(
 		(attributes) => attributes.property === "og:url",
 	);
 	assert.ok(
@@ -330,12 +400,168 @@ for (const routePath of indexableRoutes) {
 			openGraphUrls[0].content === `${siteOrigin}${routePath}`,
 		`Open Graph URL is missing, duplicated, or incorrect for ${routePath}.`,
 	);
+	assert.equal(
+		metaTags.filter((attributes) => attributes.property === "og:type").length,
+		1,
+		`Exactly one Open Graph type is required for ${routePath}.`,
+	);
+	assert.equal(
+		metaTags.filter((attributes) => attributes.property === "og:site_name")
+			.length,
+		1,
+		`Exactly one Open Graph site name is required for ${routePath}.`,
+	);
 	assert.match(html, /property="og:site_name" content="wahyukmr"/);
 	assert.match(html, /property="og:title" content=/);
 	assert.match(html, /property="og:description" content=/);
 	assert.match(html, /name="twitter:card" content="summary/);
 	assert.match(html, /name="twitter:title" content=/);
 	assert.match(html, /name="twitter:description" content=/);
+
+	const socialImageTags = metaTags.filter(
+		(attributes) => attributes.property === "og:image",
+	);
+	assert.equal(
+		socialImageTags.length,
+		1,
+		`Exactly one Open Graph image is required for ${routePath}.`,
+	);
+	const socialImageUrl = new URL(socialImageTags[0].content);
+	assert.equal(
+		socialImageUrl.origin,
+		siteOrigin,
+		`Social image for ${routePath} must be served from the site origin.`,
+	);
+	assert.match(
+		socialImageUrl.pathname,
+		/^\/social\/[a-z0-9-]+\.(?:png|jpg|jpeg)$/i,
+		`Social image for ${routePath} must use a local raster asset.`,
+	);
+	assert.equal(
+		socialImageUrl.pathname,
+		expectedSocialImageForRoute(routePath),
+		`The route ${routePath} must use its intended versioned social card.`,
+	);
+	const socialImageFile = path.join(
+		outputDir,
+		socialImageUrl.pathname.replace(/^\/+/, ""),
+	);
+	assert.ok(
+		existsSync(socialImageFile),
+		`Social image asset is missing for ${routePath}: ${socialImageUrl.pathname}`,
+	);
+	const imageBytes = readFileSync(socialImageFile);
+	if (socialImageUrl.pathname.endsWith(".png")) {
+		assert.deepEqual(
+			Array.from(imageBytes.subarray(0, 8)),
+			[137, 80, 78, 71, 13, 10, 26, 10],
+			`Social PNG signature is invalid for ${routePath}.`,
+		);
+	} else {
+		assert.deepEqual(
+			Array.from(imageBytes.subarray(0, 3)),
+			[255, 216, 255],
+			`Social JPEG signature is invalid for ${routePath}.`,
+		);
+	}
+	const dimensions = readRasterDimensions(imageBytes, socialImageUrl.pathname);
+	assert.deepEqual(
+		dimensions,
+		{ width: 1200, height: 630 },
+		`Social image for ${routePath} must be exactly 1200×630 pixels.`,
+	);
+	const secureImageUrls = metaTags.filter(
+		(attributes) => attributes.property === "og:image:secure_url",
+	);
+	assert.ok(
+		secureImageUrls.length === 1 &&
+			secureImageUrls[0].content === socialImageUrl.toString(),
+		`Open Graph secure image URL must match the image for ${routePath}.`,
+	);
+	const imageType = metaTags.find(
+		(attributes) => attributes.property === "og:image:type",
+	);
+	assert.equal(
+		imageType?.content,
+		socialImageUrl.pathname.endsWith(".png") ? "image/png" : "image/jpeg",
+		`Social image MIME type is incorrect for ${routePath}.`,
+	);
+	const twitterImages = metaTags.filter(
+		(attributes) => attributes.name === "twitter:image",
+	);
+	assert.ok(
+		twitterImages.length === 1 &&
+			twitterImages[0].content === socialImageUrl.toString(),
+		`Twitter image must match the Open Graph image for ${routePath}.`,
+	);
+	const imageAlt = metaTags.find(
+		(attributes) => attributes.property === "og:image:alt",
+	)?.content;
+	assert.ok(
+		imageAlt?.trim(),
+		`Social image alt text is required for ${routePath}.`,
+	);
+	assert.match(
+		imageAlt,
+		routePath.startsWith("/id/")
+			? /(?:Ilustrasi|Diagram)/
+			: /(?:Rose Signal|CookNify|E-commerce)/,
+		`Social image alt text must be localized for ${routePath}.`,
+	);
+	assert.ok(
+		metaTags.some(
+			(attributes) =>
+				attributes.name === "twitter:image:alt" &&
+				attributes.content === imageAlt,
+		),
+		`Twitter image alt text must match Open Graph for ${routePath}.`,
+	);
+	assert.match(html, /property="og:image:width" content="1200"/);
+	assert.match(html, /property="og:image:height" content="630"/);
+}
+
+for (const homeRoute of ["/en", "/id"]) {
+	const homeHtml = readOutputFile(
+		outputFileForRoute(homeRoute),
+		`${homeRoute} homepage for structured-data verification`,
+	);
+	const structuredDataScripts = Array.from(
+		homeHtml.matchAll(
+			/<script\s+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi,
+		),
+		(match) => match[1],
+	);
+	assert.equal(
+		structuredDataScripts.length,
+		1,
+		`${homeRoute} must publish exactly one JSON-LD graph.`,
+	);
+	const structuredData = JSON.parse(structuredDataScripts[0]);
+	assert.equal(structuredData["@context"], "https://schema.org");
+	assert.ok(
+		Array.isArray(structuredData["@graph"]) &&
+			structuredData["@graph"].length >= 2,
+		`${homeRoute} must publish a non-empty Schema.org entity graph.`,
+	);
+	assert.ok(
+		structuredData["@graph"].some(
+			(entity) =>
+				entity["@type"] === "Person" &&
+				entity.name === "Wahyu Komarudin Hidayah" &&
+				entity.sameAs?.includes("https://github.com/wahyukmr"),
+		),
+		`${homeRoute} Person entity must use the verified public profile link.`,
+	);
+	assert.ok(
+		structuredData["@graph"].some(
+			(entity) =>
+				entity["@type"] === "WebSite" &&
+				entity.url === siteOrigin &&
+				entity.inLanguage?.includes("en") &&
+				entity.inLanguage?.includes("id"),
+		),
+		`${homeRoute} WebSite entity must describe both supported languages.`,
+	);
 }
 
 assert.equal(
@@ -361,5 +587,5 @@ if (existsSync(fallbackPath)) {
 }
 
 console.log(
-	`Static output verification passed: ${staticRoutes.length} prerendered routes, custom 404, Netlify 404 routing, and robots/sitemap consistency.`,
+	`Static output verification passed: ${staticRoutes.length} prerendered routes, social preview assets, localized homepage structured data, custom 404, Netlify 404 routing, and robots/sitemap consistency.`,
 );

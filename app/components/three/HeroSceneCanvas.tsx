@@ -1,156 +1,157 @@
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
-import type { Group, Mesh } from "three";
+import { Canvas, useThree } from "@react-three/fiber";
+import { useEffect } from "react";
+import * as THREE from "three";
+
+import { ConnectedCore } from "./ConnectedCore";
+import { OperatorCharacter } from "./OperatorCharacter";
+import { TechArtifacts } from "./TechArtifacts";
+
+export type SceneQuality = "constrained" | "standard";
 
 interface HeroSceneCanvasProps {
 	onReady: () => void;
 	onUnavailable: () => void;
+	active: boolean;
+	quality: SceneQuality;
 }
 
-function WebGLLifecycleGuard({ onReady, onUnavailable }: HeroSceneCanvasProps) {
+function WebGLLifecycleGuard({ onUnavailable }: { onUnavailable: () => void }) {
 	const gl = useThree((state) => state.gl);
 
 	useEffect(() => {
 		const canvas = gl.domElement;
-		const handleContextLost = () => onUnavailable();
+		const handleContextLost = (event: Event) => {
+			event.preventDefault();
+			onUnavailable();
+		};
+
+		canvas.addEventListener("webglcontextlost", handleContextLost, {
+			once: true,
+		});
 
 		if (gl.getContext().isContextLost()) {
 			onUnavailable();
-			return;
 		}
-
-		canvas.addEventListener("webglcontextlost", handleContextLost);
-		onReady();
 
 		return () => {
 			canvas.removeEventListener("webglcontextlost", handleContextLost);
 		};
-	}, [gl, onReady, onUnavailable]);
+	}, [gl, onUnavailable]);
 
 	return null;
 }
 
-function SignalSculpture() {
-	const sculptureRef = useRef<Group>(null);
-	const coreRef = useRef<Mesh>(null);
-	const ringOneRef = useRef<Mesh>(null);
-	const ringTwoRef = useRef<Mesh>(null);
-	const ringThreeRef = useRef<Mesh>(null);
+/**
+ * Demand-rendered ambient motion. The browser only receives a new render when
+ * this scheduler requests one, capped at 30 FPS (24 FPS on constrained devices).
+ * The scheduler stops when the hero leaves view or the document is backgrounded.
+ */
+function SceneActivity({
+	active,
+	quality,
+}: {
+	active: boolean;
+	quality: SceneQuality;
+}) {
+	const invalidate = useThree((state) => state.invalidate);
+	const framesPerSecond = quality === "constrained" ? 24 : 30;
 
-	useFrame(({ clock }, delta) => {
-		const elapsed = clock.getElapsedTime();
-		const safeDelta = Math.min(delta, 0.05); // Mencegah lompatan saat tab baru dibuka kembali
+	useEffect(() => {
+		let timer: number | undefined;
 
-		if (sculptureRef.current) {
-			sculptureRef.current.position.y = Math.sin(elapsed * 1.1) * 0.06;
-			sculptureRef.current.rotation.y += safeDelta * 0.14;
-		}
+		const stop = () => {
+			if (timer !== undefined) {
+				window.clearInterval(timer);
+				timer = undefined;
+			}
+		};
 
-		if (coreRef.current) {
-			coreRef.current.rotation.x += safeDelta * 0.22;
-			coreRef.current.rotation.z -= safeDelta * 0.15;
-		}
+		const sync = () => {
+			stop();
+			if (!active || document.hidden) return;
 
-		if (ringOneRef.current) ringOneRef.current.rotation.z += safeDelta * 0.24;
-		if (ringTwoRef.current) ringTwoRef.current.rotation.z -= safeDelta * 0.18;
-		if (ringThreeRef.current)
-			ringThreeRef.current.rotation.y += safeDelta * 0.2;
-	});
+			invalidate();
+			timer = window.setInterval(invalidate, 1000 / framesPerSecond);
+		};
 
-	return (
-		<>
-			<ambientLight intensity={1.1} />
-			<directionalLight intensity={1.8} position={[3.5, 4, 5]} />
-			<pointLight color="#2DD4BF" intensity={4.5} position={[-3, -2, -2]} />
+		sync();
+		document.addEventListener("visibilitychange", sync);
 
-			<group ref={sculptureRef} rotation={[0.13, -0.2, -0.16]}>
-				<group ref={coreRef}>
-					<mesh>
-						<icosahedronGeometry args={[0.74, 1]} />
-						<meshPhysicalMaterial
-							clearcoat={0.72}
-							color="#0F766E"
-							flatShading
-							metalness={0.58}
-							roughness={0.27}
-						/>
-					</mesh>
+		return () => {
+			stop();
+			document.removeEventListener("visibilitychange", sync);
+		};
+	}, [active, framesPerSecond, invalidate]);
 
-					<mesh scale={1.009}>
-						<icosahedronGeometry args={[0.74, 1]} />
-						<meshBasicMaterial
-							color="#99F6E4"
-							opacity={0.28}
-							transparent
-							wireframe
-						/>
-					</mesh>
-				</group>
-
-				<mesh ref={ringOneRef} rotation={[1.04, 0.32, 0.08]}>
-					<torusGeometry args={[1.17, 0.012, 6, 144]} />
-					<meshBasicMaterial color="#5EEAD4" opacity={0.78} transparent />
-				</mesh>
-
-				<mesh ref={ringTwoRef} rotation={[-0.82, 0.12, 0.58]}>
-					<torusGeometry args={[1.32, 0.009, 6, 144]} />
-					<meshBasicMaterial color="#94A3B8" opacity={0.58} transparent />
-				</mesh>
-
-				<mesh ref={ringThreeRef} rotation={[0.22, 0.9, 1.12]}>
-					<torusGeometry args={[1.03, 0.008, 6, 128]} />
-					<meshBasicMaterial color="#99F6E4" opacity={0.44} transparent />
-				</mesh>
-
-				<mesh position={[1.22, 0.34, 0.08]}>
-					<icosahedronGeometry args={[0.075, 1]} />
-					<meshStandardMaterial
-						color="#CCFBF1"
-						metalness={0.38}
-						roughness={0.24}
-					/>
-				</mesh>
-
-				<mesh position={[-0.92, -0.88, 0.28]}>
-					<icosahedronGeometry args={[0.052, 1]} />
-					<meshStandardMaterial
-						color="#5EEAD4"
-						metalness={0.3}
-						roughness={0.3}
-					/>
-				</mesh>
-
-				<mesh position={[-0.42, 1.23, -0.18]}>
-					<sphereGeometry args={[0.034, 12, 8]} />
-					<meshBasicMaterial color="#CCFBF1" />
-				</mesh>
-			</group>
-		</>
-	);
+	return null;
 }
 
 export function HeroSceneCanvas({
 	onReady,
 	onUnavailable,
+	active,
+	quality,
 }: HeroSceneCanvasProps) {
+	const dpr: [number, number] =
+		quality === "constrained" ? [0.7, 0.88] : [0.8, 1.08];
+
 	return (
-		<Canvas
-			camera={{ far: 24, fov: 38, near: 0.1, position: [0, 0, 4.8] }}
-			dpr={[1, 1.25]}
-			fallback={null}
-			frameloop="always"
-			gl={{
-				alpha: true,
-				antialias: false,
-				depth: true,
-				powerPreference: "low-power",
-				preserveDrawingBuffer: false,
-				stencil: false,
-			}}
-			tabIndex={-1}
-		>
-			<WebGLLifecycleGuard onReady={onReady} onUnavailable={onUnavailable} />
-			<SignalSculpture />
-		</Canvas>
+		<div className="h-full w-full" aria-hidden="true">
+			<Canvas
+				camera={{
+					position: [0, 0.05, 7.2],
+					fov: 35,
+					near: 0.1,
+					far: 24,
+				}}
+				dpr={dpr}
+				fallback={null}
+				frameloop="demand"
+				gl={{
+					alpha: true,
+					antialias: false,
+					depth: true,
+					powerPreference: "low-power",
+					preserveDrawingBuffer: false,
+					stencil: false,
+					toneMapping: THREE.ACESFilmicToneMapping,
+				}}
+				onCreated={({ gl }) => {
+					if (gl.getContext().isContextLost()) {
+						onUnavailable();
+						return;
+					}
+					onReady();
+				}}
+				tabIndex={-1}
+			>
+				<ambientLight intensity={0.58} color="#f8eaf4" />
+				<hemisphereLight args={["#f3a2d0", "#211625", 1.05]} />
+				<directionalLight
+					position={[3.8, 4.4, 5]}
+					intensity={1.35}
+					color="#ffe9f6"
+				/>
+				<pointLight
+					position={[-3.2, 0.8, 2.6]}
+					intensity={1.75}
+					color="#ff4da6"
+					distance={7}
+				/>
+				<pointLight
+					position={[3.1, -1.2, 1.8]}
+					intensity={0.72}
+					color="#9b6bc7"
+					distance={6}
+				/>
+				<WebGLLifecycleGuard onUnavailable={onUnavailable} />
+				<SceneActivity active={active} quality={quality} />
+				<ConnectedCore active={active} />
+				<TechArtifacts active={active} />
+				<OperatorCharacter active={active} />
+			</Canvas>
+		</div>
 	);
 }
+
+export default HeroSceneCanvas;

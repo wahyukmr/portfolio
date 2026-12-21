@@ -124,3 +124,15 @@ The `status` field is editorial metadata, not a quality rating. `completed` mean
 8. Build and deploy the static output; local watcher updates do not publish content. Content changes become public only after a successful build and deployment.
 
 For a new directory, no hand-edited route list is needed. The content generator validates the locale files and emits the project data; React Router discovers the slug and generates the two localized detail routes automatically. Do not commit `app/generated/projects.ts`; it is recreated by the scripts.
+
+## Explanatory project visuals
+
+Use project-local `cover.webp` assets for project cards and the main case-study cover. For diagrams that support a specific section in the Markdown body, place optimized assets under `public/project-visuals/` and reference them with a root-relative path, for example:
+
+```markdown
+![Architecture flow from event generation through storage to analytical projections.](/project-visuals/example-flow.webp)
+
+_This is an explanatory diagram, not a screenshot of the running product._
+```
+
+The current E-commerce Analytics Dashboard and CookNify visual assets are diagrams. Their artwork deliberately avoids presenting invented business results, ratings, customer names, or measured performance as real project evidence. Keep that distinction in future additions. Use descriptive alt text that explains the useful information in the diagram; the caption should state when an asset is illustrative rather than a product capture.

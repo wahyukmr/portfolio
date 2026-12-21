@@ -175,7 +175,7 @@ test.describe("prerendered localized pages", () => {
 			);
 			await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
 				"content",
-				/^(summary|summary_large_image)$/,
+				"summary_large_image",
 			);
 			await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
 				"content",
@@ -185,7 +185,75 @@ test.describe("prerendered localized pages", () => {
 				"content",
 				"index, follow",
 			);
+			await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+				"content",
+				/^https:\/\/wahyukmr\.netlify\.app\/social\//,
+			);
+			const expectedImageAlt =
+				route === "/id" || route.startsWith("/id/")
+					? /(?:Ilustrasi|Diagram)/
+					: /(?:Rose Signal|CookNify|E-commerce)/;
+			await expect(
+				page.locator('meta[property="og:image:alt"]'),
+			).toHaveAttribute("content", expectedImageAlt);
+			await expect(
+				page.locator('meta[name="twitter:image:alt"]'),
+			).toHaveAttribute("content", expectedImageAlt);
+			await expect(
+				page.locator('meta[property="og:image:width"]'),
+			).toHaveAttribute("content", "1200");
+			await expect(
+				page.locator('meta[property="og:image:height"]'),
+			).toHaveAttribute("content", "630");
+			await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+				"content",
+				/^https:\/\/wahyukmr\.netlify\.app\/social\//,
+			);
+			const socialImageUrl = await page
+				.locator('meta[property="og:image"]')
+				.getAttribute("content");
+			expect(socialImageUrl).toBeTruthy();
+			const socialImagePath = new URL(socialImageUrl!).pathname;
+			const localSocialImageUrl = new URL(
+				socialImagePath,
+				page.url(),
+			).toString();
+			const socialImageResponse = await page.request.get(localSocialImageUrl);
+			expect(socialImageResponse.status()).toBe(200);
+			expect(socialImageResponse.headers()["content-type"]).toMatch(
+				socialImagePath.endsWith(".png") ? /image\/png/ : /image\/jpeg/,
+			);
 			await expect(page).toHaveTitle(/\S/);
+		}
+	});
+
+	test("publishes valid Person and WebSite structured data on the homepage", async ({
+		page,
+	}) => {
+		for (const route of ["/en", "/id"]) {
+			await page.goto(route);
+			const raw = await page
+				.locator('script[type="application/ld+json"]')
+				.textContent();
+			expect(raw).toBeTruthy();
+			const structuredData = JSON.parse(raw ?? "{}") as {
+				"@context"?: string;
+				"@graph"?: Array<Record<string, unknown>>;
+			};
+			expect(structuredData["@context"]).toBe("https://schema.org");
+			expect(structuredData["@graph"]).toEqual(
+				expect.arrayContaining([
+					expect.objectContaining({
+						"@type": "Person",
+						name: "Wahyu Komarudin Hidayah",
+						sameAs: ["https://github.com/wahyukmr"],
+					}),
+					expect.objectContaining({
+						"@type": "WebSite",
+						inLanguage: ["en", "id"],
+					}),
+				]),
+			);
 		}
 	});
 
@@ -202,6 +270,192 @@ test.describe("prerendered localized pages", () => {
 		expect(
 			await cover.evaluate((image: HTMLImageElement) => image.naturalWidth),
 		).toBeGreaterThan(0);
+	});
+});
+
+test.describe("Nexus Operator hero", () => {
+	test("renders the bilingual hero composition and primary navigation actions", async ({
+		page,
+	}) => {
+		await page.goto("/id");
+
+		await expect(
+			page.getByRole("heading", {
+				name: "Menyatukan desain, interaksi, dan engineering.",
+			}),
+		).toBeVisible();
+		await expect(
+			page.getByRole("link", { name: "Jelajahi karya" }),
+		).toHaveAttribute("href", "/id/projects");
+		await expect(
+			page.getByRole("link", { name: "Kenali pendekatan saya" }),
+		).toHaveAttribute("href", "/id/about");
+		await expect(page.getByText("NEXUS OPERATOR")).toBeVisible();
+		await expect(page.locator(".nexus-hero__visual-stage")).toBeVisible();
+	});
+
+	test("keeps the static operator illustration available on small viewports", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto("/en");
+
+		await expect(
+			page.getByRole("heading", {
+				name: "Where interface meets interaction.",
+			}),
+		).toBeVisible();
+		await expect(page.locator(".hero-visual__fallback")).toBeVisible();
+		await expect(page.locator(".nexus-hero__visual-stage")).toBeVisible();
+		await expect(
+			page.getByRole("navigation", { name: "Primary navigation" }),
+		).toBeVisible();
+	});
+
+	test("keeps the visual static when reduced motion is requested", async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.setViewportSize({ width: 1440, height: 1000 });
+		await page.goto("/en");
+
+		await expect(page.locator(".hero-visual__fallback")).toBeVisible();
+		await expect(page.locator(".hero-visual")).toHaveAttribute(
+			"data-scene-state",
+			"static",
+		);
+		const revealStates = await page
+			.locator("[data-reveal]")
+			.evaluateAll((elements) =>
+				elements.map((element) => ({
+					active: element.getAttribute("data-reveal-active"),
+					revealed: element.getAttribute("data-revealed"),
+					opacity: Number.parseFloat(getComputedStyle(element).opacity),
+				})),
+			);
+		expect(revealStates.length).toBeGreaterThan(0);
+		expect(revealStates.every((state) => state.active === null)).toBe(true);
+		expect(revealStates.every((state) => state.revealed === "true")).toBe(true);
+		expect(revealStates.every((state) => state.opacity > 0.99)).toBe(true);
+	});
+
+	test("keeps reveals visible when IntersectionObserver is unavailable", async ({
+		page,
+	}) => {
+		await page.addInitScript(() => {
+			Object.defineProperty(window, "IntersectionObserver", {
+				configurable: true,
+				value: undefined,
+			});
+		});
+		await page.goto("/en/projects");
+
+		const reveals = page.locator("[data-reveal]");
+		await expect(reveals).not.toHaveCount(0);
+
+		await expect
+			.poll(() =>
+				reveals.evaluateAll((elements) =>
+					elements.map((element) => ({
+						active: element.getAttribute("data-reveal-active"),
+						revealed: element.getAttribute("data-revealed"),
+						opacity: Number.parseFloat(getComputedStyle(element).opacity),
+					})),
+				),
+			)
+			.toEqual(
+				expect.arrayContaining([
+					expect.objectContaining({
+						active: null,
+						revealed: "true",
+					}),
+				]),
+			);
+
+		const revealStates = await reveals.evaluateAll((elements) =>
+			elements.map((element) => ({
+				active: element.getAttribute("data-reveal-active"),
+				revealed: element.getAttribute("data-revealed"),
+				opacity: Number.parseFloat(getComputedStyle(element).opacity),
+			})),
+		);
+		expect(revealStates.every((state) => state.active === null)).toBe(true);
+		expect(revealStates.every((state) => state.revealed === "true")).toBe(true);
+		expect(revealStates.every((state) => state.opacity > 0.99)).toBe(true);
+	});
+
+	test("recovers when IntersectionObserver construction fails", async ({
+		page,
+	}) => {
+		await page.addInitScript(() => {
+			Object.defineProperty(window, "IntersectionObserver", {
+				configurable: true,
+				value: class {
+					constructor() {
+						throw new Error("observer unavailable");
+					}
+				},
+			});
+		});
+		await page.goto("/en/projects");
+
+		const reveals = page.locator("[data-reveal]");
+		await expect(reveals).not.toHaveCount(0);
+
+		await expect
+			.poll(() =>
+				reveals.evaluateAll((elements) =>
+					elements.every(
+						(element) =>
+							element.getAttribute("data-reveal-active") === null &&
+							element.getAttribute("data-revealed") === "true" &&
+							Number.parseFloat(getComputedStyle(element).opacity) > 0.99,
+					),
+				),
+			)
+			.toBe(true);
+	});
+
+	test("keeps WebGL disabled when the visitor requests data saving", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 1000 });
+		await page.addInitScript(() => {
+			Object.defineProperty(navigator, "connection", {
+				configurable: true,
+				value: { saveData: true, effectiveType: "4g" },
+			});
+		});
+		await page.goto("/en");
+
+		await expect(page.locator(".hero-visual__fallback")).toBeVisible();
+		await expect(page.locator(".hero-visual")).toHaveAttribute(
+			"data-scene-state",
+			"static",
+		);
+		await expect(page.locator(".hero-visual canvas")).toHaveCount(0);
+	});
+
+	test("selects the constrained 3D profile on modest desktop hardware", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 1000 });
+		await page.addInitScript(() => {
+			Object.defineProperty(navigator, "deviceMemory", {
+				configurable: true,
+				value: 4,
+			});
+			Object.defineProperty(navigator, "hardwareConcurrency", {
+				configurable: true,
+				value: 4,
+			});
+		});
+		await page.goto("/en");
+
+		await expect(page.locator(".hero-visual")).toHaveAttribute(
+			"data-scene-quality",
+			"constrained",
+		);
 	});
 });
 
@@ -252,7 +506,7 @@ test.describe("language selection", () => {
 		await expect(page).toHaveURL(/\/id$/);
 		await expect(
 			page.getByRole("heading", {
-				name: "Saya membangun antarmuka web dan sistem di sisi browser.",
+				name: "Menyatukan desain, interaksi, dan engineering.",
 			}),
 		).toBeVisible();
 	});
@@ -383,7 +637,7 @@ test.describe("theme preference", () => {
 		await page.goto("/en");
 		await expect(
 			page.getByRole("heading", {
-				name: "I build web interfaces and browser-side systems.",
+				name: "Where interface meets interaction.",
 			}),
 		).toBeVisible();
 		await expect(
@@ -480,7 +734,7 @@ test("route navigation remains functional when the View Transition API is unavai
 	});
 
 	await page.goto("/en");
-	await page.getByRole("link", { name: "Explore projects" }).click();
+	await page.getByRole("link", { name: "Explore selected work" }).click();
 	await expect(page).toHaveURL(/\/en\/projects$/);
 	await expect(
 		page.getByRole("heading", { name: "Projects", exact: true }),
@@ -688,13 +942,23 @@ test.describe("navigation and responsive behavior", () => {
 			for (const route of responsiveRoutes) {
 				await page.setViewportSize({ width, height: 900 });
 				await page.goto(route);
-				const dimensions = await page.evaluate(() => ({
-					viewport: document.documentElement.clientWidth,
-					content: document.documentElement.scrollWidth,
-				}));
+				const dimensions = await page.evaluate(() => {
+					const viewport = document.documentElement.clientWidth;
+					const content = document.documentElement.scrollWidth;
+					const overflowingElements = Array.from(document.querySelectorAll("*"))
+						.filter((el) => el.getBoundingClientRect().right > viewport + 0.5)
+						.map(
+							(el) =>
+								`${el.tagName.toLowerCase()}${el.className ? `.${String(el.className).trim().split(/\s+/).join(".")}` : ""}`,
+						)
+						.slice(0, 5);
+
+					return { viewport, content, overflowingElements };
+				});
+
 				expect(
 					dimensions.content,
-					`Horizontal overflow on ${route} at ${width}px`,
+					`Horizontal overflow on ${route} at ${width}px. Overflowing: ${dimensions.overflowingElements.join(", ")}`,
 				).toBeLessThanOrEqual(dimensions.viewport);
 			}
 		}
@@ -894,6 +1158,19 @@ test.describe("browser runtime and static routing", () => {
 			await expect(
 				page.getByRole("heading", { name: "Product Scope", level: 2 }),
 			).toBeVisible();
+			const revealStates = await page
+				.locator("[data-reveal]")
+				.evaluateAll((elements) =>
+					elements.map((element) => ({
+						opacity: Number.parseFloat(getComputedStyle(element).opacity),
+						active: element.getAttribute("data-reveal-active"),
+						revealed: element.getAttribute("data-revealed"),
+					})),
+				);
+			expect(revealStates.length).toBeGreaterThan(0);
+			expect(revealStates.every((state) => state.opacity > 0.99)).toBe(true);
+			expect(revealStates.every((state) => state.active === null)).toBe(true);
+			expect(revealStates.every((state) => state.revealed === null)).toBe(true);
 		} finally {
 			await context.close();
 		}
@@ -1029,5 +1306,129 @@ test.describe("automated accessibility audit", () => {
 			violationsByRoute,
 			"Accessibility violations by route and menu state",
 		).toEqual({});
+	});
+});
+
+test.describe("editorial project presentation", () => {
+	test("shows localized project diagrams with explicit provenance labels", async ({
+		page,
+	}) => {
+		for (const localized of [
+			{
+				route: "/en/projects",
+				caption: "Explanatory diagram",
+				count: "2 case studies shown",
+			},
+			{
+				route: "/id/projects",
+				caption: "Diagram penjelas",
+				count: "2 studi kasus ditampilkan",
+			},
+		]) {
+			await page.goto(localized.route);
+			await expect(page.locator(".project-card")).toHaveCount(2);
+			await expect(
+				page.locator(".project-card__caption").filter({
+					hasText: localized.caption,
+				}),
+			).toHaveCount(2);
+			await expect(page.locator(".projects-page__index")).toHaveAttribute(
+				"aria-label",
+				localized.count,
+			);
+		}
+	});
+
+	test("loads the project cover and explanatory diagram assets", async ({
+		page,
+	}) => {
+		for (const route of [projectDetailPath, cooknifyDetailPath]) {
+			await page.goto(route);
+			const images = page.locator(
+				".case-study__cover-image, .case-study__prose img",
+			);
+			await expect(images).toHaveCount(2);
+
+			for (let index = 0; index < (await images.count()); index += 1) {
+				const image = images.nth(index);
+				await image.scrollIntoViewIfNeeded();
+				await expect(image).toHaveAttribute("alt", /\S/);
+				await expect
+					.poll(() =>
+						image.evaluate(
+							(element) => (element as HTMLImageElement).naturalWidth,
+						),
+					)
+					.toBeGreaterThan(0);
+			}
+		}
+	});
+
+	test("renders project context, contribution, stack, and related case study", async ({
+		page,
+	}) => {
+		await page.goto(projectDetailPath);
+
+		await expect(
+			page.getByRole("complementary", { name: "Project details" }),
+		).toBeVisible();
+		await expect(
+			page.getByRole("heading", { name: "The question behind the prototype" }),
+		).toBeVisible();
+		await expect(
+			page.getByRole("heading", { name: "How the data moves" }),
+		).toBeVisible();
+		await expect(page.getByText("React", { exact: true })).toBeVisible();
+		await expect(
+			page.getByRole("link", { name: "Read the next case study" }),
+		).toHaveAttribute("href", "/en/projects/cooknify");
+	});
+
+	test("offers a direct GitHub contact path without inventing an email address", async ({
+		page,
+	}) => {
+		await page.goto("/en");
+
+		const contact = page.getByRole("region", {
+			name: "Have an idea or want to discuss a project?",
+		});
+		await expect(contact).toBeVisible();
+		const githubLink = contact.getByRole("link", {
+			name: "Find me on GitHub",
+		});
+		await expect(githubLink).toHaveAttribute(
+			"href",
+			"https://github.com/wahyukmr",
+		);
+		await expect(githubLink).toHaveAttribute("target", "_blank");
+		await expect(githubLink).toHaveAttribute("rel", /noopener/);
+		await expect(githubLink).toHaveAttribute("rel", /noreferrer/);
+		await expect(
+			contact.getByRole("link", { name: "Explore projects" }),
+		).toHaveAttribute("href", "/en/projects");
+	});
+
+	test("keeps the revised project layout usable on a narrow viewport", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(cooknifyDetailPath);
+
+		await expect(
+			page.getByRole("heading", {
+				name: "CookNify — Restaurant Catalog Web Application",
+				level: 1,
+			}),
+		).toBeVisible();
+		await expect(
+			page.getByRole("complementary", { name: "Project details" }),
+		).toBeVisible();
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() => document.documentElement.scrollWidth - window.innerWidth,
+				),
+			)
+			.toBeLessThanOrEqual(1);
 	});
 });

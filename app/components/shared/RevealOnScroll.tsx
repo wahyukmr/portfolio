@@ -17,29 +17,42 @@ export function RevealOnScroll({
 		const element = ref.current;
 		if (!element) return;
 
-		if (
-			typeof IntersectionObserver === "undefined" ||
-			window.matchMedia("(prefers-reduced-motion: reduce)").matches
-		) {
+		const prefersReducedMotion =
+			typeof window.matchMedia !== "function" ||
+			window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+		if (typeof IntersectionObserver === "undefined" || prefersReducedMotion) {
 			element.dataset.revealed = "true";
 			return;
 		}
 
-		const observer = new IntersectionObserver(
-			([entry]) => {
-				if (entry.isIntersecting) {
-					element.dataset.revealed = "true";
-					observer.unobserve(element);
-				}
-			},
-			{
-				threshold: 0.1,
-				rootMargin: "0px 0px -36px 0px",
-			},
-		);
+		element.dataset.revealActive = "true";
 
-		observer.observe(element);
-		return () => observer.disconnect();
+		let observer: IntersectionObserver | undefined;
+		try {
+			observer = new IntersectionObserver(
+				([entry]) => {
+					if (entry?.isIntersecting) {
+						element.dataset.revealed = "true";
+						observer?.unobserve(element);
+					}
+				},
+				{
+					threshold: 0.1,
+					rootMargin: "0px 0px -36px 0px",
+				},
+			);
+
+			observer.observe(element);
+		} catch {
+			observer?.disconnect();
+			// A partially supported observer must never leave content hidden.
+			delete element.dataset.revealActive;
+			element.dataset.revealed = "true";
+			return;
+		}
+
+		return () => observer?.disconnect();
 	}, []);
 
 	return (

@@ -10,7 +10,7 @@ The portfolio is a small publishing surface for selected work. Its job is to hel
 
 The site is content-driven rather than component-copy-driven. Project narratives and their editorial metadata live outside the page components so that an update to a case study does not require a bespoke page implementation.
 
-The visual direction is **Editorial × Immersive**: editorial structure carries the information; a restrained immersive element supports the identity but does not compete with the work itself.
+The visual direction is **Rose Signal × Neon-Industrial Cyberpunk**: expressive rose/magenta lighting and a cybernetic visual identity are balanced by editorial typography, deliberate information hierarchy, and restrained industrial detail. Immersive visuals support the owner's identity; they must not obstruct access to the work.
 
 ## Product goals
 
@@ -56,7 +56,7 @@ Do not add project filters, tags, or search until the number and variety of publ
 
 The current Home page is organized around five sections:
 
-1. **Hero:** the owner's name and positioning, a short supporting statement, links to Projects, and the decorative hero visual.
+1. **Hero:** frontend-engineering positioning, a concise supporting statement, links to Projects and About, and the Nexus Operator scene. The scene combines a faceless synthetic character, a connected structural core, and a small number of technical artifacts.
 2. **Selected work:** a featured project and a supporting project, with role, contribution, status, and project metadata presented by the shared card component.
 3. **Capabilities:** a small set of capability statements, each linked to a case study that provides context for the claim.
 4. **Working principles:** a concise explanation of how the owner approaches product and engineering work, linked to About.
@@ -90,9 +90,9 @@ Omit a section when the project has no meaningful evidence. Do not add generic p
 
 ### Immersive element
 
-The current implementation uses one abstract procedural sculpture in the Home hero. It is not a navigation mechanism and does not contain information that is unavailable elsewhere. Additional 3D should be added only when it explains or strengthens a project story.
+The Home hero uses a faceless synthetic operator as its focal point, supported by a connected structural core and a small set of technical artifacts. The scene is a decorative identity element, not a navigation mechanism; it does not contain information that is unavailable elsewhere. Additional 3D should be added only when it explains or strengthens a project story.
 
-Avoid scroll hijacking, continuous movement without a user purpose, full-screen scenes that delay access to content, and model downloads that do not improve the visitor's understanding.
+Avoid scroll hijacking, aggressive character animation, continuous movement without a user purpose, full-screen scenes that delay access to content, and model downloads that do not improve the visitor's understanding.
 
 ## Interaction and accessibility principles
 
@@ -102,7 +102,7 @@ Avoid scroll hijacking, continuous movement without a user purpose, full-screen 
 - The mobile tab bar respects device safe-area insets, leaves content clearance at the bottom of the page, and uses text labels in addition to icons.
 - The skip link must lead to a focusable main-content target and remain visibly focused for keyboard users.
 - Focus indicators, semantic landmarks, heading order, link purpose, and image alternatives are part of the interface rather than post-release decoration.
-- Respect `prefers-reduced-motion`. The current hero gate does not load Canvas when reduced motion is requested.
+- Respect `prefers-reduced-motion`. The hero gate does not load Canvas when reduced motion is requested; the static operator illustration remains visible.
 - The static visual fallback must remain available when WebGL or the Canvas context fails.
 - The site should remain readable at increased zoom and on narrow screens without hiding essential content.
 
@@ -121,3 +121,13 @@ Use project status as editorial context, not as a quality score:
 - `completed` means the stated project scope is complete; it does not imply commercial adoption or user validation.
 
 The current CookNify and E-commerce Analytics Dashboard entries are `study-case` projects. Their published narratives distinguish project-wide features from the owner's individual contribution.
+
+## Project presentation and conversion update
+
+The current project index uses an asymmetrical editorial layout: the featured case study receives a wider media-and-copy composition, while supporting work remains visually secondary. Cards expose role, status, contribution, technology tags, and a direct case-study route.
+
+Project detail pages use a persistent project-context column on wide screens and a stacked context panel on narrow screens. The reading column carries the cover, long-form narrative, and explanatory diagrams. The context panel keeps contribution, technology, and outbound links available without interrupting the case-study reading flow.
+
+Project visuals must declare their provenance. `screenshot` is reserved for a real capture of the running product; `illustration` is conceptual artwork; `diagram` explains an interface, system, or data flow. The current E-commerce Analytics Dashboard and CookNify covers are authored diagrams, not screenshots. Inline diagrams live under `public/project-visuals/` and must be described as explanatory visuals in their alt text and surrounding prose. Do not add invented business metrics, user ratings, merchant names, or performance claims to make an illustration appear more realistic.
+
+A shared contact CTA appears after the page content. It uses the confirmed GitHub profile and a Projects route as its actions. Do not add a guessed email address, social account, phone number, or form endpoint. A direct contact channel can be added when the owner supplies and verifies it.

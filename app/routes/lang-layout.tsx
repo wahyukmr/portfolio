@@ -1,6 +1,7 @@
 import { useEffect, ViewTransition } from "react";
 import { Outlet, useLocation, useParams } from "react-router";
 
+import { ContactCta } from "~/components/shared/ContactCta";
 import { Navbar } from "~/components/ui/Navbar";
 import {
 	fallbackLng,
@@ -61,7 +62,7 @@ export default function LangLayout() {
 			<div className="flex min-h-screen flex-col pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
 				<a
 					href="#main-content"
-					className="sr-only z-50 bg-white px-4 py-3 font-semibold text-slate-950 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:outline-2 focus:outline-offset-2 focus:outline-teal-700"
+					className="sr-only z-50 bg-white px-4 py-3 font-semibold text-slate-950 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:outline-2 focus:outline-offset-2 focus:outline-pink-700"
 				>
 					{t("accessibility.skipToContent")}
 				</a>
@@ -78,14 +79,15 @@ export default function LangLayout() {
 						<Outlet />
 					</ViewTransition>
 				</main>
-				<footer className="border-t border-slate-200/80 py-8 dark:border-slate-800/80">
-					<div className="mx-auto flex max-w-6xl items-center justify-between px-5 text-sm text-slate-500 sm:px-8 dark:text-slate-400">
+				<div className="mx-auto w-full max-w-6xl px-5 pb-10 sm:px-8">
+					<ContactCta />
+				</div>
+				<footer className="site-footer">
+					<div className="site-footer__inner">
 						<p suppressHydrationWarning>
 							© {new Date().getFullYear()} wahyukmr. {t("footer.rights")}
 						</p>
-						<p className="text-xs font-medium tracking-wider uppercase">
-							{lang}
-						</p>
+						<p className="site-footer__language">{lang}</p>
 					</div>
 				</footer>
 			</div>
