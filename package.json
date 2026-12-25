@@ -26,6 +26,8 @@
 		"serve:build": "node scripts/serve-static-build.mjs",
 		"report:performance": "node scripts/verify-performance-budget.mjs",
 		"verify:performance": "node scripts/verify-performance-budget.mjs --strict",
+		"report:hero-model": "node scripts/verify-hero-model.mjs",
+		"verify:hero-model": "node scripts/verify-hero-model.mjs --strict",
 		"profile:performance": "node scripts/profile-performance.mjs"
 	},
 	"lint-staged": {

@@ -1,9 +1,10 @@
 import { Canvas, useThree } from "@react-three/fiber";
-import { useEffect } from "react";
+import { Component, type ReactNode, Suspense, useEffect } from "react";
 import * as THREE from "three";
 
 import { ConnectedCore } from "./ConnectedCore";
 import { OperatorCharacter } from "./OperatorCharacter";
+import { OperatorModel } from "./OperatorModel";
 import { TechArtifacts } from "./TechArtifacts";
 
 export type SceneQuality = "constrained" | "standard";
@@ -13,6 +14,40 @@ interface HeroSceneCanvasProps {
 	onUnavailable: () => void;
 	active: boolean;
 	quality: SceneQuality;
+	isCompactViewport?: boolean;
+	isPortrait?: boolean;
+	interactive?: boolean;
+}
+
+interface ModelErrorBoundaryProps {
+	children: ReactNode;
+	fallback: ReactNode;
+}
+
+interface ModelErrorBoundaryState {
+	hasError: boolean;
+}
+
+class ModelErrorBoundary extends Component<
+	ModelErrorBoundaryProps,
+	ModelErrorBoundaryState
+> {
+	state: ModelErrorBoundaryState = { hasError: false };
+
+	static getDerivedStateFromError(): ModelErrorBoundaryState {
+		return { hasError: true };
+	}
+
+	componentDidCatch(error: Error) {
+		console.warn(
+			"Optional operator GLB failed; using the procedural model.",
+			error,
+		);
+	}
+
+	render() {
+		return this.state.hasError ? this.props.fallback : this.props.children;
+	}
 }
 
 function WebGLLifecycleGuard({ onUnavailable }: { onUnavailable: () => void }) {
@@ -41,20 +76,21 @@ function WebGLLifecycleGuard({ onUnavailable }: { onUnavailable: () => void }) {
 	return null;
 }
 
-/**
- * Demand-rendered ambient motion. The browser only receives a new render when
- * this scheduler requests one, capped at 30 FPS (24 FPS on constrained devices).
- * The scheduler stops when the hero leaves view or the document is backgrounded.
- */
 function SceneActivity({
 	active,
 	quality,
+	isCompactViewport,
 }: {
 	active: boolean;
 	quality: SceneQuality;
+	isCompactViewport: boolean;
 }) {
 	const invalidate = useThree((state) => state.invalidate);
-	const framesPerSecond = quality === "constrained" ? 24 : 30;
+	const framesPerSecond = isCompactViewport
+		? 30
+		: quality === "constrained"
+			? 24
+			: 36;
 
 	useEffect(() => {
 		let timer: number | undefined;
@@ -73,17 +109,93 @@ function SceneActivity({
 			invalidate();
 			timer = window.setInterval(invalidate, 1000 / framesPerSecond);
 		};
+		const handlePageHide = () => stop();
+		const handlePageShow = () => sync();
 
 		sync();
 		document.addEventListener("visibilitychange", sync);
+		window.addEventListener("pagehide", handlePageHide);
+		window.addEventListener("pageshow", handlePageShow);
 
 		return () => {
 			stop();
 			document.removeEventListener("visibilitychange", sync);
+			window.removeEventListener("pagehide", handlePageHide);
+			window.removeEventListener("pageshow", handlePageShow);
 		};
 	}, [active, framesPerSecond, invalidate]);
 
 	return null;
+}
+
+function PointerSignalBridge({ enabled }: { enabled: boolean }) {
+	const gl = useThree((state) => state.gl);
+	const pointer = useThree((state) => state.pointer);
+
+	useEffect(() => {
+		if (!enabled) {
+			pointer.set(0, 0);
+			return;
+		}
+
+		const updatePointer = (event: PointerEvent) => {
+			const bounds = gl.domElement.getBoundingClientRect();
+			if (bounds.width <= 0 || bounds.height <= 0) return;
+			const insideCanvas =
+				event.clientX >= bounds.left &&
+				event.clientX <= bounds.right &&
+				event.clientY >= bounds.top &&
+				event.clientY <= bounds.bottom;
+			if (!insideCanvas) {
+				pointer.set(0, 0);
+				return;
+			}
+			pointer.set(
+				((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+				-((event.clientY - bounds.top) / bounds.height) * 2 + 1,
+			);
+		};
+		const resetPointer = () => pointer.set(0, 0);
+
+		// The persistent Canvas is intentionally pointer-transparent so DOM
+		// controls remain usable. Window-level tracking still provides subtle
+		// parallax over the visual anchor without intercepting those controls.
+		window.addEventListener("pointermove", updatePointer, { passive: true });
+		window.addEventListener("blur", resetPointer);
+		return () => {
+			window.removeEventListener("pointermove", updatePointer);
+			window.removeEventListener("blur", resetPointer);
+			resetPointer();
+		};
+	}, [enabled, gl, pointer]);
+
+	return null;
+}
+
+function SceneOperator({
+	active,
+	interactive,
+	isCompactViewport,
+}: {
+	active: boolean;
+	interactive: boolean;
+	isCompactViewport: boolean;
+}) {
+	if (!__HAS_OPERATOR_GLB__) {
+		return <OperatorCharacter active={active} />;
+	}
+
+	return (
+		<ModelErrorBoundary fallback={<OperatorCharacter active={active} />}>
+			<Suspense fallback={<OperatorCharacter active={active} />}>
+				<OperatorModel
+					active={active}
+					interactive={interactive}
+					isCompactViewport={isCompactViewport}
+				/>
+			</Suspense>
+		</ModelErrorBoundary>
+	);
 }
 
 export function HeroSceneCanvas({
@@ -91,15 +203,23 @@ export function HeroSceneCanvas({
 	onUnavailable,
 	active,
 	quality,
+	isCompactViewport = false,
+	isPortrait = false,
+	interactive = true,
 }: HeroSceneCanvasProps) {
+	// DPR is capped so sharper edges do not multiply mobile GPU cost.
 	const dpr: [number, number] =
-		quality === "constrained" ? [0.7, 0.88] : [0.8, 1.08];
+		quality === "constrained" ? [1, 1.35] : [1.15, 1.75];
+
+	// Keep a stable bust frame across viewports; the compact camera setback is
+	// deliberately small, while DPR and orbit radii carry most of the adaptation.
+	const cameraZ = isCompactViewport ? 6.55 : 6.45;
 
 	return (
 		<div className="h-full w-full" aria-hidden="true">
 			<Canvas
 				camera={{
-					position: [0, 0.05, 7.2],
+					position: [0, 0.08, cameraZ],
 					fov: 35,
 					near: 0.1,
 					far: 24,
@@ -109,12 +229,14 @@ export function HeroSceneCanvas({
 				frameloop="demand"
 				gl={{
 					alpha: true,
-					antialias: false,
+					antialias: true,
 					depth: true,
-					powerPreference: "low-power",
+					powerPreference:
+						quality === "constrained" ? "low-power" : "high-performance",
 					preserveDrawingBuffer: false,
 					stencil: false,
 					toneMapping: THREE.ACESFilmicToneMapping,
+					toneMappingExposure: 1,
 				}}
 				onCreated={({ gl }) => {
 					if (gl.getContext().isContextLost()) {
@@ -125,30 +247,56 @@ export function HeroSceneCanvas({
 				}}
 				tabIndex={-1}
 			>
-				<ambientLight intensity={0.58} color="#f8eaf4" />
-				<hemisphereLight args={["#f3a2d0", "#211625", 1.05]} />
+				{/* Preserve authored PBR material; rim lights are accents, not wash. */}
+				<ambientLight intensity={0.44} color="#f2e5ef" />
+				<hemisphereLight args={["#d8c1e8", "#17131d", 0.68]} />
+
+				{/* Front-right key light */}
 				<directionalLight
-					position={[3.8, 4.4, 5]}
-					intensity={1.35}
-					color="#ffe9f6"
+					position={[2.8, 3.8, 5.5]}
+					intensity={1.55}
+					color="#ffffff"
 				/>
+
+				{/* Rose Signal rim light (left) */}
 				<pointLight
-					position={[-3.2, 0.8, 2.6]}
-					intensity={1.75}
+					position={[-3.0, 1.1, 2.2]}
+					intensity={0.92}
 					color="#ff4da6"
-					distance={7}
+					distance={8}
 				/>
+
+				{/* Cyber Cyan rim light (right back) */}
 				<pointLight
-					position={[3.1, -1.2, 1.8]}
-					intensity={0.72}
-					color="#9b6bc7"
-					distance={6}
+					position={[3.0, 0.9, -1.5]}
+					intensity={0.62}
+					color="#38bdf8"
+					distance={8}
 				/>
+
 				<WebGLLifecycleGuard onUnavailable={onUnavailable} />
-				<SceneActivity active={active} quality={quality} />
-				<ConnectedCore active={active} />
-				<TechArtifacts active={active} />
-				<OperatorCharacter active={active} />
+				<PointerSignalBridge enabled={active && interactive} />
+				<SceneActivity
+					active={active}
+					quality={quality}
+					isCompactViewport={isCompactViewport}
+				/>
+				<ConnectedCore
+					active={active}
+					isCompactViewport={isCompactViewport}
+					isPortrait={isPortrait}
+				/>
+				<TechArtifacts
+					active={active}
+					isCompactViewport={isCompactViewport}
+					isPortrait={isPortrait}
+					interactive={interactive}
+				/>
+				<SceneOperator
+					active={active}
+					interactive={interactive}
+					isCompactViewport={isCompactViewport}
+				/>
 			</Canvas>
 		</div>
 	);

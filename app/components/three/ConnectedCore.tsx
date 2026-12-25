@@ -2,182 +2,369 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 
-interface TechNodeProps {
-	position: [number, number, number];
-	kind: "diamond" | "cube" | "ring";
-	tint?: string;
-	scale?: number;
+import {
+	getTechOrbitLayout,
+	TECH_ORBIT_ANGULAR_SPEED,
+	TECH_ORBIT_BOB_AMPLITUDE,
+	TECH_ORBIT_BOB_FREQUENCY,
+	TECH_ORBIT_INITIAL_ROTATION,
+	TECH_ORBIT_TILT,
+} from "./scene-layout";
+
+const GRID_EXTENT = 2.85;
+const GRID_STEP = 0.34;
+
+function createGridGeometry() {
+	const points: number[] = [];
+	for (
+		let value = -GRID_EXTENT;
+		value <= GRID_EXTENT + 0.001;
+		value += GRID_STEP
+	) {
+		points.push(-GRID_EXTENT, value, 0, GRID_EXTENT, value, 0);
+		points.push(value, -GRID_EXTENT, 0, value, GRID_EXTENT, 0);
+	}
+
+	const geometry = new THREE.BufferGeometry();
+	geometry.setAttribute(
+		"position",
+		new THREE.Float32BufferAttribute(points, 3),
+	);
+	return geometry;
 }
 
-function TechNode({
-	position,
-	kind,
-	tint = "#f06aa9",
-	scale = 1,
-}: TechNodeProps) {
-	return (
-		<group position={position} scale={scale}>
-			{kind === "diamond" ? (
-				<mesh rotation={[0.35, 0.55, Math.PI / 4]}>
-					<octahedronGeometry args={[0.16, 0]} />
-					<meshStandardMaterial
-						color={tint}
-						emissive={tint}
-						emissiveIntensity={0.32}
-						metalness={0.72}
-						roughness={0.26}
-					/>
-				</mesh>
-			) : kind === "cube" ? (
-				<mesh rotation={[0.35, 0.55, 0.3]}>
-					<boxGeometry args={[0.22, 0.22, 0.22]} />
-					<meshStandardMaterial
-						color="#302435"
-						emissive={tint}
-						emissiveIntensity={0.22}
-						metalness={0.88}
-						roughness={0.3}
-					/>
-				</mesh>
-			) : (
-				<mesh rotation={[Math.PI / 2.8, 0.4, 0.1]}>
-					<torusGeometry args={[0.17, 0.014, 6, 32]} />
-					<meshBasicMaterial color={tint} />
-				</mesh>
-			)}
-			<mesh scale={0.34}>
-				<sphereGeometry args={[0.34, 8, 8]} />
-				<meshBasicMaterial color={tint} transparent opacity={0.24} />
-			</mesh>
-		</group>
+function createEllipseArcGeometry(
+	radiusX: number,
+	radiusY: number,
+	startAngle: number,
+	endAngle: number,
+	tubeRadius: number,
+	segments = 112,
+) {
+	const ellipse = new THREE.EllipseCurve(
+		0,
+		0,
+		radiusX,
+		radiusY,
+		startAngle,
+		endAngle,
+		false,
+		0,
 	);
+	const points = ellipse
+		.getPoints(segments)
+		.map((point) => new THREE.Vector3(point.x, point.y, 0));
+	const curve = new THREE.CatmullRomCurve3(points, false, "centripetal");
+	return new THREE.TubeGeometry(curve, segments, tubeRadius, 5, false);
 }
 
 function Connector({
 	from,
 	to,
-	color = "#ec70b0",
+	color,
 }: {
 	from: [number, number, number];
 	to: [number, number, number];
-	color?: string;
+	color: string;
 }) {
 	const geometry = useMemo(() => {
 		const start = new THREE.Vector3(...from);
 		const end = new THREE.Vector3(...to);
 		const direction = end.clone().sub(start);
 		const length = direction.length();
-		const midpoint = start.clone().add(end).multiplyScalar(0.5);
-		const quaternion = new THREE.Quaternion().setFromUnitVectors(
-			new THREE.Vector3(0, 1, 0),
-			direction.normalize(),
-		);
-
-		return { length, midpoint, quaternion };
+		return {
+			length,
+			midpoint: start.add(end).multiplyScalar(0.5),
+			quaternion: new THREE.Quaternion().setFromUnitVectors(
+				new THREE.Vector3(0, 1, 0),
+				direction.normalize(),
+			),
+		};
 	}, [from, to]);
 
 	return (
 		<mesh position={geometry.midpoint} quaternion={geometry.quaternion}>
-			<cylinderGeometry args={[0.006, 0.006, geometry.length, 5]} />
-			<meshBasicMaterial color={color} transparent opacity={0.62} />
+			<cylinderGeometry args={[0.0028, 0.0028, geometry.length, 5]} />
+			<meshBasicMaterial
+				color={color}
+				transparent
+				opacity={0.22}
+				depthWrite={false}
+			/>
 		</mesh>
 	);
 }
 
+function CoreNode({
+	position,
+	color,
+	shape,
+}: {
+	position: [number, number, number];
+	color: string;
+	shape: "diamond" | "ring" | "cube";
+}) {
+	return (
+		<group position={position}>
+			{shape === "diamond" ? (
+				<mesh rotation={[0.35, 0.55, Math.PI / 4]}>
+					<octahedronGeometry args={[0.064, 0]} />
+					<meshStandardMaterial
+						color="#2c2131"
+						emissive={color}
+						emissiveIntensity={0.28}
+						metalness={0.72}
+						roughness={0.34}
+					/>
+				</mesh>
+			) : shape === "ring" ? (
+				<mesh rotation={[Math.PI / 2.5, 0.35, 0.2]}>
+					<torusGeometry args={[0.07, 0.005, 5, 24]} />
+					<meshBasicMaterial color={color} transparent opacity={0.62} />
+				</mesh>
+			) : (
+				<mesh rotation={[0.35, 0.55, 0.3]}>
+					<boxGeometry args={[0.082, 0.082, 0.082]} />
+					<meshStandardMaterial
+						color="#28202d"
+						emissive={color}
+						emissiveIntensity={0.2}
+						metalness={0.82}
+						roughness={0.32}
+					/>
+				</mesh>
+			)}
+		</group>
+	);
+}
+
+function OrbitMarker({
+	position,
+	color,
+	scale = 1,
+}: {
+	position: [number, number, number];
+	color: string;
+	scale?: number;
+}) {
+	return (
+		<group position={position} scale={scale}>
+			<mesh>
+				<sphereGeometry args={[0.018, 10, 8]} />
+				<meshBasicMaterial color={color} toneMapped={false} />
+			</mesh>
+			<mesh rotation={[0.2, 0.35, 0.18]}>
+				<torusGeometry args={[0.047, 0.003, 5, 24]} />
+				<meshBasicMaterial color={color} transparent opacity={0.52} />
+			</mesh>
+		</group>
+	);
+}
+
 /**
- * Connected Core is the structural field behind the central operator.
- * It uses low-segment geometry and no texture downloads or post-processing.
+ * The structural field sits behind the operator and satellite orbit. Broken
+ * elliptical sweeps replace rigid full rings; sparse markers add motion cues
+ * without turning the background into a dense HUD or particle field.
  */
-export function ConnectedCore({ active }: { active: boolean }) {
+export function ConnectedCore({
+	active,
+	isCompactViewport = false,
+	isPortrait = false,
+}: {
+	active: boolean;
+	isCompactViewport?: boolean;
+	isPortrait?: boolean;
+}) {
 	const assemblyRef = useRef<THREE.Group>(null);
-	const primaryRingRef = useRef<THREE.Mesh>(null);
-	const secondaryRingRef = useRef<THREE.Mesh>(null);
-	const outerRingRef = useRef<THREE.Mesh>(null);
-	useFrame((state) => {
+	const orbitFrameRef = useRef<THREE.Group>(null);
+	const gridGeometry = useMemo(() => createGridGeometry(), []);
+	const motionTimeRef = useRef(0);
+	const layout = getTechOrbitLayout(isCompactViewport, isPortrait);
+	const orbitGeometry = useMemo(
+		() => ({
+			rose: createEllipseArcGeometry(
+				layout.radiusX + 0.1,
+				layout.radiusY + 0.1,
+				-0.08 * Math.PI,
+				1.12 * Math.PI,
+				0.0052,
+			),
+			violet: createEllipseArcGeometry(
+				layout.radiusX + 0.19,
+				layout.radiusY + 0.15,
+				1.22 * Math.PI,
+				1.86 * Math.PI,
+				0.0038,
+			),
+			cyan: createEllipseArcGeometry(
+				layout.radiusX + 0.025,
+				layout.radiusY + 0.035,
+				0.48 * Math.PI,
+				0.72 * Math.PI,
+				0.0032,
+				48,
+			),
+		}),
+		[layout.radiusX, layout.radiusY],
+	);
+
+	useFrame((_, delta) => {
 		if (!active) return;
-		const time = state.clock.elapsedTime;
+
+		const safeDelta = Math.min(delta, 0.06);
+		const time = (motionTimeRef.current += safeDelta);
 
 		if (assemblyRef.current) {
-			assemblyRef.current.position.y = Math.sin(time * 0.34) * 0.026;
-			assemblyRef.current.rotation.y = Math.sin(time * 0.17) * 0.018;
+			assemblyRef.current.position.y = THREE.MathUtils.damp(
+				assemblyRef.current.position.y,
+				Math.sin(time * TECH_ORBIT_BOB_FREQUENCY) * TECH_ORBIT_BOB_AMPLITUDE,
+				1.8,
+				safeDelta,
+			);
 		}
-		if (primaryRingRef.current) {
-			primaryRingRef.current.rotation.z = time * 0.035;
-		}
-		if (secondaryRingRef.current) {
-			secondaryRingRef.current.rotation.x =
-				-0.48 + Math.sin(time * 0.15) * 0.025;
-			secondaryRingRef.current.rotation.z = -time * 0.026;
-		}
-		if (outerRingRef.current) {
-			outerRingRef.current.rotation.y = 0.62 + time * 0.018;
+
+		if (orbitFrameRef.current) {
+			orbitFrameRef.current.rotation.z = THREE.MathUtils.damp(
+				orbitFrameRef.current.rotation.z,
+				TECH_ORBIT_INITIAL_ROTATION + time * TECH_ORBIT_ANGULAR_SPEED,
+				1.35,
+				safeDelta,
+			);
+			orbitFrameRef.current.rotation.x = THREE.MathUtils.damp(
+				orbitFrameRef.current.rotation.x,
+				TECH_ORBIT_TILT[0] + Math.sin(time * 0.075) * 0.014,
+				1.1,
+				safeDelta,
+			);
+			orbitFrameRef.current.rotation.y = THREE.MathUtils.damp(
+				orbitFrameRef.current.rotation.y,
+				TECH_ORBIT_TILT[1] + Math.cos(time * 0.065) * 0.018,
+				1.1,
+				safeDelta,
+			);
 		}
 	});
 
-	return (
-		<group ref={assemblyRef} position={[0, 0.02, -0.48]}>
-			<mesh ref={primaryRingRef} rotation={[0.78, 0.24, -0.38]}>
-				<torusGeometry args={[1.62, 0.018, 6, 112]} />
-				<meshStandardMaterial
-					color="#e94d9b"
-					emissive="#d42d82"
-					emissiveIntensity={0.32}
-					metalness={0.8}
-					roughness={0.24}
-				/>
-			</mesh>
-			<mesh ref={secondaryRingRef} rotation={[-0.48, 0.12, 0.42]}>
-				<torusGeometry args={[1.82, 0.012, 6, 112]} />
-				<meshStandardMaterial
-					color="#ad70bb"
-					emissive="#7d3b91"
-					emissiveIntensity={0.22}
-					metalness={0.74}
-					roughness={0.28}
-				/>
-			</mesh>
-			<mesh ref={outerRingRef} rotation={[0.2, 0.62, 0.08]}>
-				<torusGeometry args={[2.04, 0.008, 5, 112]} />
-				<meshBasicMaterial color="#f1a4d0" transparent opacity={0.42} />
-			</mesh>
+	const markerPosition = (
+		angle: number,
+		offset = 0,
+	): [number, number, number] => [
+		Math.cos(angle) * (layout.radiusX + offset),
+		Math.sin(angle) * (layout.radiusY + offset * 0.55),
+		0.012,
+	];
 
-			<mesh rotation={[0.18, 0.35, Math.PI / 4]}>
-				<icosahedronGeometry args={[1.46, 0]} />
+	return (
+		<group
+			ref={assemblyRef}
+			position={[0, 0, -1.08]}
+			scale={isCompactViewport ? [0.96, 1, 1] : 1}
+		>
+			<lineSegments
+				geometry={gridGeometry}
+				position={[0, 0, -0.34]}
+				rotation={[0.13, 0, 0]}
+			>
+				<lineBasicMaterial
+					color="#a78bfa"
+					transparent
+					opacity={0.055}
+					depthWrite={false}
+				/>
+			</lineSegments>
+
+			<mesh rotation={[0.18, 0.35, Math.PI / 4]} scale={[1.02, 1.08, 1]}>
+				<icosahedronGeometry args={[1.5, 0]} />
 				<meshBasicMaterial
-					color="#e78bbc"
+					color="#c4a4d8"
 					wireframe
 					transparent
-					opacity={0.11}
+					opacity={0.032}
+					depthWrite={false}
 				/>
 			</mesh>
 
-			<Connector from={[-1.62, 0.82, 0.05]} to={[-0.92, 0.45, 0.12]} />
+			<group
+				ref={orbitFrameRef}
+				position={[0, layout.centerY, 0.28]}
+				rotation={[...TECH_ORBIT_TILT, TECH_ORBIT_INITIAL_ROTATION]}
+			>
+				<mesh geometry={orbitGeometry.rose}>
+					<meshBasicMaterial
+						color="#ff4da6"
+						transparent
+						opacity={0.46}
+						depthWrite={false}
+						toneMapped={false}
+					/>
+				</mesh>
+				<mesh geometry={orbitGeometry.violet}>
+					<meshBasicMaterial
+						color="#a78bfa"
+						transparent
+						opacity={0.3}
+						depthWrite={false}
+						toneMapped={false}
+					/>
+				</mesh>
+				<mesh geometry={orbitGeometry.cyan}>
+					<meshBasicMaterial
+						color="#38bdf8"
+						transparent
+						opacity={0.38}
+						depthWrite={false}
+						toneMapped={false}
+					/>
+				</mesh>
+
+				<OrbitMarker
+					position={markerPosition(0.2 * Math.PI, 0.1)}
+					color="#ff8ac5"
+				/>
+				<OrbitMarker
+					position={markerPosition(1.58 * Math.PI, 0.19)}
+					color="#a78bfa"
+					scale={0.86}
+				/>
+				<OrbitMarker
+					position={markerPosition(0.63 * Math.PI, 0.025)}
+					color="#38bdf8"
+					scale={0.72}
+				/>
+			</group>
+
 			<Connector
-				from={[1.62, 0.8, 0.05]}
-				to={[0.92, 0.42, 0.12]}
-				color="#b887cb"
+				from={[-1.68, 0.78, 0.02]}
+				to={[-1.28, 0.55, 0.04]}
+				color="#ff4da6"
 			/>
 			<Connector
-				from={[-1.68, -0.84, 0.04]}
-				to={[-0.9, -0.5, 0.16]}
-				color="#b887cb"
+				from={[1.68, 0.78, 0.02]}
+				to={[1.28, 0.55, 0.04]}
+				color="#38bdf8"
 			/>
-			<Connector from={[1.66, -0.82, 0.04]} to={[0.9, -0.52, 0.16]} />
-			<TechNode position={[-1.72, 0.92, 0.08]} kind="diamond" scale={1.05} />
-			<TechNode position={[1.73, 0.88, 0.06]} kind="cube" tint="#b887cb" />
-			<TechNode position={[-1.75, -0.9, 0.1]} kind="ring" tint="#bd79b8" />
-			<TechNode
-				position={[1.76, -0.9, 0.1]}
-				kind="diamond"
-				tint="#e7a2cf"
-				scale={0.92}
+			<Connector
+				from={[-1.68, -0.82, 0.02]}
+				to={[-1.28, -0.56, 0.04]}
+				color="#a78bfa"
 			/>
-			<TechNode position={[-0.78, 1.55, -0.3]} kind="cube" scale={0.7} />
-			<TechNode
-				position={[0.82, -1.52, -0.22]}
-				kind="ring"
-				tint="#a77cc4"
-				scale={0.72}
+			<Connector
+				from={[1.68, -0.82, 0.02]}
+				to={[1.28, -0.56, 0.04]}
+				color="#ff4da6"
+			/>
+
+			<CoreNode
+				position={[-1.72, 0.81, 0.06]}
+				color="#ff4da6"
+				shape="diamond"
+			/>
+			<CoreNode position={[1.72, 0.81, 0.06]} color="#38bdf8" shape="cube" />
+			<CoreNode position={[-1.72, -0.85, 0.06]} color="#a78bfa" shape="ring" />
+			<CoreNode
+				position={[1.72, -0.85, 0.06]}
+				color="#ff4da6"
+				shape="diamond"
 			/>
 		</group>
 	);

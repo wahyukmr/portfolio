@@ -147,3 +147,25 @@ Add or revise an ADR when a change materially affects routing/rendering, the con
 **Consequences:** The initial character and surrounding objects remain code-built geometry. The SVG fallback mirrors the scene composition without requiring WebGL. Devices with very limited memory/CPU, Save-Data, or 2G connections use the static fallback; constrained capable devices use lower DPR and a 24 FPS schedule. Physical-device profiling and the pinned project checks remain release gates.
 
 **Supersedes:** The former ADR-013 render policy, which described a single sculpture and did not specify centralized frame scheduling or surrounding tech artifacts. The lazy Canvas, static fallback, decorative semantics, and no-blocking-content principles remain in force.
+
+## Amendment — adaptive Nexus Operator WebGL eligibility
+
+**Context:** The original fine-pointer and large-viewport gate prevented capable touch-first tablets and phones from using the decorative scene. The current hero now has responsive camera framing and a constrained rendering profile for compact viewports.
+
+**Decision:** Keep WebGL eligibility capability-based rather than input-device-based. A fine pointer enables only subtle pointer response. Use the static SVG for reduced motion, Save-Data, slow 2G, very low memory/CPU, and WebGL/runtime failure. Viewports up to 1024 CSS pixels use constrained quality; portrait orientation moves the camera back.
+
+**Consequences:** The visual is more consistent across capable device classes, but compact 3D rendering must be verified on physical tablets and phones. Browser memory/core/network hints are heuristics and do not identify GPU capability reliably. The persistent Canvas and fallback remain required.
+
+## ADR-018 — Use an optimized static GLB in the Nexus Operator hero
+
+**Status:** Accepted, validation pending (23 December 2026)
+
+**Decision:** Use HypJo's `Sci-Fi Cyborg Character` as the current local operator asset. Convert its material to glTF Metallic-Roughness, optimize with Meshopt, embed WebP textures capped at 1024 pixels, and distribute the resulting self-contained GLB under `public/models/nexus-operator.glb`. Treat the binary as a static mesh because the optimized asset contains no skinning or animation clips.
+
+**Scene composition:** Keep the character as the focal point. Restore a restrained Connected Core behind it (grid, structural rings, sparse wireframe and connectors) and use four small procedural geometric tech artifacts. Rose Signal is the primary accent; Cyber Cyan and muted violet are secondary. Avoid the former large square CanvasTexture badges and a continuously rotating orbit.
+
+**Runtime policy:** WebGL eligibility is capability-based across capable desktop, tablet and phone viewports. Fine pointer only enables subtle pointer response. Constrained quality applies through 1024 CSS pixels. Reduced motion, Save-Data, slow 2G, reported memory <=2 GB, <=2 CPU cores, WebGL failure and runtime failure retain the static SVG/fallback. The render loop remains demand-driven and centrally scheduled.
+
+**Validation boundary:** The asset validator uses an explicit runtime extension allowlist that must stay synchronized with GLTFLoader configuration. It also requires embedded title, author, source and license metadata. A passing GLB audit or test suite does not establish visual model fit, material fidelity, context-loss recovery or physical-device performance. These remain Part 7 acceptance checks.
+
+**Supersedes:** The no-external-model decision in ADR-017 and its earlier fine-pointer/large-viewport eligibility policy. The principles of a decorative optional scene, lazy loading, static fallback and centralized scheduling remain in force.

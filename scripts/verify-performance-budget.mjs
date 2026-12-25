@@ -20,11 +20,18 @@ import {
 	PERFORMANCE_BUDGETS,
 	sumCompressedBytes,
 } from "./lib/performance-budget.mjs";
+import {
+	evaluateHeroModelBudgets,
+	formatModelMetric,
+	HERO_MODEL_BUDGETS,
+	inspectGlb,
+} from "./lib/glb-budget.mjs";
 
 const ROOT = process.cwd();
 const OUTPUT_DIR = path.join(ROOT, "build", "client");
 const MANIFEST_PATH = path.join(OUTPUT_DIR, ".vite", "manifest.json");
 const REPORT_PATH = path.join(ROOT, "build", "performance-budget-report.json");
+const HERO_MODEL_PATH = path.join(OUTPUT_DIR, "models", "nexus-operator.glb");
 const STRICT = process.argv.includes("--strict");
 const IMAGE_EXTENSIONS = new Set([
 	".avif",
@@ -131,6 +138,21 @@ function printCheck(check) {
 	);
 }
 
+function printModelCheck(check) {
+	const actual =
+		typeof check.actual === "number"
+			? formatModelMetric(check.key, check.actual)
+			: String(check.actual);
+	const budget =
+		typeof check.budget === "number"
+			? formatModelMetric(check.key, check.budget)
+			: String(check.budget);
+	const status = check.status.toUpperCase().padEnd(9);
+	console.log(
+		`${status} ${check.label.padEnd(40)} ${actual.padStart(12)} / ${budget}`,
+	);
+}
+
 assert.ok(
 	existsSync(OUTPUT_DIR),
 	`Production client output not found at ${OUTPUT_DIR}. ` +
@@ -220,7 +242,27 @@ const metrics = {
 	budgets: PERFORMANCE_BUDGETS,
 };
 const checks = evaluatePerformanceBudgets(metrics);
-const report = { ...metrics, checks };
+const operatorModel = existsSync(HERO_MODEL_PATH)
+	? (() => {
+			const modelMetrics = inspectGlb(readFileSync(HERO_MODEL_PATH));
+			const modelChecks = evaluateHeroModelBudgets(modelMetrics);
+			return {
+				status: modelChecks.every((check) => check.status === "pass")
+					? "pass"
+					: "fail",
+				model: "models/nexus-operator.glb",
+				metrics: modelMetrics,
+				budgets: HERO_MODEL_BUDGETS,
+				checks: modelChecks,
+			};
+		})()
+	: {
+			status: "not-installed",
+			model: "models/nexus-operator.glb",
+			budgets: HERO_MODEL_BUDGETS,
+			checks: [],
+		};
+const report = { ...metrics, checks, operatorModel };
 
 mkdirSync(path.dirname(REPORT_PATH), { recursive: true });
 writeFileSync(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`, "utf8");
@@ -232,9 +274,19 @@ for (const check of checks) printCheck(check);
 console.log(
 	`\nRaster assets: ${assetStats.imageCount}; font assets: ${assetStats.fontCount}`,
 );
+if (operatorModel.status === "not-installed") {
+	console.log(
+		"Operator GLB: not installed; procedural character remains active.",
+	);
+} else {
+	console.log(`\nOperator GLB: ${operatorModel.status.toUpperCase()}`);
+	for (const check of operatorModel.checks) printModelCheck(check);
+}
 console.log(`Report: ${path.relative(ROOT, REPORT_PATH)}`);
 
-const failures = checks.filter((check) => check.status === "fail");
+const failures = [...checks, ...operatorModel.checks].filter(
+	(check) => check.status !== "pass",
+);
 const unavailable = checks.filter((check) => check.status === "unavailable");
 if (unavailable.length > 0) {
 	console.warn(`\n${unavailable.length} metric(s) could not be calculated.`);

@@ -443,7 +443,7 @@ test.describe("Nexus Operator hero", () => {
 			"data-scene-state",
 			"static",
 		);
-		await expect(page.locator(".hero-visual canvas")).toHaveCount(0);
+		await expect(page.locator(".hero-scene-host canvas")).toHaveCount(0);
 	});
 
 	test("selects the constrained 3D profile on modest desktop hardware", async ({
@@ -465,6 +465,124 @@ test.describe("Nexus Operator hero", () => {
 		await expect(page.locator(".hero-visual")).toHaveAttribute(
 			"data-scene-quality",
 			"constrained",
+		);
+	});
+
+	test("allows adaptive 3D on a capable touch-first tablet viewport", async ({
+		browser,
+	}) => {
+		const context = await browser.newContext({
+			baseURL: playwrightBaseURL,
+			viewport: { width: 834, height: 1112 },
+			isMobile: true,
+			hasTouch: true,
+		});
+		const page = await context.newPage();
+		await page.addInitScript(() => {
+			Object.defineProperty(navigator, "deviceMemory", {
+				configurable: true,
+				value: 8,
+			});
+			Object.defineProperty(navigator, "hardwareConcurrency", {
+				configurable: true,
+				value: 8,
+			});
+		});
+		try {
+			await page.goto("/en");
+			await page.locator(".hero-visual").scrollIntoViewIfNeeded();
+			await expect(page.locator(".hero-visual")).toHaveAttribute(
+				"data-scene-quality",
+				"constrained",
+			);
+			await expect(page.locator(".hero-visual")).toHaveAttribute(
+				"data-scene-state",
+				/^(loading|ready|fallback)$/,
+				{ timeout: 10_000 },
+			);
+		} finally {
+			await context.close();
+		}
+	});
+
+	test("retains one ready WebGL canvas across Home and Projects navigation", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 1000 });
+		await page.goto("/en", {
+			waitUntil: "domcontentloaded",
+		});
+		await expect(page.locator(".hero-visual")).toHaveAttribute(
+			"data-scene-state",
+			/^(ready|fallback)$/,
+			{ timeout: 15_000 },
+		);
+		const sceneState = await page
+			.locator(".hero-visual")
+			.getAttribute("data-scene-state");
+		if (sceneState !== "ready") {
+			test.skip(
+				true,
+				"The test browser does not provide a working WebGL context.",
+			);
+		}
+
+		const canvas = page.locator(".hero-scene-host canvas");
+		await expect(canvas).toHaveCount(1);
+		const instanceToken = `hero-${Date.now()}`;
+		await canvas.evaluate((element, token) => {
+			element.setAttribute("data-persistence-token", token);
+		}, instanceToken);
+
+		await page
+			.getByRole("navigation", { name: "Primary navigation" })
+			.getByRole("link", { name: "Projects", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/en\/projects$/);
+		await expect(page.locator(".hero-scene-host")).toHaveAttribute(
+			"data-visible",
+			"false",
+		);
+		await expect(canvas).toHaveCount(1);
+		await expect(canvas).toHaveAttribute(
+			"data-persistence-token",
+			instanceToken,
+		);
+
+		await page
+			.getByRole("navigation", { name: "Primary navigation" })
+			.getByRole("link", { name: "Home", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/en$/);
+		await expect(page.locator(".hero-scene-host")).toHaveAttribute(
+			"data-visible",
+			"true",
+		);
+		await expect(page.locator(".hero-visual")).toHaveAttribute(
+			"data-scene-state",
+			"ready",
+		);
+		await expect(page.locator(".hero-visual__fallback-layer")).toHaveAttribute(
+			"data-visible",
+			"false",
+		);
+		await expect(canvas).toHaveCount(1);
+		await expect(canvas).toHaveAttribute(
+			"data-persistence-token",
+			instanceToken,
+		);
+
+		const [anchorFrame, canvasFrame] = await Promise.all([
+			page.locator(".hero-visual").boundingBox(),
+			page.locator(".hero-scene-host").boundingBox(),
+		]);
+		expect(anchorFrame).not.toBeNull();
+		expect(canvasFrame).not.toBeNull();
+		expect(canvasFrame!.width).toBeGreaterThan(anchorFrame!.width);
+		expect(canvasFrame!.height).toBeCloseTo(anchorFrame!.height, 0);
+		expect(canvasFrame!.x + canvasFrame!.width / 2).toBeCloseTo(
+			anchorFrame!.x + anchorFrame!.width / 2,
+			0,
 		);
 	});
 });
@@ -1159,7 +1277,7 @@ test.describe("navigation and responsive behavior", () => {
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		await page.goto("/en");
 		await expect(page.locator(".hero-visual__fallback")).toBeVisible();
-		expect(await page.locator(".hero-visual canvas").count()).toBe(0);
+		expect(await page.locator(".hero-scene-host canvas").count()).toBe(0);
 		await expect(page.locator(".hero-visual")).toHaveAttribute(
 			"data-scene-state",
 			"static",
@@ -1182,10 +1300,10 @@ test.describe("navigation and responsive behavior", () => {
 			"data-scene-state",
 			"static",
 		);
-		await expect(page.locator(".hero-visual canvas")).toHaveCount(0);
+		await expect(page.locator(".hero-scene-host canvas")).toHaveCount(0);
 	});
 
-	test("keeps the static hero fallback while the browser is offline", async ({
+	test("does not use navigator.onLine as a gate for the local hero scene", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1440, height: 1000 });
@@ -1196,12 +1314,15 @@ test.describe("navigation and responsive behavior", () => {
 			});
 		});
 		await page.goto("/en");
-		await expect(page.locator(".hero-visual__fallback")).toBeVisible();
-		await expect(page.locator(".hero-visual")).toHaveAttribute(
+		await expect(page.locator(".hero-visual")).not.toHaveAttribute(
 			"data-scene-state",
 			"static",
+			{ timeout: 10_000 },
 		);
-		await expect(page.locator(".hero-visual canvas")).toHaveCount(0);
+		await expect(page.locator(".hero-visual")).toHaveAttribute(
+			"data-scene-state",
+			/^(ready|fallback)$/,
+		);
 	});
 
 	test("keeps the static hero fallback when IntersectionObserver construction throws", async ({
@@ -1224,10 +1345,10 @@ test.describe("navigation and responsive behavior", () => {
 			"data-scene-state",
 			"static",
 		);
-		await expect(page.locator(".hero-visual canvas")).toHaveCount(0);
+		await expect(page.locator(".hero-scene-host canvas")).toHaveCount(0);
 	});
 
-	test("falls back to the static illustration when WebGL is unavailable", async ({
+	test("reports the WebGL fallback state when WebGL is unavailable", async ({
 		browser,
 	}) => {
 		const context = await browser.newContext({
@@ -1257,7 +1378,7 @@ test.describe("navigation and responsive behavior", () => {
 				{ timeout: 10_000 },
 			);
 			await expect(page.locator(".hero-visual__fallback")).toBeVisible();
-			await expect(page.locator(".hero-visual canvas")).toHaveCount(0);
+			await expect(page.locator(".hero-scene-host canvas")).toHaveCount(0);
 		} finally {
 			await context.close();
 		}

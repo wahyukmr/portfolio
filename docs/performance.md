@@ -1,86 +1,107 @@
 # Performance
 
-This document records the performance choices and observations available in the repository snapshot. It does not define a numeric performance budget, claim universal device performance, or treat recorded DevTools captures as independently reproduced benchmarks.
+This document records implementation constraints and observed measurements. A local browser profile is diagnostic evidence, not a field Core Web Vitals report or a physical-device benchmark.
 
 ## Performance priorities
 
-The Home page should expose its positioning, navigation, and project links without waiting for a 3D scene. The 3D element is deliberately optional. Project imagery should retain its aspect ratio and should not block the main text. Below-the-fold media and noncritical visual work should not be pulled into the initial experience without a clear reason.
-
-The current architecture applies these priorities in the hero scene and through the build-time project-content pipeline. Project Markdown parsing and rendering are performed before the app bundle is built; the browser consumes prepared records. The size and runtime effect of this change still need to be measured from a fresh production build.
+The Home page must expose its positioning, navigation, and project links without waiting for WebGL. The hero scene is decorative progressive enhancement. The SVG fallback remains useful on its own, and all meaningful copy/actions stay in ordinary DOM. Project content is generated before build so the browser consumes prepared records rather than parsing localized Markdown at runtime.
 
 ## Hero scene loading strategy
 
-`app/components/three/HeroVisual.tsx` keeps a detailed inline SVG illustration of the Nexus Operator as the default visual. The Canvas is dynamically imported only when all of the following conditions are met:
+`HeroVisual.tsx` provides the stable Home anchor and SVG fallback. `PersistentHeroSceneHost.tsx`, mounted in `LangLayout` outside the route `Outlet`, lazy-loads the Canvas when the anchor approaches the viewport. The primary pointer is not an eligibility gate; a fine pointer only enables subtle cursor response.
 
-- viewport width is at least `64rem`;
-- the primary pointer is fine;
-- `prefers-reduced-motion` is `no-preference`;
-- the browser does not report very constrained device memory (`deviceMemory <= 2`), very low logical CPU count (`hardwareConcurrency <= 2`), `saveData`, or a `2g`/`slow-2g` connection;
-- the visual enters the viewport, observed with a `180px` root margin.
+The adaptive policy is:
 
-The WebGL scene is kept mounted after first activation and uses `frameloop="demand"`. A single scheduler requests frames at 30 FPS on standard devices and 24 FPS on constrained devices. It runs only while the hero intersects the viewport and the document is visible; it pauses when the hero leaves view or the tab is backgrounded. Individual `useFrame` callbacks only mutate scene transforms and do not invalidate the renderer themselves. This avoids accidentally turning demand rendering into an uncapped render loop. Ambient motion is deliberately slow and does not depend on pointer tracking.
+- Desktop, tablet, and phone can use 3D when their capabilities allow it.
+- Viewports up to 1024 CSS pixels use the constrained quality profile. Portrait orientation moves the camera back to preserve the operator's framing.
+- `prefers-reduced-motion`, Save-Data, a 2G/slow-2G connection, `deviceMemory <= 2`, or `hardwareConcurrency <= 2` keeps the static SVG.
+- Missing WebGL, Canvas initialization failure, renderer failure, or context loss uses the explicit `fallback` state.
+- `navigator.onLine` is not used as a gate: scene code and the GLB are same-origin local assets.
+- IntersectionObserver and ResizeObserver are progressive enhancements. When the required intersection observer is missing or fails, the static illustration remains visible.
 
-The constrained profile is selected when the browser reports up to 4 GB device memory, four or fewer logical cores, or a 3G connection. It reduces the DPR range to `[0.7, 0.88]`. Standard devices use `[0.8, 1.08]`. Devices that request Save-Data, report 2 GB or less memory, have two or fewer logical cores, or use 2G/slow-2G remain on the static SVG fallback. These browser properties are heuristics, not direct GPU measurements.
+The host follows the Home visual anchor and keeps a healthy Canvas mounted across Home/Projects navigation. Away from Home, the Canvas is hidden and the demand-render scheduler pauses; returning to Home reuses the same renderer/context while it remains healthy. The cached WebGL capability probe releases its temporary context with `WEBGL_lose_context` when available.
 
-`HeroSceneCanvas.tsx` uses procedural geometry for a faceless synthetic operator, an interconnected ring/cage structure, and three sparse industrial tech artifacts (a data module, signal prism and relay pod). It does not download a character model or texture from a third-party host. The render configuration uses an adaptive DPR range, `powerPreference: "low-power"`, disabled antialiasing, no shadows, and no post-processing pipeline. The geometry and scene complexity are intentionally modest; actual performance still requires measurement on representative physical devices.
+The scene uses `frameloop="demand"` and a shared scheduler: 24 FPS for constrained scenes, 30 FPS for compact standard scenes, and 36 FPS for wider standard scenes. It pauses when Home is inactive, the visual leaves view, or the document is hidden. Individual `useFrame` callbacks only update transforms; they do not create independent timers or invalidate the renderer.
 
-The SVG remains visible until Canvas reports readiness. The error boundary and WebGL lifecycle guard return to the static visual after an import/render failure or `webglcontextlost` event. The visual is marked `aria-hidden` because the character and technical scene are decorative. Page positioning, CTAs, navigation, selected projects, and all meaningful content remain ordinary DOM.
+DPR caps are `[1, 1.35]` for constrained scenes and `[1.15, 1.75]` for standard scenes. The renderer uses no shadow maps or post-processing. Lighting is deliberately restrained so it does not wash out the character's authored PBR material. Rose Signal (`#ff4da6`) is the primary structural accent; Cyber Cyan (`#38bdf8`) is reserved for selected rim and node highlights, with muted violet as a supporting tone.
 
-The current character is a code-built procedural visual, not a final downloaded GLB asset. A replacement asset must be checked for license, attribution obligations, mesh/triangle count, texture dimensions and memory, material count, rig/animation requirements, and actual rendered appearance before it is included. A third-party model is not assumed to be lighter simply because its triangle count is low.
+## Operator model
 
-The resource heuristics are conservative fallbacks rather than a comprehensive GPU capability detector. Browser APIs do not provide a reliable cross-vendor estimate of GPU performance. A physical low-powered Android test remains required before describing the experience as verified for mainstream devices.
+The active local model is **Sci-Fi Cyborg Character by HypJo**:
 
-## Recorded build and browser observations
+- Source: <https://sketchfab.com/3d-models/sci-fi-cyborg-character-91f2c3da0a0648b7b371b4d9ff584e9f>
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Runtime path: `public/models/nexus-operator.glb`
 
-The performance review recorded the following observations for the source snapshot reviewed in December 2026:
+The checked-in optimized GLB is 527,316 bytes with 10,328 triangles, one mesh, one material, two embedded 1024 × 1024 WebP images, and no external resource requests. Its runtime extensions are `EXT_meshopt_compression`, `EXT_texture_webp`, and `KHR_mesh_quantization`. `OperatorModel.tsx` configures `MeshoptDecoder`; the current Three.js GLTFLoader supports the other two extensions.
 
-| Observation                     |                                                                      Recorded value | Interpretation and limit                                                                                                                             |
-| ------------------------------- | ----------------------------------------------------------------------------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HeroSceneCanvas` build chunk   |                                                                  919.79 kB minified | The uncompressed asset remains visible in the build report. The warning threshold was not raised to hide it.                                         |
-| Build gzip estimate             |                                                                           242.95 kB | A build estimate, not a measurement of every visitor's transfer.                                                                                     |
-| Netlify Deploy Preview transfer |                                                                Approximately 230 kB | Owner observed Brotli (`Content-Encoding: br`) for an approximately 920 kB resource. This was a preview observation, not a production CDN benchmark. |
-| Desktop idle trace, CPU 4×      |                                    About 17 seconds; `Evaluate Script` about 9.2 ms | The recorded Main-thread track was mostly profiler overhead; no recurring application scripting loop was visible.                                    |
-| Desktop idle trace, CPU 6×      | About 18 seconds; `Evaluate Script` about 9.7 ms, with another script around 6.6 ms | Same limitation: an idle trace cannot establish all interactive performance.                                                                         |
-| Mobile viewport emulation       |               393 × 852 CSS pixels; coarse pointer; scene state `static`; no Canvas | Supports the source gate behavior in the captured emulation. It is not a physical low-powered Android device test.                                   |
+The Sketchfab listing describes a rigged model, but the optimized GLB contains no `skins` or `animations`. The current runtime asset is a static mesh with restrained object-level transform motion; it does not perform skeletal animation. The runtime loader centers and scales the mesh and applies a very slight Rose Signal tint while retaining authored roughness, metalness, and emissive settings. Full asset details and change notes are in `public/models/ATTRIBUTION.md`.
 
-An earlier trace contained one `Major GC` event of 80.5 ms; it did not recur in the later 4×/6× idle captures. A single event is not enough to diagnose a memory leak. These measurements belong to the prior teal sculpture implementation and must not be presented as measurements of the Nexus Operator scene.
+The procedural operator remains the loading/error fallback if the local GLB is absent or cannot be loaded. The scene does not use a remote Sketchfab viewer or third-party runtime asset URL.
 
-The owner also supplied a CPU 4× page-initialization trace with a recorded `Layout` entry of 1,190.3 ms and entries associated with `getRegex`, `blockTokens`, and `list` in the projects chunk. That trace covered full page initialization, not an isolated hero measurement. It does not prove that the hero Canvas caused the layout or Markdown-processing cost.
+## Connected Core and technology artifacts
+
+The visual structure behind the operator combines the CSS stage grid with a low-opacity Three.js grid, two restrained structural rings, a sparse wireframe cage, four connectors, and four signal nodes. It restores the earlier Connected Core concept without returning to its denser ornament set.
+
+Four small procedural artifacts sit around the operator: React atom, TypeScript monolith, Vite prism, and Node/System core. They are geometric forms rather than square logo slabs or 512 × 512 CanvasTexture labels. Their movement shares the scene clock, uses low-amplitude harmonic offsets and damped transforms, and does not spin a full orbit around the character. No additional GLB or texture download is needed for them.
+
+## GLB audit and budgets
+
+`scripts/lib/glb-budget.mjs` uses an explicit extension allowlist rather than a denylist. The current supported list is `EXT_meshopt_compression`, `EXT_texture_webp`, and `KHR_mesh_quantization`. Unknown extensions fail strict verification until they are reviewed and tested against the actual GLTFLoader runtime. The audit also requires embedded title, author, source, and license metadata; missing numeric measurements or metadata are not treated as a pass.
+
+| Metric                          |                                       Budget |
+| ------------------------------- | -------------------------------------------: |
+| GLB file size                   |                                        5 MiB |
+| Triangles                       |                                       12,000 |
+| Meshes                          |                                           16 |
+| Materials                       |                                           12 |
+| External buffer/image resources |                                         None |
+| Runtime extensions              |                      Explicit allowlist only |
+| Attribution                     | Title, creator, source URL, license required |
+
+Run `npm run report:hero-model` for a report and `npm run verify:hero-model` for the strict gate. A passing static audit does not prove that the model is framed correctly or visually compatible with the scene; the rendered result must still be checked in a browser.
+
+## Performance profile interpretation
+
+The profiler runs three fresh-context samples for desktop and mobile across Home, Projects, and a project detail route. It records navigation timings, observed LCP, CLS, long tasks, same-origin transfer observations, Canvas state, and the local model request. `modelRequestDurationMs` is the Resource Timing request duration only; it does not measure GLB parsing, decoder work, GPU upload, or the first frame in which the model is rendered.
+
+Local transfer bytes are not CDN-compressed production transfer. LCP is observed within a fixed post-load settle window and is sensitive to browser scheduling and the local environment. Compare repeated medians, and do not attribute an LCP change to the GLB unless the route actually requested the model and the measurements support that explanation.
+
+A production Deploy Preview and physical desktop/tablet/Android runs are still required before describing the scene as production-verified. In particular, verify actual frame cadence, battery/thermal impact, GPU use, context-loss recovery, orientation changes, and model visibility on lower-powered hardware.
+
+## Historical observations
+
+The following values belong to earlier source snapshots and are retained only as historical context. They are not a current performance baseline for the HypJo GLB or the adaptive scene:
+
+| Observation                             |                                   Recorded value | Limitation                                                                          |
+| --------------------------------------- | -----------------------------------------------: | ----------------------------------------------------------------------------------- |
+| Earlier `HeroSceneCanvas` build chunk   |                               919.79 kB minified | Previous scene implementation.                                                      |
+| Earlier build gzip estimate             |                                        242.95 kB | Build estimate, not visitor transfer.                                               |
+| Earlier Netlify Deploy Preview transfer |                      Approximately 230 kB Brotli | Owner-observed preview transfer, not production CDN benchmark.                      |
+| Earlier desktop idle trace, CPU 4×      | About 17 seconds; `Evaluate Script` about 9.2 ms | Profiler trace, not an isolated hero measurement.                                   |
+| Earlier desktop idle trace, CPU 6×      | About 18 seconds; `Evaluate Script` about 9.7 ms | Profiler trace, not an isolated hero measurement.                                   |
+| Earlier mobile emulation                | 393 × 852 CSS pixels, coarse pointer, static SVG | Describes the previous fine-pointer viewport gate, not the current adaptive policy. |
 
 ## Build-time project-content generation
 
-The earlier source snapshot imported every localized Markdown file through eager `import.meta.glob` calls. `app/lib/projects.ts` parsed YAML, validated metadata with Zod, and rendered the body with Marked when the project module initialized. The Home route imported project selectors, so that processing path was reachable from the browser bundle even though the page mainly needed prepared card data.
+`scripts/generate-project-content.mjs` validates both locales, renders Markdown bodies, resolves cover assets, and writes `app/generated/projects.ts` before development, typecheck, and production build commands. The browser consumes generated records; `marked`, `yaml`, and `zod` are development dependencies and are not imported by the client runtime. This is a source-level improvement, not a quantified performance result by itself.
 
-The current source moves this work to `scripts/generate-project-content.mjs`. The script validates both locales, renders each Markdown body, resolves cover assets, and writes `app/generated/projects.ts` before development, typecheck, and production build commands. The application module now reads the generated records; `marked`, `yaml`, and `zod` are development dependencies and are not imported by the client runtime.
+## Review approach and evidence gaps
 
-This is a source-level improvement, not a quantified performance result. The build in the supplied project archive predates the generator change. A fresh build must be completed on the pinned Node.js/npm toolchain before recording new client chunk sizes, transfer estimates, or CPU traces. Do not claim a specific bundle reduction until that comparison exists.
+Before changing the renderer or content pipeline, record route, browser version, device class, viewport/orientation, network conditions, CPU setting, asset transfer size, and interaction. Use repeatable runs and report medians. Keep build chunk size, compressed transfer, main-thread CPU, GPU frame cost, and model request/decode/render milestones as separate measurements.
 
-## Evidence gaps
-
-The available record does not include:
-
-- a clean three-run median for CDN transfer and scene initialization;
-- a measured time from route navigation to a ready hero scene;
-- an isolated JavaScript execution profile for `HeroSceneCanvas`;
-- reliable attribution of GPU/compositor activity to the hero scene;
-- a physical low-powered Android device run;
-- a physical device capture confirming the 24/30 FPS scheduler's real frame cadence and battery/thermal impact;
-- a published LCP, INP, or CLS baseline for representative routes.
-
-CPU throttling and mobile viewport emulation are not substitutes for testing on a physical lower-powered device. The recorded idle traces also do not prove that all interactive work is inexpensive.
-
-## Performance review approach
-
-Before changing the renderer or content pipeline, record the route, browser version, device class, viewport, network conditions, CPU setting, asset transfer size, and the exact interaction being measured. Use repeatable runs and report the median where timing varies. Keep build chunk size, compressed transfer, and runtime CPU/GPU behavior as separate measurements.
-
-Do not raise `chunkSizeWarningLimit` merely to suppress a warning. Do not add perpetual animation, shadows, higher DPR, model downloads, or extra preloads without evidence that the change improves the actual experience.
+Do not raise `chunkSizeWarningLimit` merely to suppress a warning. Do not add perpetual animation, shadows, high DPR, extra preloads, or asset complexity without evidence that the change improves the actual experience. CPU throttling and mobile viewport emulation are not substitutes for physical low-powered device tests.
 
 ## Part 6 — repeatable budgets and profiling
 
-The production build now emits a Vite manifest and runs a size-budget verifier after the React Router build. The verifier separates the initial JavaScript/CSS graph from the dynamically imported `HeroSceneCanvas` graph, then records gzip/Brotli estimates and raster/font asset totals. The limits and implementation details are documented in `docs/implementation/part-6-performance-accessibility.md`.
+The production build emits a Vite manifest and runs a size-budget verifier after the React Router build. The verifier separates the initial JavaScript/CSS graph from the dynamically imported `HeroSceneCanvas` graph, then records gzip/Brotli estimates and raster/font asset totals. Limits and implementation details are documented in `docs/implementation/part-6-performance-accessibility.md`.
 
 Use `npm run report:performance` for an advisory report or `npm run verify:performance` for the strict build gate. The JSON artifact is written to `build/performance-budget-report.json`.
 
-Use `npm run profile:performance` after a production build to run three fresh-context samples for desktop and mobile across the home, project listing, and a case study. It records navigation timing, observed LCP, session-window CLS, long tasks, same-origin resource transfer observations, and hero scene state in `build/performance-profile.json`.
+Use `npm run profile:performance` after a production build. It records the six route/device scenarios and writes `build/performance-profile.json`.
 
-These local reports are diagnostic. They do not represent Netlify CDN compression/cache behavior, field Core Web Vitals, GPU frame rate, or results on a physical low-powered device. Record browser version, viewport, throttling, and device class when comparing runs. Do not make performance claims until a production Deploy Preview and representative physical devices have been measured.
+## Part 7 — external model and persistent scene lifecycle
+
+Part 7 integrates the local HypJo model, a route-persistent Canvas, an adaptive desktop/tablet/phone policy, and a static SVG fallback. The strict model audit enforces the file/complexity limits, self-contained resources, explicit runtime extension allowlist, and embedded attribution metadata. `docs/implementation/part-7-external-3d-asset-and-scene-lifecycle.md` contains the full architecture and acceptance checklist.
+
+Part 7 is not complete until the user confirms visual acceptance on desktop, tablet, and portrait phone; checks browser console/network and context-loss recovery; and runs the full `npm run check` with the repository-pinned Node.js/npm toolchain. Part 8 remains blocked until that gate is satisfied.

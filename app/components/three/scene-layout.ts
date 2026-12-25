@@ -1,0 +1,138 @@
+export const TECH_ORBIT_INITIAL_ROTATION = -0.32;
+export const TECH_ORBIT_ANGULAR_SPEED = 0.034;
+export const TECH_ORBIT_TILT: [number, number] = [0.12, 0.045];
+export const TECH_ORBIT_CENTER_Y = -0.08;
+export const TECH_ORBIT_BOB_AMPLITUDE = 0.012;
+export const TECH_ORBIT_BOB_FREQUENCY = 0.28;
+export const TECH_ORBIT_DESKTOP_RADIUS_X = 1.94;
+export const TECH_ORBIT_DESKTOP_RADIUS_Y = 1.27;
+
+export interface OperatorModelFrame {
+	targetHeight: number;
+	topY: number;
+}
+
+export interface OperatorModelTransform {
+	scale: number;
+	positionY: number;
+	targetHeight: number;
+	topY: number;
+	bottomY: number;
+}
+
+export interface TechOrbitLayout {
+	radiusX: number;
+	radiusY: number;
+	centerY: number;
+	depth: number;
+}
+
+export interface HeroSceneAnchorRect {
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+}
+
+export interface HeroSceneCanvasFrame extends HeroSceneAnchorRect {
+	horizontalOverscan: number;
+}
+
+const STANDARD_OPERATOR_FRAME: OperatorModelFrame = {
+	targetHeight: 5.3,
+	topY: 0.94,
+};
+
+const COMPACT_OPERATOR_FRAME: OperatorModelFrame = {
+	targetHeight: 5.05,
+	topY: 0.92,
+};
+
+/**
+ * Frames the full GLB as a waist-up bust without editing or clipping its mesh.
+ * The lower body continues below the Canvas frustum, so the visible silhouette
+ * stays clean and the original model remains intact for future reuse.
+ */
+export function getOperatorModelTransform(
+	boundsMinY: number,
+	boundsMaxY: number,
+	compactViewport: boolean,
+): OperatorModelTransform {
+	const sourceHeight = boundsMaxY - boundsMinY;
+	if (
+		!Number.isFinite(sourceHeight) ||
+		sourceHeight <= 0 ||
+		!Number.isFinite(boundsMinY)
+	) {
+		throw new Error("The operator GLB does not contain valid vertical bounds.");
+	}
+
+	const frame = compactViewport
+		? COMPACT_OPERATOR_FRAME
+		: STANDARD_OPERATOR_FRAME;
+	const scale = frame.targetHeight / sourceHeight;
+	const bottomY = frame.topY - frame.targetHeight;
+
+	return {
+		scale,
+		positionY: bottomY - boundsMinY * scale,
+		targetHeight: frame.targetHeight,
+		topY: frame.topY,
+		bottomY,
+	};
+}
+
+/**
+ * The satellites orbit behind the operator's shoulder silhouette. Compact
+ * viewports retain a tighter path while the canvas itself receives horizontal
+ * overscan so the model's hands are not clipped by the square visual anchor.
+ */
+export function getTechOrbitLayout(
+	compactViewport: boolean,
+	portrait: boolean,
+): TechOrbitLayout {
+	if (!compactViewport) {
+		return {
+			radiusX: TECH_ORBIT_DESKTOP_RADIUS_X,
+			radiusY: TECH_ORBIT_DESKTOP_RADIUS_Y,
+			centerY: TECH_ORBIT_CENTER_Y,
+			depth: -0.68,
+		};
+	}
+
+	return {
+		radiusX: portrait ? 1.5 : 1.62,
+		radiusY: portrait ? 0.98 : 1.06,
+		centerY: TECH_ORBIT_CENTER_Y,
+		depth: -0.72,
+	};
+}
+
+/**
+ * Expand the persistent WebGL viewport horizontally without changing its
+ * vertical framing. Perspective cameras keep the bust height stable while
+ * the wider frustum gives hands and fingers room beyond the visual card.
+ */
+export function getHeroSceneCanvasFrame(
+	anchor: HeroSceneAnchorRect,
+	compactViewport: boolean,
+): HeroSceneCanvasFrame {
+	const left = Number.isFinite(anchor.left) ? anchor.left : 0;
+	const top = Number.isFinite(anchor.top) ? anchor.top : 0;
+	const width = Number.isFinite(anchor.width) ? Math.max(0, anchor.width) : 0;
+	const height = Number.isFinite(anchor.height)
+		? Math.max(0, anchor.height)
+		: 0;
+	const horizontalOverscan = Math.min(
+		width * (compactViewport ? 0.075 : 0.135),
+		compactViewport ? 28 : 88,
+	);
+
+	return {
+		left: left - horizontalOverscan,
+		top,
+		width: width + horizontalOverscan * 2,
+		height,
+		horizontalOverscan,
+	};
+}

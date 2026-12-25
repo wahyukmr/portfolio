@@ -101,28 +101,59 @@ export default function HomePage() {
 						</div>
 					</div>
 
-					<div className="nexus-hero__visual-column" aria-hidden="true">
-						<div className="nexus-hero__visual-heading">
+					<div className="nexus-hero__visual-column">
+						<div className="nexus-hero__visual-heading" aria-hidden="true">
 							<span>{t("hero.visualLabel")}</span>
 							<span>SYS / 001</span>
 						</div>
-						<div className="nexus-hero__visual-stage">
+						<div className="nexus-hero__visual-stage" aria-hidden="true">
 							<HeroVisual />
-							<div className="nexus-hero__coordinate nexus-hero__coordinate--top">
+							<div
+								aria-hidden="true"
+								className="nexus-hero__coordinate nexus-hero__coordinate--top"
+							>
 								<span>NX-01</span>
 								<span>OPERATOR FIELD</span>
 							</div>
-							<div className="nexus-hero__coordinate nexus-hero__coordinate--bottom">
+							<div
+								aria-hidden="true"
+								className="nexus-hero__coordinate nexus-hero__coordinate--bottom"
+							>
 								<span>ROSE SIGNAL</span>
 								<span>CONNECTED / ACTIVE</span>
 							</div>
-							<div className="nexus-hero__crosshair nexus-hero__crosshair--one" />
-							<div className="nexus-hero__crosshair nexus-hero__crosshair--two" />
+							<div
+								aria-hidden="true"
+								className="nexus-hero__crosshair nexus-hero__crosshair--one"
+							/>
+							<div
+								aria-hidden="true"
+								className="nexus-hero__crosshair nexus-hero__crosshair--two"
+							/>
 						</div>
 						<div className="nexus-hero__visual-footer">
 							<span>{t("hero.visualCaption")}</span>
 							<span aria-hidden="true">✳</span>
 						</div>
+						{__HAS_OPERATOR_GLB__ ? (
+							<p className="nexus-hero__model-credit">
+								<a
+									href="https://sketchfab.com/3d-models/sci-fi-cyborg-character-91f2c3da0a0648b7b371b4d9ff584e9f"
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									Sci-Fi Cyborg Character — HypJo
+								</a>
+								{" · adapted · "}
+								<a
+									href="https://creativecommons.org/licenses/by/4.0/"
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									CC BY 4.0
+								</a>
+							</p>
+						) : null}
 					</div>
 				</div>
 

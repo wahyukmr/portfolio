@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, loadEnv } from "vite";
@@ -14,6 +16,9 @@ export default defineConfig(({ mode }) => {
 		netlifyUrl: process.env.URL,
 		localUrl: env.VITE_SITE_URL,
 	});
+	const hasOperatorGlb = existsSync(
+		resolve(process.cwd(), "public/models/nexus-operator.glb"),
+	);
 
 	return {
 		build: {
@@ -21,6 +26,7 @@ export default defineConfig(({ mode }) => {
 		},
 		define: {
 			__SITE_URL__: JSON.stringify(siteUrl),
+			__HAS_OPERATOR_GLB__: JSON.stringify(hasOperatorGlb),
 		},
 		resolve: {
 			tsconfigPaths: true,

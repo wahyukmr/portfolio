@@ -117,16 +117,13 @@ The theme control is not the source of truth for the DOM class. The store owns t
 
 ## Hero visual boundary
 
-`HeroVisual` renders an inline SVG first. It only requests the dynamically imported `HeroSceneCanvas` when all of the following are true:
+`HeroVisual` renders the inline SVG first. `PersistentHeroSceneHost`, mounted in `LangLayout` outside the route `Outlet`, lazily requests `HeroSceneCanvas` when the Home visual approaches the viewport. Capable desktop, tablet, and phone viewports can use 3D; a fine pointer only enables subtle cursor response. Viewports up to 1024 CSS pixels use constrained rendering quality, with a farther camera in portrait orientation.
 
-- the viewport is at least `64rem` wide;
-- the primary pointer is fine;
-- reduced motion is not requested;
-- the visual container intersects the viewport (with a `160px` root margin).
+Reduced motion, Save-Data, slow 2G, device memory at or below 2 GB, two or fewer logical CPU cores, WebGL unavailability, renderer failure, and context loss retain or restore the static SVG experience. The host keeps a healthy Canvas mounted across Home/Projects navigation, hides it away from Home, and pauses the shared demand-render scheduler. It does not gate same-origin local scene assets on `navigator.onLine`.
 
-The Canvas scene is decorative and hidden from assistive technology. It uses a procedural sculpture rather than downloading an external model. The SVG remains visible until the Canvas reports readiness and is restored if the dynamic import or render fails, or the WebGL context is lost. The Canvas uses demand rendering and a DPR range of `[1, 1.25]`.
+The current character is the locally hosted HypJo Sci-Fi Cyborg Character GLB. `OperatorModel` configures Meshopt decoding and preserves the source PBR material with only a restrained Rose Signal tint. The optimized binary contains no skinning or animation clips, so only low-amplitude transform motion is used. `ConnectedCore` provides the quiet grid/ring/cage structure; `TechArtifacts` provides four small procedural forms representing React, TypeScript, Vite, and Node/System.
 
-The scene is intentionally not a dependency of navigation or page content. Its behavior and available measurements are covered in [Performance](./performance.md) and the decisions behind it in [Architecture decisions](./architecture-decisions.md).
+The Canvas scene is decorative and hidden from assistive technology. The SVG remains visible until Canvas is ready and returns when the runtime fails. Page positioning, CTAs, navigation, selected projects, and all meaningful content remain ordinary DOM. See [Performance](./performance.md) and [Part 7 — External 3D Asset & Scene Lifecycle](./implementation/part-7-external-3d-asset-and-scene-lifecycle.md) for budgets and verification requirements.
 
 ## Canonical URLs and search files
 

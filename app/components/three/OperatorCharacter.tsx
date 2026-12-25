@@ -5,21 +5,23 @@ import * as THREE from "three";
 /**
  * A deliberately faceless, procedural synthetic operator.
  *
- * This component is the replacement seam for a future licensed GLB model.
- * Keep the scale, center point, and chest focal element stable when swapping it.
+ * This remains the lightweight procedural fallback when the optional licensed
+ * GLB is absent, unavailable, or fails to load. Keep its framing consistent
+ * with the externally supplied operator model.
  */
 export function OperatorCharacter({ active }: { active: boolean }) {
 	const characterRef = useRef<THREE.Group>(null);
 	const reactorRef = useRef<THREE.Mesh>(null);
 	const reactorMaterialRef = useRef<THREE.MeshStandardMaterial>(null);
 	const visorMaterialRef = useRef<THREE.MeshStandardMaterial>(null);
-	useFrame((state) => {
+	const motionTimeRef = useRef(0);
+	useFrame((_, delta) => {
 		if (!active) return;
 
-		const time = state.clock.elapsedTime;
+		const time = (motionTimeRef.current += Math.min(delta, 0.06));
 
 		if (characterRef.current) {
-			characterRef.current.position.y = -0.36 + Math.sin(time * 0.36) * 0.018;
+			characterRef.current.position.y = -0.58 + Math.sin(time * 0.34) * 0.014;
 			characterRef.current.rotation.y = Math.sin(time * 0.19) * 0.018;
 		}
 
@@ -40,8 +42,12 @@ export function OperatorCharacter({ active }: { active: boolean }) {
 	});
 
 	return (
-		<group ref={characterRef} position={[0, -0.36, 0.22]}>
-			{/* Neck and upper body: a stylized synthetic operator, not a human likeness. */}
+		<group
+			ref={characterRef}
+			position={[0, -0.58, 0.22]}
+			scale={[1.35, 1.22, 1.08]}
+		>
+			{/* Stylized synthetic neck and upper body; not a human likeness. */}
 			<mesh position={[0, 0.23, 0.02]}>
 				<cylinderGeometry args={[0.16, 0.2, 0.34, 8]} />
 				<meshStandardMaterial
@@ -174,7 +180,7 @@ export function OperatorCharacter({ active }: { active: boolean }) {
 				</group>
 			))}
 
-			{/* Low-profile side fins and collar hardware add an industrial silhouette. */}
+			{/* Side fins and collar hardware add an industrial silhouette. */}
 			{([-1, 1] as const).map((side) => (
 				<group key={`fin-${side}`} position={[side * 0.38, 0.96, -0.01]}>
 					<mesh

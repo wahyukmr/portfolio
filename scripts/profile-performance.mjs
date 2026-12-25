@@ -187,6 +187,10 @@ async function collectSample(browser, scenario, route) {
 			}
 			const observed = window.__portfolioPerformance;
 			const hero = document.querySelector(".hero-visual");
+			const heroHost = document.querySelector(".hero-scene-host");
+			const heroModelResource = resources.find((entry) =>
+				new URL(entry.name).pathname.endsWith("/models/nexus-operator.glb"),
+			);
 			return {
 				navigation: {
 					ttfbMs: navigation?.responseStart ?? null,
@@ -210,7 +214,19 @@ async function collectSample(browser, scenario, route) {
 				hero: {
 					state: hero?.dataset.sceneState ?? "not-present",
 					quality: hero?.dataset.sceneQuality ?? "not-present",
-					canvasCount: hero?.querySelectorAll("canvas").length ?? 0,
+					canvasCount: heroHost?.querySelectorAll("canvas").length ?? 0,
+					hostVisible: heroHost?.dataset.visible === "true",
+					modelTransferBytes:
+						heroModelResource?.transferSize ||
+						heroModelResource?.encodedBodySize ||
+						0,
+					modelRequestComplete: Boolean(
+						heroModelResource && heroModelResource.responseEnd > 0,
+					),
+					modelRequestDurationMs:
+						heroModelResource && heroModelResource.responseEnd > 0
+							? heroModelResource.responseEnd - heroModelResource.startTime
+							: null,
 				},
 			};
 		});
@@ -229,6 +245,9 @@ function aggregateSamples(samples) {
 		["webVitals", "longTaskDurationMs"],
 		["webVitals", "longTaskCount"],
 		["resources", "transferBytes"],
+		["hero", "canvasCount"],
+		["hero", "modelTransferBytes"],
+		["hero", "modelRequestDurationMs"],
 	];
 	const medians = {};
 	for (const [section, key] of paths) {
