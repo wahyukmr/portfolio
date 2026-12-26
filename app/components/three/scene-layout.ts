@@ -38,6 +38,19 @@ export interface HeroSceneCanvasFrame extends HeroSceneAnchorRect {
 	horizontalOverscan: number;
 }
 
+export type HeroScenePresentationState =
+	"static" | "loading" | "ready" | "fallback";
+
+export interface HeroScenePresentationInput {
+	active: boolean;
+	anchorVisible: boolean;
+	placementReady: boolean;
+	rendererReady: boolean;
+	shouldLoadScene: boolean;
+	failed: boolean;
+	webglUnavailable: boolean;
+}
+
 const STANDARD_OPERATOR_FRAME: OperatorModelFrame = {
 	targetHeight: 5.3,
 	topY: 0.94,
@@ -116,6 +129,8 @@ export function getTechOrbitLayout(
 export function getHeroSceneCanvasFrame(
 	anchor: HeroSceneAnchorRect,
 	compactViewport: boolean,
+	scrollX = 0,
+	scrollY = 0,
 ): HeroSceneCanvasFrame {
 	const left = Number.isFinite(anchor.left) ? anchor.left : 0;
 	const top = Number.isFinite(anchor.top) ? anchor.top : 0;
@@ -123,16 +138,40 @@ export function getHeroSceneCanvasFrame(
 	const height = Number.isFinite(anchor.height)
 		? Math.max(0, anchor.height)
 		: 0;
+	const safeScrollX = Number.isFinite(scrollX) ? scrollX : 0;
+	const safeScrollY = Number.isFinite(scrollY) ? scrollY : 0;
 	const horizontalOverscan = Math.min(
 		width * (compactViewport ? 0.075 : 0.135),
 		compactViewport ? 28 : 88,
 	);
 
 	return {
-		left: left - horizontalOverscan,
-		top,
+		left: left + safeScrollX - horizontalOverscan,
+		top: top + safeScrollY,
 		width: width + horizontalOverscan * 2,
 		height,
 		horizontalOverscan,
 	};
+}
+
+/**
+ * The SVG is only replaced after the persistent Canvas can actually be shown
+ * over the active Home anchor. Renderer creation alone is not presentation
+ * readiness: route state, anchor visibility, and document placement must agree.
+ */
+export function resolveHeroScenePresentationState({
+	active,
+	anchorVisible,
+	placementReady,
+	rendererReady,
+	shouldLoadScene,
+	failed,
+	webglUnavailable,
+}: HeroScenePresentationInput): HeroScenePresentationState {
+	if (failed || webglUnavailable) return "fallback";
+	if (active && anchorVisible && placementReady && rendererReady) {
+		return "ready";
+	}
+	if (active && shouldLoadScene) return "loading";
+	return "static";
 }

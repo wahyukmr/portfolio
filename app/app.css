@@ -146,6 +146,11 @@
 		animation: none !important;
 	}
 
+	/* Keep the persistent WebGL hero visually synchronized with route snapshots. */
+	::view-transition-group(.hero-scene-route-transition) {
+		z-index: 2;
+	}
+
 	main:focus:not(:focus-visible) {
 		outline: none;
 	}
@@ -275,24 +280,23 @@
 	pointer-events: none;
 }
 
-/* Route-persistent WebGL layer. Its rectangle follows the Home visual anchor. */
+/* Route-persistent WebGL layer. It uses document-space absolute coordinates,
+ * so the browser scrolls it with the Home anchor without per-scroll position
+ * writes. Route transitions remain scoped to page content; this host changes
+ * visibility directly so Canvas startup is not captured by route snapshots. */
 .hero-scene-host {
-	position: fixed;
+	position: absolute;
 	z-index: 2;
 	visibility: hidden;
 	overflow: visible;
 	pointer-events: none;
 	opacity: 0;
-	transition:
-		opacity 220ms ease,
-		visibility 0s linear 220ms;
 	contain: layout style;
 }
 
 .hero-scene-host[data-visible="true"] {
 	visibility: visible;
 	opacity: 1;
-	transition-delay: 0s;
 }
 
 .hero-scene-host__canvas,

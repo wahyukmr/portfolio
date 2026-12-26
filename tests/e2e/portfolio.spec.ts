@@ -534,6 +534,24 @@ test.describe("Nexus Operator hero", () => {
 			element.setAttribute("data-persistence-token", token);
 		}, instanceToken);
 
+		const initialHostTop = await page
+			.locator(".hero-scene-host")
+			.evaluate((element) => element.style.top);
+		await page.evaluate(() => {
+			document.documentElement.style.scrollBehavior = "auto";
+			window.scrollTo(0, 180);
+		});
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(180);
+		const [scrolledAnchor, scrolledHost, scrolledHostTop] = await Promise.all([
+			page.locator(".hero-visual").boundingBox(),
+			page.locator(".hero-scene-host").boundingBox(),
+			page.locator(".hero-scene-host").evaluate((element) => element.style.top),
+		]);
+		expect(scrolledAnchor).not.toBeNull();
+		expect(scrolledHost).not.toBeNull();
+		expect(scrolledHostTop).toBe(initialHostTop);
+		expect(scrolledHost!.y).toBeCloseTo(scrolledAnchor!.y, 0);
+
 		await page
 			.getByRole("navigation", { name: "Primary navigation" })
 			.getByRole("link", { name: "Projects", exact: true })
@@ -543,6 +561,15 @@ test.describe("Nexus Operator hero", () => {
 			"data-visible",
 			"false",
 		);
+		await expect(page.locator(".hero-scene-host")).toHaveAttribute(
+			"data-scene-state",
+			"static",
+		);
+		await expect(page.locator(".hero-scene-host")).toHaveCSS(
+			"visibility",
+			"hidden",
+		);
+		await expect(page.locator(".hero-scene-host")).toHaveCSS("opacity", "0");
 		await expect(canvas).toHaveCount(1);
 		await expect(canvas).toHaveAttribute(
 			"data-persistence-token",
@@ -849,6 +876,117 @@ test("client-side route navigation animates only the localized route content", a
 	expect(
 		animations.some((pseudoElement) => pseudoElement.includes("(root)")),
 	).toBe(false);
+});
+
+test("includes the persistent hero scene in Home route transitions", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/en", { waitUntil: "domcontentloaded" });
+	await expect(page.locator(".hero-visual")).toHaveAttribute(
+		"data-scene-state",
+		/^(ready|fallback)$/,
+		{ timeout: 15_000 },
+	);
+	const initialSceneState = await page
+		.locator(".hero-visual")
+		.getAttribute("data-scene-state");
+	if (initialSceneState !== "ready") {
+		test.skip(
+			true,
+			"The test browser does not provide a working WebGL context.",
+		);
+	}
+	await expect(page.locator(".hero-scene-host canvas")).toHaveCount(1);
+
+	await page.addStyleTag({
+		content: `
+			::view-transition-group(.hero-scene-route-transition),
+			::view-transition-old(.hero-scene-route-transition),
+			::view-transition-new(.hero-scene-route-transition) {
+				animation-duration: 600ms !important;
+			}
+		`,
+	});
+
+	await page.evaluate(() => {
+		const eventStore = window as Window & {
+			__heroSceneTransitionAnimations?: string[];
+		};
+		eventStore.__heroSceneTransitionAnimations = [];
+		document.addEventListener(
+			"animationstart",
+			(event) => {
+				const pseudoElement = (event as AnimationEvent).pseudoElement;
+				if (pseudoElement.includes("view-transition")) {
+					eventStore.__heroSceneTransitionAnimations?.push(pseudoElement);
+				}
+			},
+			true,
+		);
+	});
+
+	await page
+		.getByRole("navigation", { name: "Primary navigation" })
+		.getByRole("link", { name: "Projects", exact: true })
+		.click();
+	await expect(page).toHaveURL(/\/en\/projects$/);
+	await expect(page.locator(".hero-scene-host")).toHaveAttribute(
+		"data-visible",
+		"false",
+	);
+
+	const readSceneTransitionAnimations = () =>
+		page.evaluate(() => {
+			const eventStore = window as Window & {
+				__heroSceneTransitionAnimations?: string[];
+			};
+			return eventStore.__heroSceneTransitionAnimations ?? [];
+		});
+
+	await expect
+		.poll(readSceneTransitionAnimations, {
+			intervals: [50, 100, 150],
+			timeout: 1_500,
+		})
+		.toEqual(
+			expect.arrayContaining([
+				expect.stringMatching(
+					/::view-transition-old\(.*hero-scene-route-transition.*\)/,
+				),
+			]),
+		);
+
+	// Wait for the first transition to finish before starting the return navigation.
+	await page.evaluate(async () => {
+		const transitionDocument = document as Document & {
+			activeViewTransition?: { finished: Promise<void> } | null;
+		};
+		await transitionDocument.activeViewTransition?.finished;
+	});
+
+	await page
+		.getByRole("navigation", { name: "Primary navigation" })
+		.getByRole("link", { name: "Home", exact: true })
+		.click();
+	await expect(page).toHaveURL(/\/en$/);
+	await expect(page.locator(".hero-scene-host")).toHaveAttribute(
+		"data-visible",
+		"true",
+	);
+
+	await expect
+		.poll(readSceneTransitionAnimations, {
+			intervals: [50, 100, 150],
+			timeout: 1_500,
+		})
+		.toEqual(
+			expect.arrayContaining([
+				expect.stringMatching(
+					/::view-transition-new\(.*hero-scene-route-transition.*\)/,
+				),
+			]),
+		);
 });
 
 test("route navigation remains functional when the View Transition API is unavailable", async ({

@@ -1,5 +1,5 @@
-import { Canvas, useThree } from "@react-three/fiber";
-import { Component, type ReactNode, Suspense, useEffect } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Component, type ReactNode, Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
 
 import { ConnectedCore } from "./ConnectedCore";
@@ -48,6 +48,37 @@ class ModelErrorBoundary extends Component<
 	render() {
 		return this.state.hasError ? this.props.fallback : this.props.children;
 	}
+}
+
+function SceneFirstFrameSignal({
+	onReady,
+	onUnavailable,
+}: {
+	onReady: () => void;
+	onUnavailable: () => void;
+}) {
+	const gl = useThree((state) => state.gl);
+	const notified = useRef(false);
+
+	useFrame(() => {
+		if (notified.current) return;
+
+		if (gl.getContext().isContextLost()) {
+			notified.current = true;
+			onUnavailable();
+			return;
+		}
+
+		// useFrame runs before the current draw. A positive frame count means
+		// at least one complete WebGL render already happened, so revealing the
+		// Canvas cannot expose an unpainted surface in place of the SVG fallback.
+		if (gl.info.render.frame > 0) {
+			notified.current = true;
+			onReady();
+		}
+	});
+
+	return null;
 }
 
 function WebGLLifecycleGuard({ onUnavailable }: { onUnavailable: () => void }) {
@@ -238,13 +269,6 @@ export function HeroSceneCanvas({
 					toneMapping: THREE.ACESFilmicToneMapping,
 					toneMappingExposure: 1,
 				}}
-				onCreated={({ gl }) => {
-					if (gl.getContext().isContextLost()) {
-						onUnavailable();
-						return;
-					}
-					onReady();
-				}}
 				tabIndex={-1}
 			>
 				{/* Preserve authored PBR material; rim lights are accents, not wash. */}
@@ -274,6 +298,10 @@ export function HeroSceneCanvas({
 					distance={8}
 				/>
 
+				<SceneFirstFrameSignal
+					onReady={onReady}
+					onUnavailable={onUnavailable}
+				/>
 				<WebGLLifecycleGuard onUnavailable={onUnavailable} />
 				<PointerSignalBridge enabled={active && interactive} />
 				<SceneActivity

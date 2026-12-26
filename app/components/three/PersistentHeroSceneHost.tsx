@@ -5,13 +5,22 @@ import {
 	Suspense,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
 
 import { type HeroSceneQuality, useHeroSceneStatus } from "./HeroSceneStatus";
-import { getHeroSceneCanvasFrame } from "./scene-layout";
+import {
+	getHeroSceneCanvasFrame,
+	resolveHeroScenePresentationState,
+} from "./scene-layout";
 import { resolveHeroScenePolicy } from "./scene-policy";
+
+// Avoid server-side layout-effect warnings while still synchronizing host
+// position and shared presentation state before paint in the browser.
+const useIsomorphicLayoutEffect =
+	typeof document === "undefined" ? useEffect : useLayoutEffect;
 
 const HeroSceneCanvas = lazy(() =>
 	import("./HeroSceneCanvas").then((module) => ({
@@ -102,13 +111,16 @@ function isAnchorActuallyVisible(element: HTMLElement) {
 }
 
 /**
- * Persistent route-level host. The renderer stays mounted after the visitor
- * leaves Home, but its ambient scheduler pauses until the Home anchor returns.
+ * Persistent route-level host. Its document-space position is measured when
+ * layout changes, then the browser scrolls it naturally with the Home anchor.
+ * Only visibility is synchronized during scrolling; no fixed-position writes
+ * or React state updates are performed for every scroll frame.
  */
 export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 	const { setStatus } = useHeroSceneStatus();
 	const hostRef = useRef<HTMLDivElement>(null);
 	const [anchorVisible, setAnchorVisible] = useState(false);
+	const [placementReady, setPlacementReady] = useState(false);
 	const [shouldLoadScene, setShouldLoadScene] = useState(false);
 	const [isInView, setIsInView] = useState(false);
 	const [sceneReady, setSceneReady] = useState(false);
@@ -120,21 +132,67 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 	const [sceneQuality, setSceneQuality] =
 		useState<HeroSceneQuality>("constrained");
 
-	// Readiness describes the persistent renderer, not whether Home is the
-	// current route. Keeping this sticky prevents the SVG from flashing again
-	// when a healthy Canvas is revealed after route navigation.
-	const sceneState =
-		sceneFailed || webglUnavailable
-			? "fallback"
-			: sceneReady
-				? "ready"
-				: shouldLoadScene && active
-					? "loading"
-					: "static";
+	const sceneState = resolveHeroScenePresentationState({
+		active,
+		anchorVisible,
+		placementReady,
+		rendererReady: sceneReady,
+		shouldLoadScene,
+		failed: sceneFailed,
+		webglUnavailable,
+	});
 
-	useEffect(() => {
+	// Re-anchor synchronously when Home returns so a previously-ready Canvas
+	// is visible in its correct position before the browser paints. This avoids
+	// flashing the SVG fallback while passive observers are being reattached.
+	useIsomorphicLayoutEffect(() => {
+		if (!active || sceneFailed || webglUnavailable) return;
+
+		const anchor = document.querySelector<HTMLElement>(
+			"[data-hero-scene-anchor='true']",
+		);
+		const host = hostRef.current;
+		if (!anchor || !host) {
+			setAnchorVisible(false);
+			setIsInView(false);
+			setPlacementReady(false);
+			return;
+		}
+
+		const rect = anchor.getBoundingClientRect();
+		if (rect.width <= 0 || rect.height <= 0) {
+			setAnchorVisible(false);
+			setIsInView(false);
+			setPlacementReady(false);
+			return;
+		}
+
+		const compactViewport = window.matchMedia("(max-width: 63.999rem)").matches;
+		const frame = getHeroSceneCanvasFrame(
+			rect,
+			compactViewport,
+			window.scrollX,
+			window.scrollY,
+		);
+		host.style.left = `${frame.left}px`;
+		host.style.top = `${frame.top}px`;
+		host.style.width = `${frame.width}px`;
+		host.style.height = `${frame.height}px`;
+		host.dataset.horizontalOverscan = String(frame.horizontalOverscan);
+
+		const visible = isAnchorActuallyVisible(anchor);
+		setAnchorVisible(visible);
+		setIsInView(visible);
+		setPlacementReady(true);
+	}, [active, sceneFailed, webglUnavailable]);
+
+	useIsomorphicLayoutEffect(() => {
+		// Do not mutate the outgoing Home snapshot when a late WebGL callback
+		// completes during a route transition. The last presented state remains
+		// stable until Home becomes active again.
+		if (!active) return;
 		setStatus({ state: sceneState, quality: sceneQuality });
-	}, [sceneQuality, sceneState, setStatus]);
+	}, [active, sceneQuality, sceneState, setStatus]);
 
 	const handleSceneReady = useCallback(() => {
 		setSceneReady(true);
@@ -146,6 +204,8 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 		setSceneFailed(true);
 		setShouldLoadScene(false);
 		setIsInView(false);
+		setAnchorVisible(false);
+		setPlacementReady(false);
 	}, []);
 
 	useEffect(() => {
@@ -164,6 +224,7 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 		let intersectionObserver: IntersectionObserver | undefined;
 		let resizeObserver: ResizeObserver | undefined;
 		let frame = 0;
+		let visibilityFrame = 0;
 
 		const clearObservers = () => {
 			intersectionObserver?.disconnect();
@@ -175,33 +236,37 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 
 		const updatePlacement = () => {
 			const host = hostRef.current;
-			if (!anchor || !eligible) {
-				setAnchorVisible(false);
-				setIsInView(false);
+			if (!anchor || !eligible || !host) {
+				setPlacementReady(false);
 				return;
 			}
 
 			const rect = anchor.getBoundingClientRect();
 			if (rect.width <= 0 || rect.height <= 0) {
-				setAnchorVisible(false);
-				setIsInView(false);
+				setPlacementReady(false);
 				return;
 			}
 
-			if (host) {
-				const canvasFrame = getHeroSceneCanvasFrame(rect, compactMedia.matches);
-				host.style.left = `${canvasFrame.left}px`;
-				host.style.top = `${canvasFrame.top}px`;
-				host.style.width = `${canvasFrame.width}px`;
-				host.style.height = `${canvasFrame.height}px`;
-				host.dataset.horizontalOverscan = String(
-					canvasFrame.horizontalOverscan,
-				);
-			}
+			const canvasFrame = getHeroSceneCanvasFrame(
+				rect,
+				compactMedia.matches,
+				window.scrollX,
+				window.scrollY,
+			);
+			host.style.left = `${canvasFrame.left}px`;
+			host.style.top = `${canvasFrame.top}px`;
+			host.style.width = `${canvasFrame.width}px`;
+			host.style.height = `${canvasFrame.height}px`;
+			host.dataset.horizontalOverscan = String(canvasFrame.horizontalOverscan);
+			setPlacementReady(true);
+		};
 
-			const visible = isAnchorActuallyVisible(anchor);
-			setAnchorVisible(visible);
-			setIsInView(visible);
+		const updateVisibility = () => {
+			const visible = Boolean(
+				anchor && eligible && isAnchorActuallyVisible(anchor),
+			);
+			setAnchorVisible((current) => (current === visible ? current : visible));
+			setIsInView((current) => (current === visible ? current : visible));
 		};
 
 		const schedulePlacementUpdate = () => {
@@ -212,6 +277,14 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 			});
 		};
 
+		const scheduleVisibilityUpdate = () => {
+			if (visibilityFrame) return;
+			visibilityFrame = window.requestAnimationFrame(() => {
+				visibilityFrame = 0;
+				updateVisibility();
+			});
+		};
+
 		const attachAnchor = () => {
 			if (!eligible) return;
 			const nextAnchor = document.querySelector<HTMLElement>(
@@ -219,43 +292,45 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 			);
 			if (nextAnchor === anchor) {
 				schedulePlacementUpdate();
+				scheduleVisibilityUpdate();
 				return;
 			}
 
 			clearObservers();
 			anchor = nextAnchor;
-			if (!anchor) {
-				setAnchorVisible(false);
-				setIsInView(false);
-				return;
-			}
+			setPlacementReady(false);
+			setAnchorVisible(false);
+			setIsInView(false);
+
+			if (!anchor) return;
 
 			try {
-				if (typeof window.IntersectionObserver !== "function") {
-					setAnchorVisible(false);
-					setIsInView(false);
-					return;
-				}
+				if (typeof window.IntersectionObserver !== "function") return;
 
 				intersectionObserver = new window.IntersectionObserver(
 					(entries) => {
-						const intersecting = entries.some((entry) => entry.isIntersecting);
-						if (intersecting && !sceneFailed) setShouldLoadScene(true);
-						setIsInView(intersecting && active);
-						schedulePlacementUpdate();
+						if (entries.some((entry) => entry.isIntersecting) && !sceneFailed) {
+							setShouldLoadScene(true);
+						}
+						scheduleVisibilityUpdate();
 					},
 					{ rootMargin: "180px 0px", threshold: 0.01 },
 				);
 				intersectionObserver.observe(anchor);
+
 				if (typeof window.ResizeObserver === "function") {
 					resizeObserver = new window.ResizeObserver(schedulePlacementUpdate);
 					resizeObserver.observe(anchor);
+					const mainContent = document.getElementById("main-content");
+					if (mainContent) resizeObserver.observe(mainContent);
 				}
-				schedulePlacementUpdate();
+				updatePlacement();
+				scheduleVisibilityUpdate();
 			} catch {
 				clearObservers();
 				setAnchorVisible(false);
 				setIsInView(false);
+				setPlacementReady(false);
 			}
 		};
 
@@ -294,6 +369,7 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 				setIsInView(false);
 				setSceneReady(false);
 				setAnchorVisible(false);
+				setPlacementReady(false);
 				clearObservers();
 				setStatus({ state: policy.mode, quality: policy.quality });
 				return;
@@ -326,7 +402,10 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 			childList: true,
 			subtree: true,
 		});
-		window.addEventListener("scroll", schedulePlacementUpdate, {
+		// The absolute document-space Canvas follows normal browser scrolling.
+		// Scroll work is now a read-only visibility check, not repeated geometry
+		// writes that can lag behind momentum scrolling.
+		window.addEventListener("scroll", scheduleVisibilityUpdate, {
 			passive: true,
 		});
 		window.addEventListener("resize", updateEligibility);
@@ -338,6 +417,7 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 		connection?.addEventListener?.("change", updateEligibility);
 
 		updateEligibility();
+		void document.fonts?.ready.then(schedulePlacementUpdate);
 
 		return () => {
 			unbindMotion();
@@ -345,15 +425,21 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 			unbindPortrait();
 			unbindPointer();
 			connection?.removeEventListener?.("change", updateEligibility);
-			window.removeEventListener("scroll", schedulePlacementUpdate);
+			window.removeEventListener("scroll", scheduleVisibilityUpdate);
 			window.removeEventListener("resize", updateEligibility);
 			mutationObserver?.disconnect();
 			clearObservers();
 			if (frame) window.cancelAnimationFrame(frame);
+			if (visibilityFrame) window.cancelAnimationFrame(visibilityFrame);
 		};
 	}, [active, sceneFailed, setStatus]);
 
-	const visible = active && anchorVisible && !sceneFailed && !webglUnavailable;
+	const visible =
+		active &&
+		anchorVisible &&
+		placementReady &&
+		!sceneFailed &&
+		!webglUnavailable;
 
 	return (
 		<div
@@ -362,6 +448,7 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 			className="hero-scene-host"
 			data-scene-quality={sceneQuality}
 			data-scene-state={sceneState}
+			data-position-ready={placementReady}
 			data-visible={visible}
 		>
 			{shouldLoadScene && !sceneFailed && !webglUnavailable ? (

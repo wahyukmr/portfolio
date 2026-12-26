@@ -4,6 +4,7 @@ import {
 	getHeroSceneCanvasFrame,
 	getOperatorModelTransform,
 	getTechOrbitLayout,
+	resolveHeroScenePresentationState,
 	TECH_ORBIT_ANGULAR_SPEED,
 	TECH_ORBIT_BOB_AMPLITUDE,
 	TECH_ORBIT_BOB_FREQUENCY,
@@ -88,6 +89,60 @@ describe("Nexus Operator scene layout", () => {
 		expect(frame.left + frame.width / 2).toBeCloseTo(
 			anchor.left + anchor.width / 2,
 		);
+	});
+
+	it("anchors the persistent Canvas in document coordinates", () => {
+		const anchor = { left: 420, top: 120, width: 600, height: 520 };
+		const frame = getHeroSceneCanvasFrame(anchor, false, 18, 640);
+
+		expect(frame.left + frame.horizontalOverscan).toBe(438);
+		expect(frame.top).toBe(760);
+		expect(frame.height).toBe(anchor.height);
+		expect(frame.left + frame.width / 2).toBeCloseTo(
+			anchor.left + 18 + anchor.width / 2,
+		);
+	});
+
+	it("keeps the static fallback until a ready renderer can be presented", () => {
+		const shared = {
+			active: true,
+			anchorVisible: false,
+			placementReady: true,
+			rendererReady: true,
+			shouldLoadScene: true,
+			failed: false,
+			webglUnavailable: false,
+		};
+
+		expect(resolveHeroScenePresentationState(shared)).toBe("loading");
+		expect(
+			resolveHeroScenePresentationState({
+				...shared,
+				anchorVisible: true,
+				placementReady: false,
+			}),
+		).toBe("loading");
+		expect(
+			resolveHeroScenePresentationState({
+				...shared,
+				anchorVisible: true,
+				placementReady: true,
+			}),
+		).toBe("ready");
+		expect(
+			resolveHeroScenePresentationState({
+				...shared,
+				active: false,
+				anchorVisible: true,
+				placementReady: true,
+			}),
+		).toBe("static");
+		expect(
+			resolveHeroScenePresentationState({
+				...shared,
+				failed: true,
+			}),
+		).toBe("fallback");
 	});
 
 	it("rejects invalid bounds instead of returning an invalid transform", () => {

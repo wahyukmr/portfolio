@@ -71,7 +71,9 @@ export default function LangLayout() {
 						{t("accessibility.skipToContent")}
 					</a>
 					<Navbar />
-					<PersistentHeroSceneHost active={isHomeRoute} />
+					<ViewTransition update="hero-scene-route-transition">
+						<PersistentHeroSceneHost active={isHomeRoute} />
+					</ViewTransition>
 					<main
 						id="main-content"
 						tabIndex={-1}
