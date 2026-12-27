@@ -1,212 +1,443 @@
-# Git Branching Strategy
+# Git Branching and Release Strategy
+
+This document defines how changes move from development to production and how
+releases and urgent fixes are handled.
 
 ## 1. Branch Model
 
 The repository maintains two long-lived branches:
 
-| Branch | Purpose                             | Policy                                                                                   |
-| ------ | ----------------------------------- | ---------------------------------------------------------------------------------------- |
-| `main` | Production-ready code               | Changes must be merged through Pull Requests from `dev`, except for production hotfixes. |
-| `dev`  | Development integration and staging | Target branch for feature development, bug fixes, and maintenance work.                  |
+| Branch | Purpose                             | Policy                                                                                            |
+| ------ | ----------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `main` | Production-ready code               | Changes are merged through Pull Requests from `dev`, except for urgent production hotfixes.       |
+| `dev`  | Development integration and staging | The target branch for feature development, bug fixes, documentation, tests, and maintenance work. |
 
-The `main` branch must always remain stable and production-ready. All regular development work should be integrated into `dev` before being promoted to `main`.
+`main` must represent the code currently approved for production. `dev` must remain
+the integration branch for the next release.
+
+Supporting branches must be deleted after their Pull Request is merged. Never
+delete `main` or `dev`, and avoid force-pushing either branch.
 
 ## 2. Supporting Branches
 
-Supporting branches are created from the appropriate long-lived branch and should be deleted after their Pull Requests are merged.
+Create supporting branches from the latest appropriate long-lived branch.
 
-| Prefix       | Purpose                                               | Default Base Branch |
-| ------------ | ----------------------------------------------------- | ------------------- |
-| `feat/*`     | New features and functionality                        | `dev`               |
-| `fix/*`      | Non-production bug fixes                              | `dev`               |
-| `chore/*`    | Maintenance, dependencies, and configuration updates  | `dev`               |
-| `refactor/*` | Code restructuring without changing intended behavior | `dev`               |
-| `docs/*`     | Documentation changes                                 | `dev`               |
-| `test/*`     | Adding or updating tests                              | `dev`               |
-| `hotfix/*`   | Urgent production fixes                               | `main`              |
+| Prefix       | Purpose                                               | Base branch |
+| ------------ | ----------------------------------------------------- | ----------- |
+| `feat/*`     | New features                                          | `dev`       |
+| `fix/*`      | Non-production bug fixes                              | `dev`       |
+| `chore/*`    | Tooling, dependencies, configuration, and maintenance | `dev`       |
+| `refactor/*` | Code restructuring without changing intended behavior | `dev`       |
+| `docs/*`     | Documentation changes                                 | `dev`       |
+| `test/*`     | Test additions or improvements                        | `dev`       |
+| `hotfix/*`   | Urgent fixes for production                           | `main`      |
 
-Branch names should use lowercase kebab-case and clearly describe the work being performed.
-
-Examples:
+Use lowercase kebab-case and describe the change clearly:
 
 ```text
 feat/project-gallery
-
 fix/mobile-navigation
-
 chore/modernize-dependencies
-
 refactor/hero-section
-
 docs/update-deployment-guide
-
 test/project-gallery
-
 hotfix/production-route-error
 ```
 
-## 3. Standard Development Workflow
+Keep one Pull Request focused on one logical change. Split unrelated work into
+separate branches and Pull Requests.
 
-All regular development work follows this workflow:
+## 3. Start a New Feature or Task
 
-1. Synchronize the local `dev` branch with the latest remote changes.
-2. Create a supporting branch from `dev`.
-3. Implement one logical change per branch.
-4. Run the required quality checks using `npm run check`.
-5. Commit changes using Conventional Commits.
-6. Push the supporting branch to the remote repository.
-7. Open a Pull Request targeting `dev`.
-8. Ensure GitHub Actions CI passes and resolve all required review conversations.
-9. Use **Squash and merge** to merge the supporting branch into `dev`.
-10. Delete the supporting branch after the merge.
-
-Keep Pull Requests focused and reasonably sized to make code reviews easier and reduce integration risks.
-
-## 4. Starting a New Feature or Task
-
-Before creating a new branch, make sure your working tree is clean:
+Before creating a branch, confirm that the working tree is clean:
 
 ```bash
 git status
 ```
 
-### Synchronize the local branch
-
-Fetch the latest remote references and update `dev`:
+Synchronize `dev` and create a supporting branch:
 
 ```bash
 git fetch origin --prune
 git switch dev
 git pull --ff-only origin dev
-```
-
-### Create a supporting branch
-
-For example, to start working on a new project gallery:
-
-```bash
 git switch -c feat/project-gallery
 ```
 
-### Implement and verify changes
-
-After completing the implementation, run the required checks:
+Implement the change, run the repository quality gate, and only commit the
+intended files:
 
 ```bash
 npm run check
-```
-
-Make sure all checks pass before committing.
-
-### Commit and push changes
-
-Stage the intended changes and verify the staged diff:
-
-```bash
 git add -A
 git diff --cached --check
 git diff --cached
-```
-
-Commit using the Conventional Commits format:
-
-```bash
 git commit -m "feat: add project gallery"
-```
-
-Push the branch to the remote repository:
-
-```bash
 git push -u origin feat/project-gallery
 ```
 
-Open a Pull Request with `dev` as the base branch.
+Commit messages must use the repository's Conventional Commits format. A commit
+hook may run formatting or lint-staged checks, but CI remains the required
+verification gate.
 
-Before merging, ensure that the CI checks pass and all required review conversations are resolved.
+## 4. Pull Request to `dev`
 
-## 5. Release Workflow
+Open a Pull Request with:
 
-Releases are promoted from `dev` to `main` through a Pull Request.
+- **Base:** `dev`
+- **Compare:** the supporting branch
+- **Merge method:** Squash and merge
 
-The release process is as follows:
+Before merge, confirm that:
 
-1. Ensure `dev` is stable and ready for production.
-2. Open a Pull Request from `dev` to `main`.
-3. Wait for all required CI checks to pass.
-4. Complete the required reviews and resolve outstanding conversations.
-5. Use **Create a merge commit** to merge the release Pull Request.
-6. Verify that the production deployment completes successfully.
+1. The Pull Request is small and focused.
+2. Its title and description summarize the complete change.
+3. `npm run check` passes locally.
+4. GitHub Actions reports the `quality` check as successful.
+5. Required review conversations are resolved.
+6. The branch is not out of date when GitHub requires an update.
+7. No generated artifacts or unrelated files are included unless intentionally
+   part of the change.
 
-Using a merge commit preserves the integration branch's history and makes release boundaries easier to identify.
+The Pull Request description should include:
 
-After the release, synchronize `dev` with `main` whenever `main` contains changes that are not yet present in `dev`, such as production hotfixes.
+- A summary of the change.
+- The affected areas.
+- Verification performed.
+- Known limitations or follow-up work.
+- Deployment or migration steps, if needed.
 
-## 6. Hotfix Workflow
+### If the branch is out of date
 
-Hotfixes are reserved for urgent issues that directly affect the production environment.
+GitHub may report that the branch is out of date with `dev`. This means `dev`
+has new commits that are not present in the supporting branch. Synchronize the
+supporting branch before continuing:
 
-Unlike regular development work, hotfix branches must be created from `main`.
+```bash
+git fetch origin --prune
+git switch feat/project-gallery
+git merge origin/dev
+```
 
-The hotfix process is as follows:
+Resolve any conflicts, verify the result, commit the merge if Git created one,
+and push:
 
-1. Create a `hotfix/*` branch from the latest `main`.
-2. Implement the necessary production fix.
-3. Run `npm run check` and verify that all required quality checks pass.
-4. Push the hotfix branch and open a Pull Request targeting `main`.
-5. Ensure CI passes and complete the required reviews.
-6. Merge the Pull Request into `main`.
-7. Synchronize `main` back into `dev` through a Pull Request or a fast-forward merge, if possible.
-8. Delete the hotfix branch after the merge.
+```bash
+npm run check
+git push origin feat/project-gallery
+```
 
-**Important:** Never leave a production hotfix exclusively in `main`. The same fix must also be incorporated into `dev` to prevent it from being lost in subsequent releases.
+Alternatively, use GitHub's **Update branch** button when it is enabled. Do not
+use force-push to rewrite a branch that is part of an open review unless the
+reviewing team explicitly agrees.
 
-## 7. Merge Policy
+After merging with **Squash and merge**, delete the supporting branch. GitHub
+may delete it automatically if repository settings allow it.
 
-The repository follows these merge conventions:
+## 5. Release Workflow: `dev` to `main`
 
-| Source              | Target | Merge Strategy                                    |
-| ------------------- | ------ | ------------------------------------------------- |
-| Supporting branches | `dev`  | Squash and merge                                  |
-| `dev`               | `main` | Create a merge commit                             |
-| `hotfix/*`          | `main` | Merge through a Pull Request                      |
-| `main`              | `dev`  | Pull Request or fast-forward merge, when possible |
+Regular releases promote the current state of `dev` to `main`. Supporting
+branches must not be merged directly into `main`.
+
+Before opening the release Pull Request:
+
+1. Confirm `dev` is stable and ready for production.
+2. Fetch the latest remote branches.
+3. Confirm no unrelated work is included.
+4. Review the commits since the previous release.
+5. Run `npm run check` on `dev`.
+6. If needed, verify a Deploy Preview with the deployment verifier.
+
+```bash
+git fetch origin --prune
+git switch dev
+git pull --ff-only origin dev
+npm run check
+```
+
+Open a Pull Request with:
+
+- **Base:** `main`
+- **Compare:** `dev`
+- **Merge method:** Create a merge commit
+
+Wait for:
+
+- The `quality` GitHub Actions check to pass.
+- Required reviewers to approve.
+- Review conversations to be resolved.
+- GitHub to show that `dev` is mergeable and conflict-free.
+
+Do not use squash merge for the normal `dev` to `main` release. A merge commit
+preserves the release boundary and is consistent with this repository's merge
+policy.
+
+### If `main` is out of date
+
+GitHub may require `dev` to be updated when `main` contains commits that are not
+in `dev`, such as a hotfix. Synchronize them before the release by following the
+release synchronization or hotfix workflow below.
+
+## 6. After the `dev` to `main` Pull Request Succeeds
+
+A successful merge is not the final release step. Complete all of the following
+checks.
+
+### 6.1 Confirm CI and deployment
+
+1. Open the merged commit and confirm the `quality` workflow passes.
+2. Open the Netlify deployment associated with `main`.
+3. Confirm that the production build and deployment finish successfully.
+4. Record the deployment URL or deployment ID in the release notes.
+5. Check the Netlify build logs for unexpected warnings or failed commands.
+
+GitHub Actions and Netlify use the pinned toolchain defined in `.nvmrc`,
+`.node-version`, and `package.json`.
+
+### 6.2 Smoke test production
+
+Verify the production origin:
+
+```bash
+npm run verify:deployment -- --url https://wahyukmr.netlify.app
+```
+
+Review [Deployment](./deployment.md) for the full deployment contract. In
+addition to automated verification, manually confirm:
+
+- The production origin is reachable.
+- EN and ID home pages load correctly.
+- About and Projects pages load correctly.
+- Project detail routes load.
+- Navigation and browser back/forward behavior work.
+- Theme and language preferences remain correct.
+- The 3D hero loads or falls back appropriately.
+- Mobile, desktop, and reduced-motion behavior remain usable.
+- The static 404 page and unknown URLs behave correctly.
+- No deployment-only console or asset errors appear.
+
+A passing verifier and a passing build do not establish complete browser,
+physical-device, accessibility, indexing, or real-user verification.
+
+### 6.3 Synchronize local branches
+
+Fetch and synchronize the local production and development branches:
+
+```bash
+git fetch origin --prune
+git switch main
+git pull --ff-only origin main
+git switch dev
+git pull --ff-only origin dev
+```
+
+Normally, `dev` and `main` are already aligned after a normal release merge. If
+`dev` is missing commits that are only on `main`, fast-forward it when possible:
+
+```bash
+git switch dev
+git merge --ff-only main
+git push origin dev
+```
+
+Use a merge commit or Pull Request if `dev` has independent commits that cannot
+be fast-forwarded.
+
+### 6.4 Prepare release notes
+
+Record the release changes for future maintainers. If a changelog or release
+notes file is introduced, update it through a reviewed `docs/*` or `chore/*`
+branch based on `dev`.
+
+At minimum, summarize:
+
+- Added features.
+- Changed behavior.
+- Bug fixes.
+- Documentation changes.
+- Breaking changes.
+- Deployment or migration actions.
+- Known limitations.
+
+Use Semantic Versioning:
+
+```text
+MAJOR.MINOR.PATCH
+```
+
+- `PATCH`: backward-compatible bug fixes.
+- `MINOR`: backward-compatible features.
+- `MAJOR`: breaking changes.
+
+### 6.5 Create a release tag
+
+Create an annotated tag only when the project is intentionally publishing a
+versioned release:
+
+```bash
+git switch main
+git pull --ff-only origin main
+git tag -a vX.Y.Z -m "Release vX.Y.Z"
+git push origin vX.Y.Z
+```
+
+Replace `vX.Y.Z` with the version selected according to Semantic Versioning.
+Never move or rewrite an existing release tag. If a release contains known
+issues after deployment, prefer a follow-up patch release or revert rather than
+rewriting history.
+
+### 6.6 Monitor and close the release
+
+After publishing:
+
+1. Monitor Netlify and GitHub Actions for deployment or build failures.
+2. Monitor issues and user reports related to the release.
+3. Record significant post-release observations.
+4. Prepare the next milestone or backlog item.
+5. Delete merged supporting branches if they were not removed automatically.
+6. Never delete `main` or `dev`.
+
+A branch marked as deleted remotely should also be pruned locally:
+
+```bash
+git fetch origin --prune
+git branch --merged dev
+git branch --merged main
+git branch -d old-supporting-branch
+```
+
+Only delete a local branch after confirming that its work is merged and that it
+is safe to remove.
+
+## 7. Hotfix Workflow
+
+Hotfixes are reserved for urgent problems that directly affect production.
+Unlike regular development work, hotfix branches start from `main`.
+
+Create and verify the hotfix:
+
+```bash
+git fetch origin --prune
+git switch main
+git pull --ff-only origin main
+git switch -c hotfix/production-route-error
+npm run check
+git add -A
+git diff --cached --check
+git commit -m "fix: correct production route error"
+git push -u origin hotfix/production-route-error
+```
+
+Open a Pull Request with:
+
+- **Base:** `main`
+- **Compare:** `hotfix/production-route-error`
+- **Merge method:** Merge or squash merge, subject to repository policy
+- **Priority:** expedite review and CI verification
+
+After CI passes and the production fix is deployed:
+
+1. Merge the hotfix into `main`.
+2. Verify the production deployment.
+3. Synchronize the fix into `dev`.
+4. Delete the hotfix branch.
+
+Synchronize `dev` with the hotfix through a merge, Pull Request, or fast-forward
+merge when possible:
+
+```bash
+git fetch origin --prune
+git switch dev
+git pull --ff-only origin dev
+git merge --ff-only main
+git push origin dev
+```
+
+If `dev` cannot be fast-forwarded, open a Pull Request from `main` or a dedicated
+synchronization branch targeting `dev`.
+
+Never leave a production hotfix exclusively in `main`. The same fix must be
+present in `dev` so it is not lost in subsequent work.
+
+## 8. Merge Policy
+
+| Source                         | Target | Merge strategy                                    |
+| ------------------------------ | ------ | ------------------------------------------------- |
+| Supporting branches            | `dev`  | Squash and merge                                  |
+| `dev`                          | `main` | Create a merge commit                             |
+| `hotfix/*`                     | `main` | Merge through a Pull Request                      |
+| `main`                         | `dev`  | Pull Request or fast-forward merge, when possible |
+| Release synchronization branch | `dev`  | Merge through a Pull Request                      |
 
 Additional rules:
 
-- Avoid force-pushing to `main` and `dev`.
-- Do not delete the long-lived `main` and `dev` branches.
-- Delete supporting branches after their Pull Requests are merged.
-- Keep Pull Requests focused on a single logical change.
-- Do not enable GitHub's **Require linear history** rule while release merges use merge commits.
+- Do not enable GitHub's **Require linear history** rule while `dev` to `main`
+  releases use merge commits.
+- Do not force-push `main` or `dev`.
+- Do not rewrite an existing merge commit or release tag.
+- Do not delete supporting branches before their changes are present in the
+  intended long-lived branch.
+- Do not merge unrelated commits from a personal branch directly into `main`.
 
-## 8. Branch Protection
+## 9. Branch Protection
 
-The following GitHub repository settings are recommended for both `main` and `dev`:
+Configure equivalent protection for `main` and `dev`:
 
-| Protection Rule                                | Expected Configuration                     |
-| ---------------------------------------------- | ------------------------------------------ |
-| Require a pull request before merging          | Enabled                                    |
-| Require status checks to pass before merging   | Enabled                                    |
-| Required status check                          | `quality`                                  |
-| Require conversation resolution before merging | Enabled                                    |
-| Allow force pushes                             | Disabled                                   |
-| Allow branch deletion                          | Disabled                                   |
-| Require approving reviews                      | Optional, depending on available reviewers |
+| Protection rule                       | Expected configuration                      |
+| ------------------------------------- | ------------------------------------------- |
+| Require a pull request before merging | Enabled                                     |
+| Require status checks to pass         | Enabled                                     |
+| Required status check                 | `quality`                                   |
+| Require conversation resolution       | Enabled                                     |
+| Allow force pushes                    | Disabled                                    |
+| Allow branch deletion                 | Disabled                                    |
+| Require approving reviews             | Optional or required according to team size |
 
-### Review Requirements
+The required status check must match the actual check name reported by GitHub
+Actions. Protect `main` and `dev` separately. Supporting branches may be deleted
+after merge.
 
-When the repository has multiple collaborators, require at least one approving review before merging.
+For a personal repository, an approval requirement may be omitted or a
+self-review workflow may be used. It must not weaken CI, conversation, or
+branch protection rules for `main` and `dev`.
 
-For a personal repository with a single contributor, do not require an approval that the repository owner cannot independently provide.
+Branch protection settings are separate from this document. Documentation
+changes do not automatically configure GitHub.
 
-### CI Requirements
+## 10. Conflict and Rollback Guidance
 
-The required status check must match the actual check name reported by GitHub Actions.
+If a merge introduces conflicts:
 
-For example, use `quality` if the CI workflow publishes a status check with that exact name.
+1. Stop and inspect the conflicting files.
+2. Preserve the intended behavior from both branches.
+3. Remove conflict markers.
+4. Run `npm run check`.
+5. Commit the resolution and push or continue the merge.
+6. Re-run preview or deployment verification when UI or routing behavior changed.
 
-### Important Notes
+If a deployed release causes a production issue:
 
-These protection rules must be configured separately in GitHub repository settings or through repository rulesets. Documenting them here does not automatically enforce them.
+1. Stop release promotion and prevent further merges.
+2. Create a `hotfix/*` branch for a small fix, or prepare a revert Pull Request.
+3. Verify and deploy the fix or revert.
+4. Synchronize `main` back to `dev`.
+5. Document the incident and follow-up work.
 
-Apply branch deletion protection only to the long-lived branches (`main` and `dev`), so supporting branches can still be deleted after their Pull Requests are merged.
+Use a revert or follow-up commit for production history. Do not reset or force-
+push shared branches to hide an existing merge.
+
+## 11. Release Completion Checklist
+
+Use this checklist before closing a release:
+
+- [ ] `dev` was stable and passed `npm run check`.
+- [ ] The `dev` to `main` Pull Request used a merge commit.
+- [ ] CI and required review checks passed.
+- [ ] Netlify production deployment completed successfully.
+- [ ] Production smoke tests passed.
+- [ ] Automated production verification passed.
+- [ ] Local `main` and `dev` branches were synchronized.
+- [ ] Release notes or changelog updates were prepared.
+- [ ] A release tag was created if versioning is used.
+- [ ] Supporting branches were cleaned up.
+- [ ] Monitoring and follow-up work were assigned.
