@@ -1,3 +1,5 @@
+import { describe, expect, it } from "vitest";
+
 import {
 	createPageMetadata,
 	DEFAULT_SOCIAL_IMAGE,

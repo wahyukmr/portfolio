@@ -11,6 +11,13 @@ import {
 } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+
+import {
+	evaluateHeroModelBudgets,
+	formatModelMetric,
+	HERO_MODEL_BUDGETS,
+	inspectGlb,
+} from "./lib/glb-budget.mjs";
 import {
 	collectDynamicImportRoots,
 	collectStaticImportGraph,
@@ -20,12 +27,6 @@ import {
 	PERFORMANCE_BUDGETS,
 	sumCompressedBytes,
 } from "./lib/performance-budget.mjs";
-import {
-	evaluateHeroModelBudgets,
-	formatModelMetric,
-	HERO_MODEL_BUDGETS,
-	inspectGlb,
-} from "./lib/glb-budget.mjs";
 
 const ROOT = process.cwd();
 const OUTPUT_DIR = path.join(ROOT, "build", "client");

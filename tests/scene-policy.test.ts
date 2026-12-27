@@ -1,3 +1,5 @@
+import { describe, expect, it } from "vitest";
+
 import { resolveHeroScenePolicy } from "../app/components/three/scene-policy";
 
 const capableDesktop = {
