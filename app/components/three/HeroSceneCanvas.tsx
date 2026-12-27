@@ -1,5 +1,13 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Component, type ReactNode, Suspense, useEffect, useRef } from "react";
+import {
+	Component,
+	type ReactNode,
+	Suspense,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import * as THREE from "three";
 
 import { ConnectedCore } from "./ConnectedCore";
@@ -59,9 +67,20 @@ function SceneFirstFrameSignal({
 }) {
 	const gl = useThree((state) => state.gl);
 	const notified = useRef(false);
+	const confirmationFrame = useRef<number | null>(null);
+
+	useEffect(
+		() => () => {
+			if (confirmationFrame.current !== null) {
+				window.cancelAnimationFrame(confirmationFrame.current);
+				confirmationFrame.current = null;
+			}
+		},
+		[],
+	);
 
 	useFrame(() => {
-		if (notified.current) return;
+		if (notified.current || confirmationFrame.current !== null) return;
 
 		if (gl.getContext().isContextLost()) {
 			notified.current = true;
@@ -69,13 +88,27 @@ function SceneFirstFrameSignal({
 			return;
 		}
 
-		// useFrame runs before the current draw. A positive frame count means
-		// at least one complete WebGL render already happened, so revealing the
-		// Canvas cannot expose an unpainted surface in place of the SVG fallback.
-		if (gl.info.render.frame > 0) {
+		// useFrame runs before R3F's default renderer pass. Confirm in the next
+		// browser frame, after that pass has had an opportunity to draw. The
+		// Canvas stays in `always` mode during bootstrap, so this confirmation
+		// cannot stall waiting for a second demand-loop invalidation.
+		confirmationFrame.current = window.requestAnimationFrame(() => {
+			confirmationFrame.current = null;
+			if (notified.current) return;
+
+			if (gl.getContext().isContextLost()) {
+				notified.current = true;
+				onUnavailable();
+				return;
+			}
+
+			const bounds = gl.domElement.getBoundingClientRect();
+			if (bounds.width <= 0 || bounds.height <= 0) return;
+			if (gl.info.render.frame <= 0) return;
+
 			notified.current = true;
 			onReady();
-		}
+		});
 	});
 
 	return null;
@@ -238,6 +271,16 @@ export function HeroSceneCanvas({
 	isPortrait = false,
 	interactive = true,
 }: HeroSceneCanvasProps) {
+	const [firstFramePresented, setFirstFramePresented] = useState(false);
+	const handleFirstFrameReady = useCallback(() => {
+		setFirstFramePresented(true);
+		onReady();
+	}, [onReady]);
+
+	// Keep the render loop alive until R3F has produced its first frame. After
+	// that bootstrap frame, the visibility-aware demand scheduler takes over.
+	const frameloop = firstFramePresented ? "demand" : "always";
+
 	// DPR is capped so sharper edges do not multiply mobile GPU cost.
 	const dpr: [number, number] =
 		quality === "constrained" ? [1, 1.35] : [1.15, 1.75];
@@ -257,14 +300,19 @@ export function HeroSceneCanvas({
 				}}
 				dpr={dpr}
 				fallback={null}
-				frameloop="demand"
+				frameloop={frameloop}
 				gl={{
 					alpha: true,
 					antialias: true,
 					depth: true,
 					powerPreference:
 						quality === "constrained" ? "low-power" : "high-performance",
-					preserveDrawingBuffer: false,
+					// View Transition snapshots need the last presented WebGL frame to
+					// remain readable. Keep this enabled only where the browser supports
+					// native snapshots; other browsers retain the default fast path.
+					preserveDrawingBuffer:
+						typeof document !== "undefined" &&
+						typeof document.startViewTransition === "function",
 					stencil: false,
 					toneMapping: THREE.ACESFilmicToneMapping,
 					toneMappingExposure: 1,
@@ -299,7 +347,7 @@ export function HeroSceneCanvas({
 				/>
 
 				<SceneFirstFrameSignal
-					onReady={onReady}
+					onReady={handleFirstFrameReady}
 					onUnavailable={onUnavailable}
 				/>
 				<WebGLLifecycleGuard onUnavailable={onUnavailable} />

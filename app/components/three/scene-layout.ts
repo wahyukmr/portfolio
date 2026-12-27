@@ -131,6 +131,7 @@ export function getHeroSceneCanvasFrame(
 	compactViewport: boolean,
 	scrollX = 0,
 	scrollY = 0,
+	viewportWidth = Number.POSITIVE_INFINITY,
 ): HeroSceneCanvasFrame {
 	const left = Number.isFinite(anchor.left) ? anchor.left : 0;
 	const top = Number.isFinite(anchor.top) ? anchor.top : 0;
@@ -144,13 +145,35 @@ export function getHeroSceneCanvasFrame(
 		width * (compactViewport ? 0.075 : 0.135),
 		compactViewport ? 28 : 88,
 	);
+	const documentLeft = left + safeScrollX;
+	const desiredLeft = documentLeft - horizontalOverscan;
+	const desiredRight = documentLeft + width + horizontalOverscan;
+
+	// The host is rendered outside the clipped hero card. Keep its detached
+	// canvas inside the layout viewport, especially when text scaling makes
+	// the anchor's visual bounds wider than the available screen.
+	const hasViewportLimit = Number.isFinite(viewportWidth) && viewportWidth >= 0;
+	const viewportLeft = safeScrollX;
+	const viewportRight = viewportLeft + (hasViewportLimit ? viewportWidth : 0);
+	const frameLeft = hasViewportLimit
+		? Math.max(viewportLeft, desiredLeft)
+		: desiredLeft;
+	const frameRight = hasViewportLimit
+		? Math.min(viewportRight, desiredRight)
+		: desiredRight;
+	const appliedOverscan = hasViewportLimit
+		? Math.max(
+				0,
+				Math.min(documentLeft - frameLeft, frameRight - (documentLeft + width)),
+			)
+		: horizontalOverscan;
 
 	return {
-		left: left + safeScrollX - horizontalOverscan,
+		left: frameLeft,
 		top: top + safeScrollY,
-		width: width + horizontalOverscan * 2,
+		width: Math.max(0, frameRight - frameLeft),
 		height,
-		horizontalOverscan,
+		horizontalOverscan: appliedOverscan,
 	};
 }
 

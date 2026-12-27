@@ -75,29 +75,6 @@ type NavigatorWithCapabilities = Navigator & {
 	connection?: NetworkInformationLike;
 };
 
-let cachedWebGLAvailability: boolean | undefined;
-
-/** Probe once and immediately release the temporary context. */
-function isWebGLAvailable(): boolean {
-	if (cachedWebGLAvailability !== undefined) return cachedWebGLAvailability;
-
-	try {
-		const canvas = document.createElement("canvas");
-		const context = canvas.getContext("webgl2") || canvas.getContext("webgl");
-		if (!context) {
-			cachedWebGLAvailability = false;
-			return false;
-		}
-
-		context.getExtension("WEBGL_lose_context")?.loseContext();
-		cachedWebGLAvailability = true;
-		return true;
-	} catch {
-		cachedWebGLAvailability = false;
-		return false;
-	}
-}
-
 function isAnchorActuallyVisible(element: HTMLElement) {
 	const rect = element.getBoundingClientRect();
 	return (
@@ -125,7 +102,6 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 	const [isInView, setIsInView] = useState(false);
 	const [sceneReady, setSceneReady] = useState(false);
 	const [sceneFailed, setSceneFailed] = useState(false);
-	const [webglUnavailable, setWebglUnavailable] = useState(false);
 	const [compactViewport, setCompactViewport] = useState(false);
 	const [portrait, setPortrait] = useState(false);
 	const [isFinePointer, setIsFinePointer] = useState(false);
@@ -139,14 +115,14 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 		rendererReady: sceneReady,
 		shouldLoadScene,
 		failed: sceneFailed,
-		webglUnavailable,
+		webglUnavailable: false,
 	});
 
 	// Re-anchor synchronously when Home returns so a previously-ready Canvas
 	// is visible in its correct position before the browser paints. This avoids
 	// flashing the SVG fallback while passive observers are being reattached.
 	useIsomorphicLayoutEffect(() => {
-		if (!active || sceneFailed || webglUnavailable) return;
+		if (!active || sceneFailed) return;
 
 		const anchor = document.querySelector<HTMLElement>(
 			"[data-hero-scene-anchor='true']",
@@ -173,6 +149,7 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 			compactViewport,
 			window.scrollX,
 			window.scrollY,
+			document.documentElement.clientWidth || window.innerWidth,
 		);
 		host.style.left = `${frame.left}px`;
 		host.style.top = `${frame.top}px`;
@@ -184,7 +161,7 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 		setAnchorVisible(visible);
 		setIsInView(visible);
 		setPlacementReady(true);
-	}, [active, sceneFailed, webglUnavailable]);
+	}, [active, sceneFailed]);
 
 	useIsomorphicLayoutEffect(() => {
 		// Do not mutate the outgoing Home snapshot when a late WebGL callback
@@ -208,7 +185,44 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 		setPlacementReady(false);
 	}, []);
 
+	// A visible hero must not remain in `loading` forever if the browser creates
+	// a context but never produces a first frame (for example, a stalled or
+	// software-only WebGL renderer). The procedural SVG remains available.
 	useEffect(() => {
+		if (
+			!active ||
+			!anchorVisible ||
+			!placementReady ||
+			!shouldLoadScene ||
+			sceneReady ||
+			sceneFailed
+		) {
+			return;
+		}
+
+		const timeout = window.setTimeout(() => {
+			console.warn(
+				"Hero scene did not become render-ready in time; using the static fallback.",
+			);
+			handleSceneFailure();
+		}, 8_000);
+
+		return () => window.clearTimeout(timeout);
+	}, [
+		active,
+		anchorVisible,
+		placementReady,
+		shouldLoadScene,
+		sceneReady,
+		sceneFailed,
+		handleSceneFailure,
+	]);
+
+	useEffect(() => {
+		// Route inactivity already hides the host through `visible`. Preserve the
+		// last measured placement and renderer-ready state so the persistent
+		// Canvas can be captured as the incoming Home view-transition snapshot.
+		// The layout effect above re-anchors it synchronously before the next paint.
 		if (!active || sceneFailed) return;
 		if (typeof window.matchMedia !== "function") return;
 
@@ -252,6 +266,7 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 				compactMedia.matches,
 				window.scrollX,
 				window.scrollY,
+				document.documentElement.clientWidth || window.innerWidth,
 			);
 			host.style.left = `${canvasFrame.left}px`;
 			host.style.top = `${canvasFrame.top}px`;
@@ -298,11 +313,13 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 
 			clearObservers();
 			anchor = nextAnchor;
-			setPlacementReady(false);
-			setAnchorVisible(false);
-			setIsInView(false);
 
-			if (!anchor) return;
+			if (!anchor) {
+				setPlacementReady(false);
+				setAnchorVisible(false);
+				setIsInView(false);
+				return;
+			}
 
 			try {
 				if (typeof window.IntersectionObserver !== "function") return;
@@ -324,8 +341,9 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 					const mainContent = document.getElementById("main-content");
 					if (mainContent) resizeObserver.observe(mainContent);
 				}
+
 				updatePlacement();
-				scheduleVisibilityUpdate();
+				updateVisibility();
 			} catch {
 				clearObservers();
 				setAnchorVisible(false);
@@ -343,19 +361,12 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 				hardwareConcurrency: browser.hardwareConcurrency,
 				viewportWidth: window.innerWidth,
 			};
-			// Do not allocate a temporary WebGL context when an explicit user or
-			// device constraint has already selected the static illustration.
-			const preliminaryPolicy = resolveHeroScenePolicy({
+			// Avoid creating a sacrificial WebGL context just to probe support.
+			// The real Canvas and its surrounding error boundary are authoritative.
+			const policy = resolveHeroScenePolicy({
 				...capabilitySignals,
 				webglAvailable: true,
 			});
-			const policy =
-				preliminaryPolicy.mode === "static"
-					? preliminaryPolicy
-					: resolveHeroScenePolicy({
-							...capabilitySignals,
-							webglAvailable: isWebGLAvailable(),
-						});
 
 			setCompactViewport(policy.compactViewport);
 			setPortrait(portraitMedia.matches);
@@ -364,7 +375,6 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 
 			if (policy.mode !== "3d") {
 				eligible = false;
-				setWebglUnavailable(policy.mode === "fallback");
 				setShouldLoadScene(false);
 				setIsInView(false);
 				setSceneReady(false);
@@ -375,7 +385,6 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 				return;
 			}
 
-			setWebglUnavailable(false);
 			eligible = true;
 			attachAnchor();
 		};
@@ -402,6 +411,7 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 			childList: true,
 			subtree: true,
 		});
+
 		// The absolute document-space Canvas follows normal browser scrolling.
 		// Scroll work is now a read-only visibility check, not repeated geometry
 		// writes that can lag behind momentum scrolling.
@@ -434,12 +444,7 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 		};
 	}, [active, sceneFailed, setStatus]);
 
-	const visible =
-		active &&
-		anchorVisible &&
-		placementReady &&
-		!sceneFailed &&
-		!webglUnavailable;
+	const visible = active && anchorVisible && placementReady && !sceneFailed;
 
 	return (
 		<div
@@ -451,7 +456,7 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 			data-position-ready={placementReady}
 			data-visible={visible}
 		>
-			{shouldLoadScene && !sceneFailed && !webglUnavailable ? (
+			{shouldLoadScene && !sceneFailed ? (
 				<div className="hero-scene-host__canvas" data-ready={sceneReady}>
 					<SceneErrorBoundary onFailure={handleSceneFailure}>
 						<Suspense fallback={null}>
