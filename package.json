@@ -3,32 +3,34 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "node scripts/verify-toolchain.mjs && npm run generate:content && react-router build && npm run verify:performance && node scripts/verify-static-output.mjs",
-		"dev": "npm run generate:content && react-router dev",
-		"preview": "vite preview",
-		"preview:netlify": "npx -y netlify-cli serve",
-		"deploy:preview": "node -e \"const msg = process.argv[1] || 'Manual preview deploy'; require('child_process').execSync('npx -y netlify-cli deploy --dir=build/client --no-build --message \\\"' + msg + '\\\"', { stdio: 'inherit' });\"",
-		"typecheck": "npm run generate:content && react-router typegen && tsc",
+		"dev": "npm run content:generate && react-router dev",
+		"build": "npm run content:generate && react-router build && npm run verify:build",
+		"preview": "node scripts/commands/serve-static-build.mjs",
+		"typecheck": "npm run content:generate && react-router typegen && tsc --noEmit",
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix",
 		"format": "prettier . --write",
 		"format:check": "prettier . --check",
-		"check": "node scripts/verify-toolchain.mjs && npm run typecheck && npm run test:coverage && npm run lint && npm run format:check && npm run build && npm run test:e2e:built",
+		"check": "npm run verify:toolchain && npm run typecheck && npm run test:coverage && npm run lint && npm run format:check && npm run build && npm run test:e2e:built",
 		"prepare": "husky",
-		"preinstall": "node scripts/verify-toolchain.mjs",
-		"verify:deployment": "node scripts/verify-deployment.mjs",
-		"generate:content": "node scripts/generate-project-content.mjs",
+		"verify:toolchain": "node scripts/commands/verify-toolchain.mjs",
+		"verify:build": "npm run verify:performance && npm run verify:hero-model && npm run verify:static",
+		"verify:static": "node scripts/commands/verify-static-output.mjs",
+		"verify:deployment": "node scripts/commands/verify-deployment.mjs",
+		"content:generate": "node scripts/commands/generate-project-content.mjs",
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"test:coverage": "vitest run --coverage",
 		"test:e2e": "npm run build && npm run test:e2e:built",
 		"test:e2e:built": "playwright test",
-		"serve:build": "node scripts/serve-static-build.mjs",
-		"report:performance": "node scripts/verify-performance-budget.mjs",
-		"verify:performance": "node scripts/verify-performance-budget.mjs --strict",
-		"report:hero-model": "node scripts/verify-hero-model.mjs",
-		"verify:hero-model": "node scripts/verify-hero-model.mjs --strict",
-		"profile:performance": "node scripts/profile-performance.mjs"
+		"test:e2e:ui": "playwright test --ui",
+		"test:e2e:headed": "playwright test --headed",
+		"test:e2e:debug": "playwright test --debug",
+		"report:performance": "node scripts/commands/verify-performance-budget.mjs",
+		"verify:performance": "node scripts/commands/verify-performance-budget.mjs --strict",
+		"report:hero-model": "node scripts/commands/verify-hero-model.mjs",
+		"verify:hero-model": "node scripts/commands/verify-hero-model.mjs --strict",
+		"profile:performance": "node scripts/commands/profile-performance.mjs"
 	},
 	"lint-staged": {
 		"*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}": [
@@ -92,5 +94,17 @@
 	"packageManager": "npm@11.19.1",
 	"engines": {
 		"node": ">=24.22.1 <25"
+	},
+	"devEngines": {
+		"runtime": {
+			"name": "node",
+			"version": "24.22.1",
+			"onFail": "error"
+		},
+		"packageManager": {
+			"name": "npm",
+			"version": "11.19.1",
+			"onFail": "error"
+		}
 	}
 }
