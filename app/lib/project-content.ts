@@ -5,7 +5,6 @@ import { z } from "zod";
 const externalUrlSchema = z
 	.string()
 	.trim()
-	.url()
 	.refine(
 		(value) => {
 			try {

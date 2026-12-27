@@ -13,7 +13,10 @@ import tseslint from "typescript-eslint";
 
 const sourceFiles = ["app/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"];
 const configFiles = ["**/*.config.{js,mjs,cjs,ts,mts,cts}"];
-const nodeFiles = ["scripts/**/*.{js,mjs,cjs}", "tests/**/*.{js,mjs,cjs}"];
+const nodeFiles = ["scripts/**/*.{js,mjs,cjs,ts,mts,cts}"];
+const unitTestFiles = ["tests/**/*.test.{js,mjs,cjs,ts,mts,cts}"];
+const e2eTestFiles = ["tests/e2e/**/*.{js,mjs,cjs,ts,mts,cts,tsx}"];
+const toolingFiles = [...nodeFiles, ...unitTestFiles, ...e2eTestFiles];
 
 export default defineConfig([
 	// 1. Ignore generated files & directories
@@ -109,6 +112,8 @@ export default defineConfig([
 		files: [
 			...configFiles,
 			...nodeFiles,
+			...unitTestFiles,
+			...e2eTestFiles,
 			"react-router.config.ts",
 			"**/entry.server.{js,jsx,ts,tsx}",
 			"**/server/**",
@@ -117,6 +122,39 @@ export default defineConfig([
 			globals: {
 				...globals.node,
 			},
+		},
+	},
+
+	{
+		files: e2eTestFiles,
+		languageOptions: {
+			globals: {
+				...globals.browser,
+			},
+		},
+	},
+	{
+		files: toolingFiles,
+		plugins: {
+			"simple-import-sort": simpleImportSort,
+			"unused-imports": unusedImports,
+		},
+		rules: {
+			"simple-import-sort/imports": "error",
+			"simple-import-sort/exports": "error",
+			"no-unused-vars": "off",
+			"@typescript-eslint/no-unused-vars": "off",
+			"unused-imports/no-unused-imports": "error",
+			"unused-imports/no-unused-vars": [
+				"warn",
+				{
+					vars: "all",
+					varsIgnorePattern: "^_",
+					args: "after-used",
+					argsIgnorePattern: "^_",
+					ignoreRestSiblings: true,
+				},
+			],
 		},
 	},
 

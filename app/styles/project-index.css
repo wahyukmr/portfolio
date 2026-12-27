@@ -1,0 +1,504 @@
+/* Project index and reusable project-card styles. */
+@layer components {
+	/* -------------------------------------------------------------------------- */
+	/* PROJECT INDEX — editorial cards with truthful project visuals               */
+	/* -------------------------------------------------------------------------- */
+
+	.projects-page {
+		padding-block: 0.25rem 2rem;
+	}
+
+	.projects-page__header {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 2rem;
+		padding: 1.5rem 0 2.5rem;
+		border-bottom: 1px solid var(--color-light-border);
+	}
+
+	.dark .projects-page__header {
+		border-color: rgb(226 180 211 / 18%);
+	}
+
+	.projects-page__heading {
+		max-width: 49rem;
+	}
+
+	.projects-page__eyebrow,
+	.about-page__eyebrow {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.7rem;
+		margin: 0;
+		color: #a73a78;
+		font-family: var(--font-mono);
+		font-size: 0.64rem;
+		font-weight: 600;
+		letter-spacing: 0.17em;
+		text-transform: uppercase;
+	}
+
+	.dark .projects-page__eyebrow,
+	.dark .about-page__eyebrow {
+		color: #f29ac7;
+	}
+
+	.projects-page__eyebrow > span,
+	.about-page__eyebrow > span {
+		width: 0.43rem;
+		height: 0.43rem;
+		border-radius: 50%;
+		background: #e94d98;
+		box-shadow: 0 0 13px rgb(233 77 152 / 46%);
+	}
+
+	.projects-page__heading h1 {
+		margin: 1rem 0 0;
+		color: var(--color-dark-text);
+		font-family: var(--font-display);
+		font-size: clamp(3rem, 7vw, 5.7rem);
+		font-weight: 650;
+		letter-spacing: -0.075em;
+		line-height: 0.95;
+	}
+
+	.dark .projects-page__heading h1 {
+		color: #fff7fb;
+	}
+
+	.projects-page__intro {
+		max-width: 42rem;
+		margin: 1.25rem 0 0;
+		color: #655867;
+		font-size: clamp(1rem, 1.5vw, 1.15rem);
+		line-height: 1.8;
+	}
+
+	.dark .projects-page__intro {
+		color: #c9b9c9;
+	}
+
+	.projects-page__index {
+		display: flex;
+		flex: 0 0 auto;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.3rem;
+		padding-bottom: 0.35rem;
+		color: #6b5969;
+		font-family: var(--font-mono);
+		font-size: 0.58rem;
+		letter-spacing: 0.14em;
+		text-align: right;
+	}
+
+	.projects-page__index > span:first-child {
+		color: #a73a78;
+		font-size: 2.9rem;
+		letter-spacing: -0.1em;
+		line-height: 1;
+	}
+
+	.dark .projects-page__index > span:first-child {
+		color: #f18fc0;
+	}
+
+	.projects-grid {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		align-items: start;
+		gap: 3rem 1.5rem;
+		padding-top: 2.5rem;
+	}
+
+	.projects-grid > * {
+		grid-column: span 6;
+		min-width: 0;
+	}
+
+	.projects-grid > .projects-grid__featured {
+		grid-column: 1 / -1;
+	}
+
+	.projects-page__empty {
+		padding-block: 5rem;
+		color: #655867;
+	}
+
+	.dark .projects-page__empty {
+		color: #c9b9c9;
+	}
+
+	.projects-page__footnote {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-top: 3.75rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--color-light-border);
+		color: #6b5969;
+		font-family: var(--font-mono);
+		font-size: 0.58rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	.dark .projects-page__footnote {
+		border-color: rgb(226 180 211 / 18%);
+		color: #ad95aa;
+	}
+
+	.project-card {
+		--card-line: rgb(104 79 102 / 25%);
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		border-top: 1px solid var(--card-line);
+		padding-top: 0.9rem;
+	}
+
+	.dark .project-card {
+		--card-line: rgb(226 180 211 / 21%);
+	}
+
+	.project-card__media {
+		min-width: 0;
+		margin: 0 0 1.35rem;
+	}
+
+	.project-card__cover-link,
+	.project-card__placeholder {
+		position: relative;
+		display: block;
+		overflow: hidden;
+		aspect-ratio: 16 / 9;
+		border: 1px solid rgb(111 79 107 / 22%);
+		border-radius: 1.15rem;
+		background: #211824;
+		isolation: isolate;
+	}
+
+	.project-card__media,
+	.project-card__cover-link,
+	.project-card__placeholder {
+		width: 100%;
+		max-width: 100%;
+	}
+
+	.project-card__cover-link::after {
+		position: absolute;
+		inset: 0;
+		border: 1px solid rgb(255 255 255 / 8%);
+		border-radius: inherit;
+		content: "";
+		pointer-events: none;
+	}
+
+	.project-card__cover-image {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 700ms cubic-bezier(0.2, 0.75, 0.25, 1);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.project-card__cover-link:hover .project-card__cover-image {
+			transform: scale(1.035);
+		}
+	}
+
+	.project-card__media-index,
+	.project-card__media-arrow {
+		position: absolute;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		border: 1px solid rgb(255 255 255 / 24%);
+		background: rgb(26 19 29 / 72%);
+		color: #fff1f8;
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+	}
+
+	.project-card__media-index {
+		top: 0.8rem;
+		left: 0.8rem;
+		min-width: 2rem;
+		min-height: 2rem;
+		border-radius: 999px;
+		font-family: var(--font-mono);
+		font-size: 0.62rem;
+	}
+
+	.project-card__media-arrow {
+		right: 0.8rem;
+		bottom: 0.8rem;
+		width: 2.3rem;
+		height: 2.3rem;
+		border-radius: 50%;
+		transition:
+			transform 220ms ease,
+			background-color 220ms ease;
+	}
+
+	.project-card__cover-link:hover .project-card__media-arrow {
+		transform: translate(2px, -2px);
+		background: rgb(217 70 145 / 88%);
+	}
+
+	.project-card__caption {
+		margin-top: 0.55rem;
+		color: #6b5969;
+		font-family: var(--font-mono);
+		font-size: 0.57rem;
+		letter-spacing: 0.04em;
+		line-height: 1.6;
+	}
+
+	.dark .project-card__caption {
+		color: #b39bad;
+	}
+
+	.project-card__placeholder {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		padding: 1.4rem;
+		background:
+			radial-gradient(
+				ellipse at 70% 40%,
+				rgb(239 76 152 / 22%),
+				transparent 48%
+			),
+			linear-gradient(135deg, #39263c, #1d1725);
+		color: #f9e9f2;
+	}
+
+	.project-card__placeholder-grid {
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		background-image:
+			linear-gradient(rgb(235 180 215 / 8%) 1px, transparent 1px),
+			linear-gradient(90deg, rgb(235 180 215 / 8%) 1px, transparent 1px);
+		background-size: 2rem 2rem;
+		mask-image: radial-gradient(ellipse at center, #000 15%, transparent 83%);
+	}
+
+	.project-card__placeholder-label,
+	.project-card__placeholder-status {
+		font-family: var(--font-mono);
+		font-size: 0.58rem;
+		letter-spacing: 0.15em;
+		text-transform: uppercase;
+	}
+
+	.project-card__placeholder-mark {
+		align-self: flex-end;
+		color: rgb(255 220 240 / 56%);
+		font-family: var(--font-display);
+		font-size: clamp(5rem, 10vw, 9rem);
+		font-weight: 650;
+		letter-spacing: -0.12em;
+		line-height: 0.8;
+	}
+
+	.project-card__body {
+		display: flex;
+		min-width: 0;
+		flex: 1;
+		flex-direction: column;
+	}
+
+	.project-card__eyebrow {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.55rem;
+		color: #844f70;
+		font-family: var(--font-mono);
+		font-size: 0.58rem;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	.dark .project-card__eyebrow {
+		color: #d39aba;
+	}
+
+	.project-card__role {
+		margin: 0.85rem 0 0;
+		color: #685b69;
+		font-size: 0.76rem;
+		font-weight: 550;
+	}
+
+	.dark .project-card__role {
+		color: #b5a6b7;
+	}
+
+	.project-card__title {
+		margin: 0.35rem 0 0;
+		color: #241b29;
+		font-family: var(--font-display);
+		font-size: clamp(1.65rem, 3vw, 2.35rem);
+		font-weight: 650;
+		letter-spacing: -0.065em;
+		line-height: 1.1;
+	}
+
+	.dark .project-card__title {
+		color: #fff7fb;
+	}
+
+	.project-card__title a {
+		text-decoration: none;
+		text-decoration-color: rgb(217 70 145 / 55%);
+		text-underline-offset: 0.2em;
+	}
+
+	.project-card__title a:hover {
+		color: #a73a78;
+		text-decoration: underline;
+	}
+
+	.dark .project-card__title a:hover {
+		color: #f19ac8;
+	}
+
+	.project-card__summary {
+		max-width: 54rem;
+		margin: 0.8rem 0 0;
+		color: #665a68;
+		font-size: 0.92rem;
+		line-height: 1.8;
+	}
+
+	.dark .project-card__summary {
+		color: #c8bac9;
+	}
+
+	.project-card__contribution {
+		margin-top: 1.2rem;
+		padding: 0.85rem 0 0.85rem 1rem;
+		border-left: 2px solid #db7eae;
+	}
+
+	.project-card__micro-label {
+		margin: 0;
+		color: #844f70;
+		font-family: var(--font-mono);
+		font-size: 0.55rem;
+		font-weight: 600;
+		letter-spacing: 0.15em;
+		text-transform: uppercase;
+	}
+
+	.dark .project-card__micro-label {
+		color: #d49ac0;
+	}
+
+	.project-card__contribution > p:last-child {
+		margin: 0.45rem 0 0;
+		color: #726575;
+		font-size: 0.78rem;
+		line-height: 1.7;
+	}
+
+	.dark .project-card__contribution > p:last-child {
+		color: #c3b4c4;
+	}
+
+	.project-card__footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 1.1rem;
+		margin-top: auto;
+		padding-top: 1.35rem;
+	}
+
+	.project-card__tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+
+	.project-card__tags > span {
+		padding: 0.34rem 0.52rem;
+		border: 1px solid rgb(141 104 132 / 25%);
+		border-radius: 999px;
+		color: #766478;
+		font-family: var(--font-mono);
+		font-size: 0.56rem;
+		line-height: 1.2;
+	}
+
+	.dark .project-card__tags > span {
+		border-color: rgb(226 180 211 / 19%);
+		color: #c5aec3;
+	}
+
+	.project-card__tags > .project-card__tag-overflow {
+		border-color: transparent;
+		background: rgb(217 70 145 / 9%);
+		color: #a73a78;
+	}
+
+	.project-card__read-link {
+		display: inline-flex;
+		flex: 0 0 auto;
+		align-items: center;
+		gap: 0.4rem;
+		padding-bottom: 0.3rem;
+		border-bottom: 1px solid #b84b88;
+		color: #8e326e;
+		font-size: 0.76rem;
+		font-weight: 650;
+		text-decoration: none;
+		transition: gap 180ms ease;
+	}
+
+	.project-card__read-link:hover {
+		gap: 0.65rem;
+	}
+
+	.dark .project-card__read-link {
+		border-color: #df82b4;
+		color: #f1a0ca;
+	}
+
+	.project-card--featured {
+		display: grid;
+		grid-template-columns: minmax(0, 1.18fr) minmax(20rem, 0.82fr);
+		align-items: stretch;
+		gap: clamp(1.5rem, 3vw, 3rem);
+		padding-top: 1.15rem;
+	}
+
+	.project-card--featured .project-card__media {
+		margin: 0;
+	}
+
+	.project-card--featured .project-card__cover-link,
+	.project-card--featured .project-card__placeholder {
+		aspect-ratio: 1.48 / 1;
+		height: 100%;
+		min-height: 21rem;
+	}
+
+	.project-card--featured .project-card__title {
+		font-size: clamp(2rem, 3.5vw, 3rem);
+	}
+
+	.project-card--featured .project-card__summary {
+		font-size: 0.95rem;
+	}
+
+	.project-card--featured .project-card__contribution {
+		margin-top: 1.5rem;
+	}
+}

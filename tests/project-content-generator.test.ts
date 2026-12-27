@@ -10,7 +10,9 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
 import { createServer, type ViteDevServer } from "vite";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { generateProjectContent } from "../scripts/content/project-content-generator.mjs";
 import {

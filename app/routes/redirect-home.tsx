@@ -37,7 +37,7 @@ export default function RedirectHome() {
 			<div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
 				<div
 					aria-hidden="true"
-					className="h-11 w-11 animate-spin rounded-full border-2 border-slate-300 border-t-teal-600 motion-reduce:animate-none dark:border-slate-700 dark:border-t-teal-400"
+					className="h-11 w-11 animate-spin rounded-full border-2 border-slate-300 border-t-pink-600 motion-reduce:animate-none dark:border-slate-700 dark:border-t-pink-400"
 				/>
 				<p className="text-sm text-slate-600 dark:text-slate-400">
 					Choose your language / Pilih bahasa

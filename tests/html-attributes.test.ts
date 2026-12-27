@@ -1,7 +1,9 @@
+import { describe, expect, it } from "vitest";
+
 import {
 	getHtmlTagAttributes,
 	parseHtmlAttributes,
-} from "../scripts/html-attributes.mjs";
+} from "../scripts/lib/html-attributes.mjs";
 
 describe("static HTML attribute parsing", () => {
 	it("reads attributes independently of serialization order", () => {
@@ -58,6 +60,12 @@ describe("static HTML attribute parsing", () => {
 	it("does not match a longer tag name", () => {
 		const html = '<linker href="ignored"><link href="included">';
 		expect(getHtmlTagAttributes(html, "link")).toEqual([{ href: "included" }]);
+	});
+
+	it("reads the language attribute from the document element", () => {
+		expect(
+			getHtmlTagAttributes('<!doctype html><html lang="id">', "html"),
+		).toEqual([{ lang: "id" }]);
 	});
 
 	it("returns an empty array when no matching tag exists", () => {

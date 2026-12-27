@@ -1,0 +1,508 @@
+/* Cross-page responsive layouts and device-safe spacing. */
+@layer components {
+	@media (max-width: 67.999rem) {
+		.project-card--featured {
+			grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.9fr);
+			gap: 1.5rem;
+		}
+
+		.project-card--featured .project-card__cover-link,
+		.project-card--featured .project-card__placeholder {
+			min-height: 18rem;
+		}
+
+		.case-study__layout {
+			grid-template-columns: minmax(12rem, 0.38fr) minmax(0, 1fr);
+			gap: 2rem;
+		}
+	}
+
+	@media (max-width: 55rem) {
+		.project-card--featured {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.project-card--featured .project-card__cover-link,
+		.project-card--featured .project-card__placeholder {
+			aspect-ratio: 16 / 9;
+			min-height: 0;
+		}
+
+		.case-study__layout {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.case-study__sidebar {
+			position: static;
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 1.25rem;
+		}
+
+		.case-study__sidebar-block:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
+
+		.contact-cta {
+			align-items: flex-start;
+			flex-direction: column;
+		}
+
+		.contact-cta__actions {
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: center;
+		}
+	}
+
+	@media (max-width: 47.999rem) {
+		.projects-page__header {
+			align-items: flex-start;
+			flex-direction: column;
+			gap: 1.5rem;
+			padding-block: 0.75rem 1.8rem;
+		}
+
+		.projects-page__index {
+			flex-direction: row;
+			align-items: baseline;
+			gap: 0.6rem;
+		}
+
+		.projects-page__index > span:first-child {
+			font-size: 1.7rem;
+		}
+
+		.projects-grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 2.8rem;
+			padding-top: 1.8rem;
+		}
+
+		.projects-grid > *,
+		.projects-grid > .projects-grid__featured {
+			grid-column: 1 / -1;
+		}
+
+		.home-projects-grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 2.8rem;
+		}
+
+		.home-projects-grid > *,
+		.home-projects-grid > .home-projects-grid__featured {
+			grid-column: 1 / -1;
+		}
+
+		.project-card--featured {
+			gap: 1.25rem;
+		}
+
+		.project-card__title {
+			font-size: 1.8rem;
+		}
+
+		.project-card__footer {
+			align-items: flex-start;
+			flex-direction: column;
+		}
+
+		.projects-page__footnote {
+			align-items: flex-start;
+			flex-direction: column;
+			margin-top: 2.7rem;
+		}
+
+		.case-study__header {
+			padding-block: 2rem 2rem;
+		}
+
+		.case-study__header h1 {
+			font-size: clamp(2.45rem, 11vw, 3.8rem);
+		}
+
+		.case-study__layout {
+			gap: 1.8rem;
+			padding-top: 1.5rem;
+		}
+
+		.case-study__sidebar {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1rem;
+			padding: 1rem;
+			border: 1px solid rgb(141 104 132 / 22%);
+			border-radius: 1rem;
+			background: rgb(255 250 247 / 50%);
+		}
+
+		.dark .case-study__sidebar {
+			border-color: rgb(226 180 211 / 17%);
+			background: rgb(37 27 42 / 52%);
+		}
+
+		.case-study__sidebar-block:last-child:nth-child(odd) {
+			grid-column: auto;
+		}
+
+		.case-study__sidebar-block:last-child {
+			padding-bottom: 0;
+			border-bottom: 0;
+		}
+
+		.case-study__cover {
+			margin-bottom: 1.8rem;
+		}
+
+		.case-study__related {
+			align-items: flex-start;
+			flex-direction: column;
+			gap: 1.25rem;
+			margin-top: 3.5rem;
+		}
+
+		.about-page__header {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.8rem;
+			padding-bottom: 2rem;
+		}
+
+		.about-page__intro h1 {
+			font-size: clamp(2.5rem, 11vw, 3.8rem);
+		}
+
+		.about-page__section {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.1rem;
+			padding-block: 1.8rem;
+		}
+
+		.about-page__beliefs {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.about-page__beliefs li {
+			min-height: 0;
+		}
+
+		.about-page__next {
+			align-items: flex-start;
+			flex-direction: column;
+			gap: 1rem;
+			margin-top: 2rem;
+		}
+
+		.contact-cta {
+			padding: 1.4rem;
+			border-radius: 1.1rem;
+		}
+
+		.contact-cta__copy h2 {
+			font-size: clamp(1.7rem, 8vw, 2.45rem);
+		}
+
+		.contact-cta__actions {
+			align-items: flex-start;
+			flex-direction: column;
+		}
+
+		.site-footer__inner {
+			padding-inline: 1.25rem;
+		}
+	}
+
+	/* -------------------------------------------------------------------------- */
+	/* Shared layout details, safe areas, and interaction target polish. */
+	/* -------------------------------------------------------------------------- */
+
+	/* Keep anchored content clear of the fixed desktop navigation. */
+	:target {
+		scroll-margin-block-start: var(--portfolio-navigation-offset);
+	}
+
+	/* Respect device cutouts without changing the established navigation model. */
+	.mobile-site-header {
+		box-sizing: border-box;
+		height: auto;
+		min-height: calc(4.5rem + env(safe-area-inset-top, 0px));
+		flex-wrap: wrap;
+		align-items: center;
+		row-gap: 0.75rem;
+		padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+		padding-bottom: 0.75rem;
+		padding-left: max(1.25rem, calc(env(safe-area-inset-left, 0px) + 1.25rem));
+		padding-right: max(
+			1.25rem,
+			calc(env(safe-area-inset-right, 0px) + 1.25rem)
+		);
+	}
+
+	.mobile-site-brand {
+		min-width: 0;
+		max-width: 100%;
+		overflow-wrap: anywhere;
+	}
+
+	.mobile-site-controls {
+		min-width: 0;
+		max-width: 100%;
+		margin-inline-start: auto;
+	}
+
+	.desktop-nav-shell {
+		top: max(0.75rem, env(safe-area-inset-top, 0px));
+		padding-left: max(1rem, calc(env(safe-area-inset-left, 0px) + 1rem));
+		padding-right: max(1rem, calc(env(safe-area-inset-right, 0px) + 1rem));
+	}
+
+	@media (min-width: 40rem) and (max-width: 47.999rem) {
+		.mobile-site-header {
+			padding-left: max(2rem, calc(env(safe-area-inset-left, 0px) + 2rem));
+			padding-right: max(2rem, calc(env(safe-area-inset-right, 0px) + 2rem));
+		}
+	}
+
+	.mobile-tab-bar {
+		left: calc(
+			50% + (env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) /
+				2
+		);
+		width: min(
+			26.25rem,
+			calc(
+				100vw - 1.5rem - env(safe-area-inset-left, 0px) -
+					env(safe-area-inset-right, 0px)
+			)
+		);
+	}
+
+	/* Interactive controls use a comfortable 44px minimum hit area. */
+	.site-nav-brand,
+	.case-study__breadcrumb a,
+	.case-study__outbound-links a,
+	.case-study__related > a,
+	.about-page__next > a,
+	.project-card__read-link,
+	.nexus-hero__secondary-action,
+	.contact-cta__github,
+	.contact-cta__projects {
+		min-height: 2.75rem;
+	}
+
+	.site-nav-brand,
+	.nexus-hero__secondary-action {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.case-study__breadcrumb a,
+	.case-study__outbound-links a,
+	.case-study__related > a,
+	.about-page__next > a,
+	.project-card__read-link,
+	.contact-cta__github,
+	.contact-cta__projects {
+		padding-block: 0.55rem;
+	}
+
+	/* Long-form content must reflow instead of widening the document. */
+	.case-study__prose :where(p, li, a, h2, h3, blockquote) {
+		overflow-wrap: anywhere;
+		text-wrap: pretty;
+	}
+
+	.case-study__prose pre {
+		max-width: 100%;
+		overflow: auto;
+		overscroll-behavior-inline: contain;
+		padding: 1rem;
+		border: 1px solid rgb(141 104 132 / 24%);
+		border-radius: 0.9rem;
+		background: #211824;
+		color: #f6eaf2;
+		font-family: var(--font-mono);
+		font-size: 0.82rem;
+		line-height: 1.7;
+	}
+
+	.case-study__prose pre code {
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		white-space: pre;
+	}
+
+	.case-study__prose table {
+		display: block;
+		max-width: 100%;
+		overflow-x: auto;
+		border-collapse: collapse;
+		overscroll-behavior-inline: contain;
+		font-size: 0.86rem;
+	}
+
+	.case-study__prose :where(th, td) {
+		min-width: 7rem;
+		padding: 0.65rem 0.8rem;
+		border: 1px solid rgb(141 104 132 / 25%);
+		text-align: start;
+		vertical-align: top;
+	}
+
+	.case-study__prose th {
+		background: rgb(217 70 145 / 8%);
+		color: #342738;
+		font-weight: 650;
+	}
+
+	.dark .case-study__prose th {
+		color: #fff0f7;
+	}
+
+	.case-study__prose blockquote {
+		margin-inline: 0;
+		padding: 0.35rem 0 0.35rem 1rem;
+		border-inline-start: 3px solid #d66ca8;
+		color: #655867;
+	}
+
+	.dark .case-study__prose blockquote {
+		color: #d1c4d2;
+	}
+
+	/* Keep small editorial metadata legible while preserving its visual role. */
+	.project-card__caption,
+	.project-card__tags > span,
+	.case-study__cover figcaption,
+	.case-study__stack li {
+		font-size: 0.625rem;
+	}
+
+	.project-card__micro-label,
+	.case-study__micro-label,
+	.about-page__micro-label,
+	.contact-cta__eyebrow {
+		font-size: 0.625rem;
+	}
+
+	/* Slightly looser wrapping at compact widths and large text settings. */
+	.nexus-hero__topline,
+	.nexus-hero__bottomline,
+	.nexus-hero__visual-heading,
+	.nexus-hero__visual-footer,
+	.projects-page__footnote,
+	.site-footer__inner {
+		flex-wrap: wrap;
+	}
+
+	.nexus-hero__brandline,
+	.nexus-hero__index,
+	.nexus-hero__visual-heading > span,
+	.nexus-hero__visual-footer > span,
+	.site-footer__inner > * {
+		min-width: 0;
+		max-width: 100%;
+		overflow-wrap: anywhere;
+	}
+
+	.site-footer__inner {
+		row-gap: 0.65rem;
+	}
+
+	@media (max-width: 47.999rem) {
+		.nexus-hero__visual-heading,
+		.nexus-hero__visual-footer {
+			row-gap: 0.35rem;
+		}
+
+		.nexus-hero__visual-heading > span,
+		.nexus-hero__visual-footer > span {
+			font-size: 0.55rem;
+			letter-spacing: 0.09em;
+		}
+
+		.nexus-hero__coordinate {
+			font-size: 0.5rem;
+		}
+
+		.site-footer__inner {
+			align-items: flex-start;
+			flex-direction: column;
+		}
+
+		.project-card__read-link,
+		.case-study__outbound-links a,
+		.case-study__breadcrumb a,
+		.case-study__related > a,
+		.about-page__next > a,
+		.contact-cta__projects {
+			min-height: 2.75rem;
+		}
+	}
+
+	@media (max-width: 28rem) {
+		.nexus-hero__topline {
+			align-items: flex-start;
+			flex-direction: column;
+			justify-content: center;
+			gap: 0.4rem;
+			padding-block: 0.75rem;
+		}
+
+		.nexus-hero__index {
+			text-align: start;
+		}
+
+		.nexus-hero__bottomline {
+			align-items: flex-start;
+			flex-direction: column;
+			justify-content: center;
+			gap: 0.35rem;
+			padding-block: 0.65rem;
+		}
+
+		.nexus-hero__title {
+			font-size: clamp(2.35rem, 11.8vw, 2.8rem);
+		}
+
+		.nexus-hero__coordinate {
+			font-size: 0.46rem;
+		}
+
+		.nexus-hero__coordinate--bottom {
+			max-width: 42%;
+		}
+
+		.projects-page__heading h1,
+		.case-study__header h1,
+		.about-page__intro h1 {
+			max-width: 100%;
+			font-size: clamp(2.25rem, 11vw, 2.8rem);
+		}
+	}
+
+	@media (orientation: landscape) and (max-height: 30rem) and (max-width: 67.999rem) {
+		.mobile-site-header {
+			height: auto;
+			min-height: calc(3.75rem + env(safe-area-inset-top, 0px));
+		}
+
+		.nexus-hero__body {
+			padding-block: 1.5rem;
+		}
+
+		.nexus-hero__visual-stage .hero-visual {
+			max-width: 25rem;
+		}
+	}
+
+	@media (hover: none) and (pointer: coarse) {
+		.project-card__cover-link:hover .project-card__cover-image {
+			transform: none;
+		}
+
+		.project-card__cover-link:hover .project-card__media-arrow {
+			transform: none;
+		}
+	}
+}

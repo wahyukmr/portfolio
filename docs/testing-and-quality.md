@@ -1,132 +1,154 @@
 # Testing and Quality
 
-The repository uses unit and integration tests for content logic, Playwright tests for critical browser journeys, static-output verification, and targeted manual browser review. The automated suite protects representative behavior; it is not an exhaustive visual regression suite or formal WCAG conformance certification.
+The repository uses Vitest for deterministic unit and integration tests, Playwright for browser-level behavior, and dedicated build/deployment verifiers for artifact and HTTP contracts. These layers serve different purposes: a unit test should not duplicate an end-to-end journey, and a build verifier should not become a second general-purpose test runner.
 
-## Complete quality gate
+The automated suite is risk-based. It is not an exhaustive visual-regression suite, a cross-browser certification, or a formal WCAG conformance assessment.
 
-Run the full local sequence with the pinned Node.js and npm versions:
+## Quality gate
+
+Use the pinned Node.js and npm versions, then run:
 
 ```bash
 npm run check
 ```
 
-The `check` script runs:
+The quality gate runs in this order:
 
-1. `scripts/verify-toolchain.mjs` — verifies Node.js, npm, `.nvmrc`, `.node-version`, `engines.node`, and `packageManager` are consistent.
-2. `npm run typecheck` — generates the project-content module, runs React Router type generation, and checks TypeScript (`tsc`).
-3. `npm run test:coverage` — runs the Vitest unit/integration suite and writes V8 coverage reports.
-4. `npm run lint` — runs ESLint.
-5. `npm run format:check` — checks formatting with Prettier.
-6. `npm run build` — verifies the toolchain, generates validated project data/HTML, builds the client/server artifacts through React Router, then runs static-output verification.
-7. `playwright test` through `npm run test:e2e:built` — serves the built static output locally and runs Chromium browser tests for critical route, language, theme, navigation, and HTTP 404 behavior.
+1. `npm run verify:toolchain` checks the active Node/npm versions and confirms `.nvmrc`, `.node-version`, `engines`, `devEngines`, and `packageManager` agree.
+2. `npm run typecheck` regenerates project content, runs `react-router typegen`, and then runs `tsc --noEmit`.
+3. `npm run test:coverage` runs the Vitest unit/integration suite and emits V8 coverage reports.
+4. `npm run lint` runs ESLint across application, configuration, script, and test source files.
+5. `npm run format:check` checks the repository with Prettier.
+6. `npm run build` generates project content, runs `react-router build`, and verifies the performance budget, hero-model asset contract, and prerendered static output.
+7. `npm run test:e2e:built` runs Playwright against the freshly generated `build/client` output using the repository's static preview server.
 
-Individual commands are useful for isolating a failure:
+The build and typecheck commands remain independently runnable: each one prepares the generated content it needs. The quality gate therefore performs content generation more than once. That is deliberate isolation, not an invitation to call the generator from application runtime code.
+
+## Common commands
 
 ```bash
-npm run typecheck
+# Development
+npm run dev
+
+# Unit and integration tests
 npm test
 npm run test:watch
 npm run test:coverage
-npm run test:e2e
+
+# Browser tests
+npm run test:e2e          # build first, then run Playwright
+npm run test:e2e:built    # run against the existing build/client output
+npm run test:e2e:ui
+npm run test:e2e:headed
+npm run test:e2e:debug
+
+# Quality and build diagnostics
+npm run typecheck
 npm run lint
 npm run format:check
 npm run build
+npm run verify:deployment -- --url https://deploy-preview-123--your-site.netlify.app
+npm run report:performance
+npm run report:hero-model
+npm run profile:performance  # requires a successful production build
 ```
 
-## Automated test coverage
+`test:e2e:built` deliberately does not rebuild. Use it only after a successful build; `npm run check` already follows that sequence. `npm run preview` serves the built static output with the same explicit 404 behavior used by Playwright. It is a local verification server, not a production hosting server.
 
-Vitest 5.1.2 is the unit and integration test runner. `npm test` runs the suite once, `npm run test:watch` keeps it in watch mode, and `npm run test:coverage` produces text, HTML, and LCOV reports under `coverage/unit/`. The coverage provider is V8. Coverage thresholds are intentionally not hard-coded yet; establish a measured baseline first, then introduce thresholds that protect critical modules without rewarding tests that only execute lines.
+## Vitest: unit and integration tests
 
-The current suite defines 178 Vitest cases on Linux: 68 individual cases, 104 parameterized cases, and 6 filesystem-symlink cases. The six symlink cases are skipped on Windows because creating symbolic links may require elevated privileges. The Playwright suite defines 37 browser tests and exercises all 12 localized public routes, plus the root redirect and static 404 paths. This is a risk-based regression suite, not a claim that every possible input combination or every browser/device has been tested.
+Vitest 5.1.2 runs `tests/**/*.test.ts` in the Node environment. Tests import the Vitest APIs they use and isolate filesystem fixtures under temporary directories; no test globals are injected. The suite includes pure logic, content generation, content watcher integration with Vite, scene policy/layout, SEO, HTML helpers, static request resolution, deployment URL/metadata parsing, and the repository toolchain contract.
+
+`npm test` is a one-shot run, `npm run test:watch` starts the interactive watch loop, and `npm run test:coverage` adds V8 coverage. Reports are written to `coverage/unit/` in text, HTML, and LCOV formats. Coverage includes an explicit set of critical pure-logic and build-tooling modules; it is not whole-application coverage and does not claim that every React component, route, or CSS rule has a unit-level coverage percentage. CLI orchestration is verified through its dedicated static/build/HTTP checks rather than by treating every line in one-shot commands as a separately meaningful unit.
+
+No arbitrary coverage threshold is configured yet. First keep a stable baseline in CI, review branch coverage for the explicitly included modules, and then introduce thresholds for important logic. A threshold should protect critical behavior, not encourage tests that execute lines without asserting meaningful outcomes.
+
+Filesystem symlink cases are skipped on Windows where creating symbolic links may require elevated privileges. Linux CI exercises those cases. Read skipped counts in the Vitest output as an explicit platform limitation, not as passing execution.
+
+## Playwright: browser tests
+
+Playwright 1.66.0 runs against the built static site, not the Vite development server. The config starts `npm run preview` as its `webServer`, fixes the host/port to match `baseURL`, and does not reuse an arbitrary existing server. This keeps the browser suite representative of the prerendered artifact and its real 404 response.
+
+The E2E specs are separated by behavior:
+
+| Spec                                      | Responsibility                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `tests/e2e/routes-and-content.spec.ts`    | Prerendered EN/ID routes, page content, metadata, JavaScript-disabled rendering, and route-preserving locale navigation. |
+| `tests/e2e/hero-scene.spec.ts`            | Nexus Operator hero, fallback states, responsive scene policy, WebGL lifecycle, and persistent canvas behavior.          |
+| `tests/e2e/preferences.spec.ts`           | Language and theme preferences, storage behavior, and preference synchronization.                                        |
+| `tests/e2e/view-transitions.spec.ts`      | Route View Transitions, unsupported API fallback, and reduced-motion behavior.                                           |
+| `tests/e2e/navigation-responsive.spec.ts` | Desktop/mobile navigation, interaction targets, layout breakpoints, 200% text scaling, and landscape layout.             |
+| `tests/e2e/static-routing.spec.ts`        | Static server HTTP behavior, response headers/assets, root handling, and real 404 responses.                             |
+| `tests/e2e/accessibility.spec.ts`         | Axe WCAG 2.1 A/AA scans and forced-colors keyboard focus.                                                                |
+| `tests/e2e/editorial-content.spec.ts`     | Project visual provenance, cover/diagram loading, case-study context, related projects, and contact links.               |
+
+The suite currently targets Chromium only. Desktop and mobile viewports are browser emulations, not physical-device testing. CI runs with one worker and two retries for diagnostics, but `failOnFlakyTests` makes a test that only passes after retry fail the job; retries therefore do not silently turn flaky behavior into a green build. Local runs use two workers and no retries so intermittent failures are exposed immediately. CI generates an HTML report in `playwright-report/` and uploads it together with trace/screenshot diagnostics from `test-results/`. Traces are recorded on the first retry in CI; local failures retain a trace for inspection.
+
+The persistent WebGL-canvas navigation and hero-transition tests probe WebGL 2 before the application mounts. This matches the Three.js `WebGLRenderer` contract; Three.js removed WebGL 1 support in r163. They skip only when the Playwright browser cannot create a WebGL 2 context. Once WebGL 2 is available, failure to reach the scene-ready state is a test failure, not a skip; this prevents renderer, asset, or lifecycle regressions from being mislabeled as an unsupported browser. The probe runs in a separate Playwright browser context and closes that context before the application test starts, so it does not consume the application context quota. Other tests exercise the static fallback policy and observer-unavailable cases independently. A skipped WebGL test is not evidence that canvas persistence passed; inspect Playwright output and retain a WebGL 2-capable CI/browser environment for that acceptance claim.
+
+The Playwright browser binary is installed locally with:
+
+```bash
+npx playwright install chromium
+```
+
+CI installs Chromium and its Linux dependencies before running the quality gate:
+
+```bash
+npx playwright install --with-deps chromium
+```
 
 ## React View Transitions
 
-Localized client-side route changes use React 19.3's stable `<ViewTransition>` boundary around the persistent route outlet. The navigation and footer remain outside the boundary so they do not get captured or cross-faded with every page change. The boundary opts into `update` only; enter/exit and unrelated state updates are disabled by default. React Router coordinates link navigations through React Transitions, so the application does not call `document.startViewTransition()` or `startViewTransition()` manually.
+The application uses React 19.3's stable `<ViewTransition>` component for narrowly scoped transitions: the persistent hero scene host, localized route content, and project-cover continuity between the index and detail page. These are separate boundaries with different responsibilities; the navigation, contact CTA, and footer remain outside the localized route-content boundary. React Router link navigations are coordinated through React Transitions. The app does not call `document.startViewTransition()` manually.
 
-The animation is a short opacity/vertical-offset transition (210 ms) and uses transform/opacity only. It does not add separate shared-element snapshots for the hero canvas, project images, or individual page sections. This keeps the ViewTransition boundary count to one and avoids animation libraries, per-frame JavaScript, timers, or persistent animation state. Browsers without the View Transition API continue to navigate normally. The route transition is disabled under `prefers-reduced-motion: reduce`. It only affects client-side route updates; prerendered HTML and the initial page load remain unchanged.
+The route-content transition is limited to opacity and a small vertical offset. Project-cover transitions use named shared elements. The persistent hero has its own update boundary so the canvas can participate in route changes without wrapping the entire application shell. Browsers without the View Transition API retain normal navigation, and the transitions are disabled for reduced-motion preference. Playwright verifies the configured behavior, but it does not assert pixel-perfect snapshot continuity of every WebGL frame; desktop/mobile recordings and browser visual review remain necessary for that.
 
-Playwright verifies that a supported Chromium browser runs the route-content transition, that navigation still works when the browser API is unavailable, and that the transition animation does not run when reduced motion is requested. These checks validate the configured behavior, not performance on every physical device; low-end device profiling remains a manual QA task.
+## Build and artifact verification
 
-The automated scenario matrix is organized by responsibility:
+The build commands are intentionally split between reusable code and one-shot verifiers:
 
-| Area                                | Scenarios protected                                                                                                                                                                                                                                                                                                                                                                      | Test layer                                                                      |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Markdown frontmatter                | BOM/CRLF, missing delimiters, empty documents, malformed YAML, duplicate keys, required fields, strict unknown fields, types, defaults, trimming, status values, and optional metadata                                                                                                                                                                                                   | Vitest unit                                                                     |
-| Markdown rendering                  | Raw HTML escaping, safe/unsafe link protocols, relative links, autolinks, safe/unsafe images, attribute escaping, GFM tables/lists                                                                                                                                                                                                                                                       | Vitest unit                                                                     |
-| Site configuration                  | HTTPS/local origins, invalid origins, production-origin enforcement, locale preference and browser-language fallbacks                                                                                                                                                                                                                                                                    | Vitest unit                                                                     |
-| Source content contract             | Every project has valid EN/ID metadata and the expected featured/supporting state                                                                                                                                                                                                                                                                                                        | Vitest integration                                                              |
-| Content generation                  | Required directories/locales, content-root/project/Markdown symlinks, unsupported files/slugs, deterministic ordering, generated output stability, Vite asset imports, missing/invalid assets, URL/drive/relative traversal, cover symlinks, and atomic preservation on failures                                                                                                         | Vitest integration                                                              |
-| Vite content watcher                | Event filtering, nested/hidden/outside paths, debounce/coalescing, unchanged-content no-op, Markdown and image add/change/unlink, referenced-cover deletion failure/recovery, project add/delete, partially-created projects, invalid-edit recovery, final-project deletion, idempotent disposal, server-close listener cleanup, and regeneration through a real Vite filesystem watcher | Vitest integration with fake timers, a fake watcher, and a real Vite dev server |
-| Static HTML helpers                 | Attribute order/case/quoting, duplicate attributes, tag boundaries, missing tags                                                                                                                                                                                                                                                                                                         | Vitest unit                                                                     |
-| Browser routing and content         | EN/ID routes, project detail, route-preserving locale switch in both directions, root language selection including unavailable storage, prerendered content with JavaScript disabled, unknown route and unknown project HTTP 404                                                                                                                                                         | Playwright E2E                                                                  |
-| Browser preferences and interaction | Theme persistence, system preference changes, cross-tab storage events, unavailable storage, mobile bottom-tab navigation, language/theme utilities, desktop pill compaction on scroll, skip link, responsive widths, reduced motion, WebGL fallback                                                                                                                                     | Playwright E2E                                                                  |
-| Browser output and accessibility    | Page errors, titles/descriptions/canonical/hreflang/robots/Open Graph metadata on all localized page types, image loading, WCAG 2.1 A/AA axe scans across localized routes, 404, and the mobile bottom navigation                                                                                                                                                                        | Playwright E2E                                                                  |
-| Static server behavior              | GET/HEAD, directory index resolution, rejection of unsupported methods, encoded slash/backslash traversal and malformed percent encoding, robots.txt, sitemap URLs, favicon asset responses, actual static response status and security headers                                                                                                                                          | Playwright API/E2E                                                              |
+- `scripts/commands/generate-project-content.mjs` invokes the content compiler before development, typecheck, and build.
+- `scripts/commands/verify-performance-budget.mjs` checks generated client assets and the configured bundle/raster/font budgets. `report:performance` prints results; `verify:performance` applies strict failure behavior.
+- `scripts/commands/verify-hero-model.mjs` checks the optimized GLB's size, topology, material count, embedded resource policy, supported extensions, attribution, and animation contract. `report:hero-model` reports; `verify:hero-model` is strict.
+- `scripts/commands/verify-static-output.mjs` checks the actual `build/client` output, prerendered routes, metadata, sitemap/robots, static 404 configuration, social-card assets, and Netlify artifact rules.
+- `scripts/commands/verify-deployment.mjs` makes HTTP requests to an already deployed preview/production origin. It is deliberately separate from the local build because a local artifact cannot prove how Netlify serves that artifact.
 
-`tests/project-content.test.ts`, `tests/project-content-generator.test.ts`, and `tests/html-attributes.test.ts` import Vitest APIs directly. The old `node:test` runner and its former Playwright spec have been removed, so each browser scenario is maintained in one place. The Node built-in `assert` module remains appropriate inside one-shot build verification scripts such as `scripts/verify-static-output.mjs`; that script is a production-artifact gate, not a second test runner.
+The static-output verifier uses Node's built-in assertion APIs because it is a finite release gate over generated artifacts, not a second test runner. Shared pure parsing and resolution helpers—including deployment URL and JSON-LD validation—live under `scripts/lib/` and have Vitest tests.
 
-`npm run test:e2e` creates a production build and runs Playwright against the generated static output. `npm run test:e2e:built` runs the browser suite without rebuilding and is used by the full quality gate after `npm run build`. Playwright currently targets Chromium. The browser suite is intentionally focused on high-risk user journeys and public routes; it does not cover every possible browser/device combination.
+## Tooling layout
 
-Playwright's browser binary is installed locally with `npx playwright install chromium`. CI installs Chromium and its Linux system dependencies with `npx playwright install --with-deps chromium` before running `npm run check`.
+The `scripts/` directory is retained, but its responsibilities are narrow:
 
-The content watcher is tested at two levels. A fake Vite watcher/server makes debounce, event filtering, coalescing, error recovery, cleanup, and failure preservation deterministic. A separate integration test starts a real Vite dev server and changes a file on disk to verify that Vite's filesystem watcher actually triggers regeneration and a full reload. This catches integration problems that an event-emitter fake alone cannot detect. Filesystem symlink tests are skipped on Windows because creating symbolic links can require elevated privileges; the generator's symlink behavior is exercised in Linux CI.
+| Directory           | Responsibility                                             | What belongs there                                                                                                       |
+| ------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `scripts/commands/` | Executable repository commands called by npm scripts or CI | Thin CLI entry points, build checks, local static preview, deployment verifier, profiling orchestration.                 |
+| `scripts/content/`  | Project-content domain tooling                             | Markdown/frontmatter compiler, Vite development watcher and their content-specific dependencies.                         |
+| `scripts/lib/`      | Reusable, side-effect-controlled helpers                   | Static path resolution, HTML/deployment metadata parsing, toolchain inspection, performance and GLB budget calculations. |
+| `tests/`            | Automated test source                                      | Vitest unit/integration tests and Playwright browser specs. Tests are not stored under `scripts/`.                       |
 
-The axe scans detect a useful class of automated accessibility issues, but a clean scan is not a formal WCAG conformance certification and cannot replace keyboard, screen-reader, contrast, and real-device review.
-
-## Static-output verification
-
-`scripts/verify-static-output.mjs` runs after the production build. It inspects the generated `build/client` directory and checks that:
-
-- the root document and expected static routes exist;
-- every discovered project has both EN and ID content files and corresponding detail pages;
-- canonical pages have the expected robots directive and do not opt out of translated search results;
-- the root redirect document is not indexed and includes the language choices;
-- the root redirect bundle contains the stored-language and browser-language checks;
-- client JavaScript bundles do not contain the project YAML parser, Zod validation path, or Marked renderer markers;
-- the oversized embedded-raster SVG favicon remains absent and the configured PNG favicon exists;
-- the static `404.html` is noindex and includes the expected preference bootstrap behavior;
-- the Netlify configuration has no catch-all HTTP 200 rewrite and routes the generated SPA fallback to a 404;
-- configured security and cache rules are present;
-- sitemap entries, canonical links, and locale alternates use the expected origin and routes;
-- the configured Google verification tag is present exactly once in the root document head.
-
-This is a source/build artifact check. It does not make an HTTP request to Netlify and cannot prove the deployed server's response status or headers.
+Do not move scripts into application `app/` code: they run in Node and often depend on filesystem, HTTP, image, or build APIs unavailable in the browser. Do not create a separate package/workspace just to wrap a few repository commands. If a helper becomes a reusable library consumed by another project, then extracting a package can be evaluated independently.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes to `main` and `dev`, pull requests targeting those branches, and manual dispatch. The workflow checks out the repository, uses the Node version file, pins npm to `11.19.1`, runs `npm ci`, and executes `npm run check`.
+`.github/workflows/ci.yml` runs on pushes and pull requests to `main` and `dev`, plus manual dispatch. GitHub Actions reads the Node pin from `.nvmrc`, installs the npm version declared in `package.json`, calls `npm run verify:toolchain`, runs `npm ci`, installs/caches Chromium, and executes `npm run check`. Coverage and Playwright HTML reports are uploaded as workflow artifacts even when a later quality step fails.
 
-The local Husky pre-commit hook and `lint-staged` apply ESLint/Prettier to staged files of the configured types. CI also installs Chromium before running the full gate so the Playwright suite can exercise the built static site. This is a fast local guard plus a broader CI check, not a guarantee that every visual or assistive-technology issue has been found.
+`devEngines` in `package.json` uses npm's native project-toolchain check before install, CI install, and npm-run operations. `verify:toolchain` remains as an explicit cross-file assertion that the npm-native contract, `engines`, `.nvmrc`, and `.node-version` agree. There is no `preinstall` lifecycle hook: it is not needed for this and would duplicate toolchain enforcement during dependency installation.
 
-## Recorded manual QA evidence
+Husky and `lint-staged` provide a local pre-commit convenience. They do not replace CI, and the full `npm run check` remains the required verification gate.
 
-A manual browser review recorded on 8 December 2026 reported the following results:
+## Accessibility and manual verification
 
-| Check                                           | Recorded status | Evidence qualification                                    |
-| ----------------------------------------------- | --------------- | --------------------------------------------------------- |
-| Keyboard navigation and skip link in EN and ID  | Pass            | Reported manual check.                                    |
-| Reduced-motion behavior                         | Pass            | Reported manual check.                                    |
-| Home reading flow on desktop and mobile         | Pass            | Reported manual check.                                    |
-| Both project detail pages on desktop and mobile | Pass            | Reported manual check.                                    |
-| 200% zoom and narrow reflow                     | Pass            | Reported manual check.                                    |
-| Light theme                                     | Pass            | Earlier reported check; not repeated in the final review. |
-| Mobile navigation open state                    | Pass            | Earlier reported check; not repeated in the final review. |
+Axe scans are automated checks for a useful subset of accessibility failures; they are not a formal WCAG conformance certification. They do not replace keyboard-only testing, screen-reader review, color/contrast inspection, zoom and text-reflow review, or tests on physical phones and low-powered devices.
 
-The original record did not include browser/version information, viewport captures, or a test recording. These results are reported observations, not independently reproduced browser tests or formal WCAG conformance evidence.
+The suite includes a 200% root text-scaling check at narrow and medium widths across localized routes. It checks the document's actual horizontal scroll width and reports the first offending elements when overflow occurs. A passing run is an automated regression signal, not a replacement for examining the layout in a real browser.
+
+Recorded manual QA evidence is retained in the relevant implementation notes with its date and limitations. Historical observations are not silently upgraded to current acceptance results when source changes occur.
 
 ## Deployment verification is separate
 
-After a Deploy Preview is available, use the HTTP-level verifier described in [Deployment](./deployment.md). It checks hosted route responses, metadata, sitemap/robots, headers, and real HTTP 404 behavior. A passing local build cannot substitute for that remote check.
+After a Deploy Preview is available, use the HTTP verifier described in [Deployment](./deployment.md). It checks hosted route responses, metadata, sitemap/robots, headers, and real HTTP 404 behavior. A passing local build cannot substitute for that remote check.
 
 ## Interpreting a pass
 
-A passing `npm run check` means the configured automated source and build checks passed in the environment where the command ran. It does not, by itself, establish:
-
-- production deployment success;
-- search engine crawling or indexing;
-- complete WCAG conformance;
-- support for every browser/device;
-- real-user validation of the study cases;
-- a performance budget on physical low-powered devices.
-
-Keep those claims tied to the evidence that actually exists.
+A passing `npm run check` means the configured automated source, build, and Chromium checks passed in the environment where that command ran. It does not establish production deployment success, search engine indexing, complete WCAG conformance, support for every browser/device, real-user validation of the case studies, or performance budgets on physical low-powered devices.

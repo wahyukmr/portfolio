@@ -36,13 +36,15 @@ Node.js is pinned to `24.22.1` in `.nvmrc` and `.node-version`. npm is pinned to
 | `app/lib/project-content.ts`                      | YAML frontmatter parsing, strict metadata validation, and constrained Markdown-to-HTML rendering used by the build generator and tests.       |
 | `app/lib/projects.ts`                             | Project lookup, locale filtering, sorting, and Home selection over generated project data.                                                    |
 | `scripts/content/project-content-generator.mjs`   | Reusable content compiler that validates localized Markdown, renders HTML, resolves cover assets, and writes the generated TypeScript module. |
-| `scripts/generate-project-content.mjs`            | CLI entry point for explicit generation and pre-dev/typecheck/build generation.                                                               |
+| `scripts/commands/generate-project-content.mjs`   | CLI entry point for explicit generation and pre-dev/typecheck/build generation.                                                               |
 | `scripts/content/project-content-vite-plugin.mjs` | Development-only watcher that regenerates project data after supported content or cover-asset changes.                                        |
+| `scripts/commands/`                               | Node CLI tasks for build verification, static preview, deployment checks, and profiling.                                                      |
+| `scripts/lib/`                                    | Shared Node helpers with unit tests in `tests/`.                                                                                              |
 | `app/generated/projects.ts`                       | Generated project records and Vite asset imports; ignored by Git and recreated by the generator.                                              |
 | `app/content/projects/`                           | Published EN/ID case-study content and project-local media.                                                                                   |
 | `react-router.config.ts`                          | Static-rendering mode, route-template expansion, project-locale validation, sitemap, and robots generation.                                   |
 | `netlify.toml`                                    | Static publish directory, build environment, redirect behavior, response headers, and caching rules.                                          |
-| `scripts/` and `tests/`                           | Toolchain, static-output, deployment, HTML parsing, and project-content verification.                                                         |
+| `scripts/` and `tests/`                           | Repository-owned Node tooling and the Vitest/Playwright verification suites; details are in `scripts/README.md`.                              |
 
 The application keeps route composition and reusable presentation components separate without introducing a global state store for static project records. The data is repository-controlled and does not need a runtime API.
 
@@ -82,7 +84,7 @@ The root language selector is prerendered separately. Published content routes a
 
 ## Project content pipeline
 
-Project content is compiled before the application is served or built. The `dev`, `typecheck`, and `build` scripts invoke `scripts/generate-project-content.mjs`. That CLI delegates to the reusable `scripts/content/project-content-generator.mjs` module, which reads each project directory and requires both `en.md` and `id.md`. It parses YAML frontmatter, validates the strict Zod schema, resolves the optional cover inside the same project directory, and renders the Markdown body to HTML with Marked.
+Project content is compiled before the application is served or built. The `dev`, `typecheck`, and `build` scripts invoke `scripts/commands/generate-project-content.mjs`. That CLI delegates to the reusable `scripts/content/project-content-generator.mjs` module, which reads each project directory and requires both `en.md` and `id.md`. It parses YAML frontmatter, validates the strict Zod schema, resolves the optional cover inside the same project directory, and renders the Markdown body to HTML with Marked.
 
 The generator writes `app/generated/projects.ts`. Cover images are represented by Vite `?url` imports so the normal asset pipeline can fingerprint and optimize them. The generated module is ignored by Git and recreated by the generator; it is not hand-edited. `app/lib/projects.ts` imports these prepared records and exposes locale-filtered lists, sorting, and slug lookups. The browser receives the rendered HTML and project metadata rather than the YAML parser, Zod schema, and Markdown renderer.
 
@@ -117,16 +119,13 @@ The theme control is not the source of truth for the DOM class. The store owns t
 
 ## Hero visual boundary
 
-`HeroVisual` renders an inline SVG first. It only requests the dynamically imported `HeroSceneCanvas` when all of the following are true:
+`HeroVisual` renders the inline SVG first. `PersistentHeroSceneHost`, mounted in `LangLayout` outside the route `Outlet`, lazily requests `HeroSceneCanvas` when the Home visual approaches the viewport. Capable desktop, tablet, and phone viewports can use 3D; a fine pointer only enables subtle cursor response. Viewports up to 1024 CSS pixels use constrained rendering quality, with a farther camera in portrait orientation.
 
-- the viewport is at least `64rem` wide;
-- the primary pointer is fine;
-- reduced motion is not requested;
-- the visual container intersects the viewport (with a `160px` root margin).
+Reduced motion, Save-Data, slow 2G, device memory at or below 2 GB, two or fewer logical CPU cores, WebGL unavailability, renderer failure, and context loss retain or restore the static SVG experience. The host keeps a healthy Canvas mounted across Home/Projects navigation, hides it away from Home, and pauses the shared demand-render scheduler. It does not gate same-origin local scene assets on `navigator.onLine`.
 
-The Canvas scene is decorative and hidden from assistive technology. It uses a procedural sculpture rather than downloading an external model. The SVG remains visible until the Canvas reports readiness and is restored if the dynamic import or render fails, or the WebGL context is lost. The Canvas uses demand rendering and a DPR range of `[1, 1.25]`.
+The current character is the locally hosted HypJo Sci-Fi Cyborg Character GLB. `OperatorModel` configures Meshopt decoding and preserves the source PBR material with only a restrained Rose Signal tint. The optimized binary contains no skinning or animation clips, so only low-amplitude transform motion is used. `ConnectedCore` provides the quiet grid/ring/cage structure; `TechArtifacts` provides four small procedural forms representing React, TypeScript, Vite, and Node/System.
 
-The scene is intentionally not a dependency of navigation or page content. Its behavior and available measurements are covered in [Performance](./performance.md) and the decisions behind it in [Architecture decisions](./architecture-decisions.md).
+The Canvas scene is decorative and hidden from assistive technology. The SVG remains visible until Canvas is ready and returns when the runtime fails. Page positioning, CTAs, navigation, selected projects, and all meaningful content remain ordinary DOM. See [Performance](./performance.md) and [Part 7 — External 3D Asset & Scene Lifecycle](./implementation/part-7-external-3d-asset-and-scene-lifecycle.md) for budgets and verification requirements.
 
 ## Canonical URLs and search files
 

@@ -137,12 +137,38 @@ function decodeXml(value) {
 		.replace(/&apos;/g, "'");
 }
 
+function expectedSocialImagePath(routePath) {
+	if (routePath.endsWith("/projects/cooknify")) {
+		return "/social/cooknify-case-study-v1.jpg";
+	}
+	if (routePath.endsWith("/projects/ecommerce-analytics-dashboard")) {
+		return "/social/ecommerce-analytics-dashboard-case-study-v1.jpg";
+	}
+	return "/social/rose-signal-v1.png";
+}
+
+function parseJsonLd(html) {
+	const scripts = Array.from(
+		html.matchAll(
+			/<script\s+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi,
+		),
+		(match) => match[1],
+	);
+	if (scripts.length !== 1) return undefined;
+	try {
+		return JSON.parse(scripts[0]);
+	} catch {
+		return undefined;
+	}
+}
+
 async function main() {
 	const deploymentOrigin = getDeploymentOrigin(process.argv.slice(2));
 	const failures = [];
 	const warnings = [];
 	const passes = [];
 	const responses = new Map();
+	const socialImagePaths = new Set();
 
 	console.log("Portfolio deployment verification");
 	console.log(`Deployment: ${deploymentOrigin}`);
@@ -302,6 +328,7 @@ async function main() {
 		const title = body.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() ?? "";
 		const description = getMetaValues(body, "name", "description")[0] ?? "";
 		const ogUrl = getMetaValues(body, "property", "og:url");
+		const ogType = getMetaValues(body, "property", "og:type");
 		const ogTitle = getMetaValues(body, "property", "og:title");
 		const ogDescription = getMetaValues(body, "property", "og:description");
 		const ogSiteName = getMetaValues(body, "property", "og:site_name");
@@ -313,6 +340,18 @@ async function main() {
 			"name",
 			"twitter:description",
 		);
+		const ogImage = getMetaValues(body, "property", "og:image");
+		const ogSecureImage = getMetaValues(
+			body,
+			"property",
+			"og:image:secure_url",
+		);
+		const ogImageType = getMetaValues(body, "property", "og:image:type");
+		const ogImageWidth = getMetaValues(body, "property", "og:image:width");
+		const ogImageHeight = getMetaValues(body, "property", "og:image:height");
+		const ogImageAlt = getMetaValues(body, "property", "og:image:alt");
+		const twitterImage = getMetaValues(body, "name", "twitter:image");
+		const twitterImageAlt = getMetaValues(body, "name", "twitter:image:alt");
 		const expectedLocale = lang === "id" ? "id_ID" : "en_US";
 		const expectedAlternateLocale = lang === "id" ? "en_US" : "id_ID";
 		const htmlTag = body.match(/<html\b[^>]*>/i)?.[0] ?? "";
@@ -339,6 +378,12 @@ async function main() {
 		check(
 			ogUrl.length === 1 && ogUrl[0] === expectedCanonical,
 			`${routePath} has the expected og:url`,
+			failures,
+			passes,
+		);
+		check(
+			ogType.length === 1 && ogType[0] === "website",
+			`${routePath} has exactly one website Open Graph type`,
 			failures,
 			passes,
 		);
@@ -374,8 +419,8 @@ async function main() {
 			passes,
 		);
 		check(
-			Boolean(twitterCard[0]?.trim()),
-			`${routePath} has a Twitter card type`,
+			twitterCard.length === 1 && twitterCard[0] === "summary_large_image",
+			`${routePath} uses a summary_large_image Twitter card`,
 			failures,
 			passes,
 		);
@@ -388,6 +433,149 @@ async function main() {
 		check(
 			Boolean(twitterDescription[0]?.trim()),
 			`${routePath} has twitter:description`,
+			failures,
+			passes,
+		);
+
+		const expectedImagePath = expectedSocialImagePath(routePath);
+		let actualImagePath;
+		try {
+			const imageUrl = new URL(ogImage[0] ?? "");
+			actualImagePath = imageUrl.pathname;
+			check(
+				imageUrl.origin === PRODUCTION_SITE_URL &&
+					!imageUrl.username &&
+					!imageUrl.password &&
+					!imageUrl.search &&
+					!imageUrl.hash,
+				`${routePath} uses a same-origin, stable social image URL`,
+				failures,
+				passes,
+			);
+		} catch {
+			check(
+				false,
+				`${routePath} has a valid absolute og:image URL`,
+				failures,
+				passes,
+			);
+		}
+		check(
+			ogImage.length === 1 && actualImagePath === expectedImagePath,
+			`${routePath} uses its intended versioned social card`,
+			failures,
+			passes,
+		);
+		check(
+			ogSecureImage.length === 1 && ogSecureImage[0] === ogImage[0],
+			`${routePath} has a matching og:image:secure_url`,
+			failures,
+			passes,
+		);
+		const expectedImageType = expectedImagePath.endsWith(".png")
+			? "image/png"
+			: "image/jpeg";
+		check(
+			ogImageType.length === 1 && ogImageType[0] === expectedImageType,
+			`${routePath} declares the correct social image MIME type`,
+			failures,
+			passes,
+		);
+		check(
+			ogImageWidth.length === 1 &&
+				ogImageWidth[0] === "1200" &&
+				ogImageHeight.length === 1 &&
+				ogImageHeight[0] === "630",
+			`${routePath} declares 1200×630 social image dimensions`,
+			failures,
+			passes,
+		);
+		check(
+			Boolean(ogImageAlt[0]?.trim()) &&
+				twitterImageAlt.length === 1 &&
+				twitterImageAlt[0] === ogImageAlt[0],
+			`${routePath} has matching social image alt text`,
+			failures,
+			passes,
+		);
+		check(
+			twitterImage.length === 1 && twitterImage[0] === ogImage[0],
+			`${routePath} uses the same image for Open Graph and Twitter`,
+			failures,
+			passes,
+		);
+		if (actualImagePath === expectedImagePath)
+			socialImagePaths.add(actualImagePath);
+	}
+
+	for (const imagePath of socialImagePaths) {
+		const imageResult = await request(imagePath, "HEAD");
+		if (!imageResult) continue;
+		const expectedContentType = imagePath.endsWith(".png")
+			? "image/png"
+			: "image/jpeg";
+		const contentType = (imageResult.response.headers.get("content-type") ?? "")
+			.split(";")[0]
+			.trim()
+			.toLowerCase();
+		const cacheControl = (
+			imageResult.response.headers.get("cache-control") ?? ""
+		).toLowerCase();
+		check(
+			imageResult.response.status === 200,
+			`${imagePath} is publicly available`,
+			failures,
+			passes,
+		);
+		check(
+			contentType === expectedContentType,
+			`${imagePath} is served as ${expectedContentType}`,
+			failures,
+			passes,
+		);
+		check(
+			cacheControl.includes("max-age=31536000") &&
+				cacheControl.includes("immutable"),
+			`${imagePath} uses immutable versioned caching`,
+			failures,
+			passes,
+		);
+	}
+
+	for (const homePath of ["/en", "/id"]) {
+		const homeResult = await request(homePath);
+		if (!homeResult) continue;
+		const structuredData = parseJsonLd(homeResult.body);
+		const graph = Array.isArray(structuredData?.["@graph"])
+			? structuredData["@graph"]
+			: [];
+		check(
+			structuredData?.["@context"] === "https://schema.org" &&
+				graph.length >= 2,
+			`${homePath} publishes one valid Schema.org JSON-LD graph`,
+			failures,
+			passes,
+		);
+		check(
+			graph.some(
+				(entity) =>
+					entity["@type"] === "Person" &&
+					entity.name === "Wahyu Komarudin Hidayah" &&
+					entity.sameAs?.includes("https://github.com/wahyukmr"),
+			),
+			`${homePath} publishes the verified Person entity`,
+			failures,
+			passes,
+		);
+		check(
+			graph.some(
+				(entity) =>
+					entity["@type"] === "WebSite" &&
+					entity.url === PRODUCTION_SITE_URL &&
+					entity.inLanguage?.includes("en") &&
+					entity.inLanguage?.includes("id"),
+			),
+			`${homePath} publishes the bilingual WebSite entity`,
 			failures,
 			passes,
 		);

@@ -1,0 +1,89 @@
+/* Large-text reflow and intrinsic sizing guardrails. */
+@layer components {
+	/* Large text and nested layouts must reflow at 200% text scaling. */
+	.nexus-hero__body,
+	.nexus-hero__copy,
+	.nexus-hero__visual-column,
+	.nexus-hero__overline,
+	.nexus-hero__actions,
+	.projects-page__header,
+	.projects-page__heading,
+	.projects-grid,
+	.home-projects-grid,
+	.project-card,
+	.project-card__body,
+	.project-card__footer,
+	.case-study,
+	.case-study__header,
+	.case-study__layout,
+	.about-page__intro,
+	.contact-cta,
+	.contact-cta__copy,
+	.contact-cta__actions {
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	.nexus-hero__brandline,
+	.nexus-hero__index,
+	.nexus-hero__overline > span:first-child,
+	.nexus-hero__title,
+	.nexus-hero__title > span,
+	.projects-page__heading h1,
+	.project-card__title,
+	.case-study__header h1,
+	.about-page__intro h1,
+	.contact-cta__copy h2 {
+		min-width: 0;
+		max-width: 100%;
+		overflow-wrap: anywhere;
+		hyphens: auto;
+	}
+
+	.nexus-hero__actions > a {
+		min-width: 0;
+		max-width: 100%;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	/* Let narrow flex/grid children shrink instead of widening the document. */
+	main :where(section, article, aside, figure, header, footer, .grid, .flex) {
+		min-width: 0;
+	}
+
+	main
+		:where(
+			h1,
+			h2,
+			h3,
+			p,
+			a,
+			li,
+			figcaption,
+			blockquote,
+			span,
+			strong,
+			em,
+			small,
+			time
+		) {
+		overflow-wrap: anywhere;
+	}
+}
+
+@layer components {
+	@media (max-width: 47.999rem) {
+		.contact-cta__actions {
+			width: 100%;
+		}
+
+		.contact-cta__github,
+		.contact-cta__projects {
+			min-width: 0;
+			max-width: 100%;
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+	}
+}

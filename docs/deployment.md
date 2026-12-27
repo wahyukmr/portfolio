@@ -4,14 +4,29 @@ The portfolio is deployed as a static site on Netlify. React Router prerenders t
 
 ## Toolchain
 
-The repository pins Node.js `24.22.1` in `.nvmrc` and `.node-version`, and npm `11.19.1` in `package.json` through `packageManager`. Netlify's `[build.environment]` in `netlify.toml` also specifies these versions. `scripts/verify-toolchain.mjs` checks that the runtime agrees with the repository pins before installation, quality checks, and builds.
+The repository pins Node.js `24.22.1` in `.nvmrc` and `.node-version`, and npm `11.19.1` in `package.json` through `packageManager`. `engines` and npm 11's `devEngines` declare the supported local runtime/package-manager versions; `scripts/commands/verify-toolchain.mjs` additionally verifies that the version declarations across these files remain in sync. Netlify's `[build.environment]` in `netlify.toml` also specifies these versions.
 
 For a local environment, use:
 
 ```bash
 nvm install 24.22.1
 nvm use 24.22.1
-npm install --global npm@11.19.1
+# Bash / Git Bash: leave the repository before upgrading global npm.
+(cd "$HOME" && npm install --global npm@11.19.1)
+npm ci
+```
+
+In Windows PowerShell, use this equivalent bootstrap before `npm ci`:
+
+```powershell
+nvm install 24.22.1
+nvm use 24.22.1
+Push-Location $HOME
+try {
+    npm install --global npm@11.19.1
+} finally {
+    Pop-Location
+}
 npm ci
 ```
 
@@ -27,7 +42,7 @@ The checked-in `netlify.toml` declares:
 | npm                 | `11.19.1`       |
 | Development command | `npm run dev`   |
 
-The build script runs toolchain verification, `scripts/generate-project-content.mjs`, `react-router build`, and `scripts/verify-static-output.mjs`. The build requires development dependencies because the content generator uses YAML, Zod, and Marked before Vite creates the browser bundles. A content or route change is not reflected on the hosted site until a new build is deployed.
+`npm run build` runs `scripts/commands/generate-project-content.mjs`, `react-router build`, then the strict performance-budget, hero-model, and static-output verifiers. npm's `devEngines` enforces the declared runtime on npm commands; `npm run verify:toolchain` provides an additional explicit consistency check in CI and during the full quality gate. The build requires development dependencies because the content generator uses YAML, Zod, and Marked before Vite creates the browser bundles. A content or route change is not reflected on the hosted site until a new build is deployed.
 
 ## Canonical origin
 
@@ -53,6 +68,7 @@ The Netlify configuration routes `/__spa-fallback.html` to `/404.html` with stat
 The current Netlify rules configure:
 
 - `/assets/*`: `public, max-age=31536000, immutable` for fingerprinted build assets;
+- `/social/*`: `public, max-age=31536000, immutable` for versioned Open Graph/Twitter preview cards;
 - `/fonts/*`: `public, max-age=0, must-revalidate` because filenames are stable;
 - `/robots.txt` and `/sitemap.xml`: revalidation so new deployment metadata is not held as a long-lived cached response;
 - `/404.html`: `no-cache` and `X-Robots-Tag: noindex, nofollow`;
@@ -70,13 +86,15 @@ After Netlify has deployed a preview, run the verifier against its origin (no ro
 npm run verify:deployment -- --url https://deploy-preview-123--your-site.netlify.app
 ```
 
-For local Netlify CLI testing, loopback HTTP is accepted:
+Loopback HTTP is accepted when you already have a local HTTP server running (for example, a separately started Netlify Dev process):
 
 ```bash
 npm run verify:deployment -- --url http://localhost:8888
 ```
 
-The script checks HTTP responses and HTML content types for published routes; canonical links and locale alternates; localized metadata; robots directives; sitemap/robots status and route membership; the configured Google verification tag; static 404 availability and real HTTP 404 responses for the fallback and an unknown URL; security/cache headers; font revalidation; fingerprinted asset caching; and compression metadata for the hero chunk when the response exposes it.
+The verifier does not launch or install Netlify CLI; it only checks the origin supplied to `--url`. The repository's `npm run preview` serves the generated static output for browser tests, while Netlify-specific redirect and header behavior must be checked against Netlify Dev or an actual Deploy Preview.
+
+The script checks HTTP responses and HTML content types for published routes; canonical links and locale alternates; localized metadata; social card paths, alt text, dimensions, MIME declarations and matching Open Graph/Twitter URLs; delivery and immutable caching for every referenced social asset; homepage Person/WebSite JSON-LD; robots directives; sitemap/robots status and route membership; the configured Google verification tag; static 404 availability and real HTTP 404 responses for the fallback and an unknown URL; security/cache headers; font revalidation; fingerprinted asset caching; and compression metadata for the hero chunk when the response exposes it.
 
 The verifier returns a non-zero exit code when it finds failures. It distinguishes the deployment URL used for requests from the production origin expected in canonical metadata. When a HEAD response does not expose a content-encoding header, compression may need to be confirmed with a GET request in browser DevTools.
 
