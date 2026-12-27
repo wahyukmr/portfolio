@@ -1,0 +1,36 @@
+/* Document defaults and global accessibility affordances. */
+@layer base {
+	html {
+		font-family: var(--font-sans);
+		scroll-behavior: smooth;
+	}
+
+	h1,
+	h2,
+	h3,
+	h4 {
+		font-family: var(--font-display);
+	}
+
+	body {
+		@apply antialiased transition-colors duration-200;
+		background-color: var(--portfolio-background);
+		color: var(--portfolio-foreground);
+	}
+
+	main:focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	/* Keep route snapshots scoped to the page content, not the document shell. */
+	::view-transition-group(root),
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation: none !important;
+	}
+
+	/* Place the persistent WebGL scene above the route content snapshot. */
+	::view-transition-group(.hero-scene-route-transition) {
+		z-index: 2;
+	}
+}

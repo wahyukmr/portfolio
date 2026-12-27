@@ -1,0 +1,116 @@
+/* Theme tokens, font faces, and application-level semantic aliases. */
+/* Self-hosted display font faces. */
+@font-face {
+	font-family: "General Sans";
+	src: url("/fonts/GeneralSans-Regular.woff2") format("woff2");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "General Sans";
+	src: url("/fonts/GeneralSans-Medium.woff2") format("woff2");
+	font-weight: 500;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "General Sans";
+	src: url("/fonts/GeneralSans-Semibold.woff2") format("woff2");
+	font-weight: 600;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "General Sans";
+	src: url("/fonts/GeneralSans-Bold.woff2") format("woff2");
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+@theme {
+	--font-display: "General Sans", "Public Sans Variable", sans-serif;
+	--font-sans:
+		"Public Sans Variable", "Public Sans", ui-sans-serif, system-ui, sans-serif;
+	--font-mono:
+		"JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+	--color-error: #e84e4f;
+
+	--color-primary-100: #f08abd;
+	--color-primary-200: #f8d5e8;
+	--color-primary-300: #e8bfd8;
+
+	--color-accent-100: #a73a78;
+	--color-accent-200: #d7b4ca;
+
+	/* Background pada light theme */
+	--color-light-bg: #f5f0eb; /* Primary background */
+	--color-light-surface: #eee5e8; /* Secondary surface, Cards, panels */
+	--color-light-surface2: #e4d6df; /* Tertiary surface, Dropdowns, tooltips */
+	--color-light-border: #ddcbd7; /* Dividers, borders */
+	--color-light-hover: #f7e8f0; /* Hover/active state on surfaces */
+	--color-light-overlay: rgba(
+		240,
+		245,
+		249,
+		0.75
+	); /* Modal overlay/translucent */
+
+	/* Teks pada light theme */
+	--color-dark-text: #111827; /* Primary text, kontras tertinggi */
+	--color-dark-text100: #1f2937; /* Subtitle / teks sekunder paling gelap */
+	--color-dark-text200: #374151; /* Teks sekunder */
+	--color-dark-text300: #4b5563; /* Teks tersier / placeholder */
+	--color-dark-text400: #6b7280; /* Teks disabled atau info minor */
+
+	/* Background pada dark theme */
+	--color-dark-bg: #17131d; /* Primary background, very dark */
+	--color-dark-surface: #241b29; /* Secondary surface, cards/panels */
+	--color-dark-surface2: #3a293d; /* Tertiary surface, e.g. dropdowns */
+	--color-dark-border: #62445d; /* Divider, borders */
+	--color-dark-hover: #302234; /* Hover/active state on surfaces */
+	--color-dark-overlay: rgba(
+		17,
+		24,
+		39,
+		0.75
+	); /* Modal overlay/translucent bg */
+
+	/* Teks pada dark theme */
+	--color-light-text: #f9fafb; /*  kontrast tertinggi untuk teks utama  */
+	--color-light-text100: #e5e7eb; /*  subtitle / teks sekunder paling terang  */
+	--color-light-text200: #d1d5db; /*  teks sekunder  */
+	--color-light-text300: #9ca3af; /*  teks tersier / placeholder  */
+	--color-light-text400: #6b7280; /*  teks disabled atau info minor  */
+
+	--breakpoint-xs: 28rem; /* 448px */
+
+	--background-image-terminal: url("/assets/terminal.png");
+
+	--default-transition-duration: 300ms;
+	--default-transition-timing-function: cubic-bezier(0.39, 0.575, 0.565, 1);
+}
+
+@layer base {
+	:root {
+		color-scheme: light;
+		--portfolio-background: var(--color-light-bg);
+		--portfolio-foreground: #261b28;
+		--portfolio-focus-ring: #d9468f;
+		--portfolio-content-width: 72rem;
+		--portfolio-reading-width: 76rem;
+		--portfolio-navigation-offset: 6.5rem;
+	}
+
+	.dark {
+		color-scheme: dark;
+		--portfolio-background: var(--color-dark-bg);
+		--portfolio-foreground: #f7eef5;
+		--portfolio-focus-ring: #f29ac7;
+	}
+}

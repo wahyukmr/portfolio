@@ -115,29 +115,29 @@ export function Navbar() {
 			{/* Keeps the fixed desktop pill from overlapping the first page section. */}
 			<div aria-hidden="true" className="hidden h-16 md:block" />
 
-			<div className="mobile-site-header mx-auto flex h-auto min-h-18 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-3 sm:px-8 md:hidden">
+			<div className="mobile-site-header mx-auto flex h-auto max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 md:hidden">
 				<Link
 					to={`/${currentLang}`}
 					className="mobile-site-brand inline-flex min-h-11 max-w-full min-w-0 items-center font-display text-lg font-semibold tracking-tight text-slate-950 dark:text-white"
 				>
 					wahyukmr<span className="text-pink-600 dark:text-pink-300">.</span>
 				</Link>
-				<div className="mobile-site-controls ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+				<div className="mobile-site-controls flex max-w-full flex-wrap items-center justify-end gap-2">
 					{languageSwitcher}
 					<ThemeToggle />
 				</div>
 			</div>
 
-			<div className="desktop-nav-shell pointer-events-none fixed inset-x-0 top-3 z-50 hidden px-4 md:block">
+			<div className="desktop-nav-shell pointer-events-none fixed inset-x-0 z-50 hidden md:block">
 				<div className="mx-auto flex max-w-6xl justify-center">
 					<div
 						data-testid="desktop-floating-navigation"
 						data-compact={isCompact}
-						className="desktop-nav-pill pointer-events-auto relative isolate flex min-h-17 w-full items-center justify-between gap-4 overflow-hidden rounded-full border border-white/75 bg-white/75 px-6 py-2 transition-[max-width,padding,transform,box-shadow,background-color] duration-300 ease-out motion-reduce:transition-none dark:border-slate-700/80 dark:bg-slate-950/72"
+						className="desktop-nav-pill pointer-events-auto relative isolate flex min-h-17 w-full items-center justify-between gap-4 overflow-hidden rounded-full border border-white/75 py-2 transition-[max-width,padding,transform,box-shadow,background-color] duration-300 ease-out motion-reduce:transition-none dark:border-slate-700/80"
 					>
 						<Link
 							to={`/${currentLang}`}
-							className="site-nav-brand relative z-10 shrink-0 font-display text-base font-semibold tracking-tight text-slate-950 transition-[font-size] duration-300 dark:text-white"
+							className="site-nav-brand relative z-10 shrink-0 font-display font-semibold tracking-tight text-slate-950 transition-[font-size] duration-300 dark:text-white"
 						>
 							wahyukmr
 							<span className="text-pink-600 dark:text-pink-300">.</span>
@@ -160,7 +160,7 @@ export function Navbar() {
 										key={item.to}
 										to={item.to}
 										aria-current={isActive ? "page" : undefined}
-										className={`desktop-nav-link inline-flex min-h-11 items-center rounded-full px-3.5 py-2 text-[0.82rem] font-medium transition-[color,background-color,transform] duration-200 motion-reduce:transition-none ${
+										className={`desktop-nav-link inline-flex items-center rounded-full text-[0.82rem] font-medium transition-[color,background-color,transform] duration-200 motion-reduce:transition-none ${
 											isActive
 												? "bg-pink-50 text-pink-800 dark:bg-pink-300/12 dark:text-pink-200"
 												: "text-slate-600 hover:-translate-y-0.5 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
@@ -199,10 +199,10 @@ export function Navbar() {
 							key={item.to}
 							to={item.to}
 							aria-current={isActive ? "page" : undefined}
-							className={`mobile-tab-link relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-[1.1rem] px-2 py-1.5 text-[0.68rem] font-medium transition-[color,background-color,transform] duration-200 focus-visible:outline-offset-2 ${
+							className={`mobile-tab-link relative flex flex-col items-center justify-center gap-1 rounded-[1.1rem] px-2 py-1.5 text-[0.68rem] font-medium transition-[color,background-color,transform] duration-200 focus-visible:outline-offset-2 ${
 								isActive
 									? "bg-pink-50 text-pink-800 dark:bg-pink-300/12 dark:text-pink-200"
-									: "text-slate-700 dark:text-slate-300"
+									: ""
 							}`}
 						>
 							<Icon aria-hidden="true" size={19} strokeWidth={1.9} />
