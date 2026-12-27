@@ -84,7 +84,7 @@ The following values belong to earlier source snapshots and are retained only as
 
 ## Build-time project-content generation
 
-`scripts/generate-project-content.mjs` validates both locales, renders Markdown bodies, resolves cover assets, and writes `app/generated/projects.ts` before development, typecheck, and production build commands. The browser consumes generated records; `marked`, `yaml`, and `zod` are development dependencies and are not imported by the client runtime. This is a source-level improvement, not a quantified performance result by itself.
+`scripts/commands/generate-project-content.mjs` validates both locales, renders Markdown bodies, resolves cover assets, and writes `app/generated/projects.ts` before development, typecheck, and production build commands. The browser consumes generated records; `marked`, `yaml`, and `zod` are development dependencies and are not imported by the client runtime. This is a source-level improvement, not a quantified performance result by itself.
 
 ## Review approach and evidence gaps
 

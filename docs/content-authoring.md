@@ -119,7 +119,7 @@ The `status` field is editorial metadata, not a quality rating. `completed` mean
 3. Add media inside the same project directory and set `cover`, `coverAlt`, and `coverKind` together when using a cover.
 4. Check every outbound demo/repository URL and ensure the content describes its current destination.
 5. Keep `npm run dev` running. The Vite content watcher detects Markdown, project-folder, and supported cover-asset changes, waits briefly for an editor to finish writing, regenerates the module, and reloads the browser. If a file is temporarily invalid while you edit it, the terminal reports the validation error and the previous valid content remains active until the source is corrected.
-6. Run `npm run generate:content` when you want to validate and regenerate the content explicitly. Run `npm test` for unit/integration coverage and `npm run check` for the full quality gate, including built-site browser tests.
+6. Run `npm run content:generate` when you want to validate and regenerate the content explicitly. Run `npm test` for unit/integration coverage and `npm run check` for the full quality gate, including built-site browser tests.
 7. Inspect the project detail routes in both languages, including cover media and long-form reading layout.
 8. Build and deploy the static output; local watcher updates do not publish content. Content changes become public only after a successful build and deployment.
 

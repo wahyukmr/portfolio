@@ -36,13 +36,15 @@ Node.js is pinned to `24.22.1` in `.nvmrc` and `.node-version`. npm is pinned to
 | `app/lib/project-content.ts`                      | YAML frontmatter parsing, strict metadata validation, and constrained Markdown-to-HTML rendering used by the build generator and tests.       |
 | `app/lib/projects.ts`                             | Project lookup, locale filtering, sorting, and Home selection over generated project data.                                                    |
 | `scripts/content/project-content-generator.mjs`   | Reusable content compiler that validates localized Markdown, renders HTML, resolves cover assets, and writes the generated TypeScript module. |
-| `scripts/generate-project-content.mjs`            | CLI entry point for explicit generation and pre-dev/typecheck/build generation.                                                               |
+| `scripts/commands/generate-project-content.mjs`   | CLI entry point for explicit generation and pre-dev/typecheck/build generation.                                                               |
 | `scripts/content/project-content-vite-plugin.mjs` | Development-only watcher that regenerates project data after supported content or cover-asset changes.                                        |
+| `scripts/commands/`                               | Node CLI tasks for build verification, static preview, deployment checks, and profiling.                                                      |
+| `scripts/lib/`                                    | Shared Node helpers with unit tests in `tests/`.                                                                                              |
 | `app/generated/projects.ts`                       | Generated project records and Vite asset imports; ignored by Git and recreated by the generator.                                              |
 | `app/content/projects/`                           | Published EN/ID case-study content and project-local media.                                                                                   |
 | `react-router.config.ts`                          | Static-rendering mode, route-template expansion, project-locale validation, sitemap, and robots generation.                                   |
 | `netlify.toml`                                    | Static publish directory, build environment, redirect behavior, response headers, and caching rules.                                          |
-| `scripts/` and `tests/`                           | Toolchain, static-output, deployment, HTML parsing, and project-content verification.                                                         |
+| `scripts/` and `tests/`                           | Repository-owned Node tooling and the Vitest/Playwright verification suites; details are in `scripts/README.md`.                              |
 
 The application keeps route composition and reusable presentation components separate without introducing a global state store for static project records. The data is repository-controlled and does not need a runtime API.
 
@@ -82,7 +84,7 @@ The root language selector is prerendered separately. Published content routes a
 
 ## Project content pipeline
 
-Project content is compiled before the application is served or built. The `dev`, `typecheck`, and `build` scripts invoke `scripts/generate-project-content.mjs`. That CLI delegates to the reusable `scripts/content/project-content-generator.mjs` module, which reads each project directory and requires both `en.md` and `id.md`. It parses YAML frontmatter, validates the strict Zod schema, resolves the optional cover inside the same project directory, and renders the Markdown body to HTML with Marked.
+Project content is compiled before the application is served or built. The `dev`, `typecheck`, and `build` scripts invoke `scripts/commands/generate-project-content.mjs`. That CLI delegates to the reusable `scripts/content/project-content-generator.mjs` module, which reads each project directory and requires both `en.md` and `id.md`. It parses YAML frontmatter, validates the strict Zod schema, resolves the optional cover inside the same project directory, and renders the Markdown body to HTML with Marked.
 
 The generator writes `app/generated/projects.ts`. Cover images are represented by Vite `?url` imports so the normal asset pipeline can fingerprint and optimize them. The generated module is ignored by Git and recreated by the generator; it is not hand-edited. `app/lib/projects.ts` imports these prepared records and exposes locale-filtered lists, sorting, and slug lookups. The browser receives the rendered HTML and project metadata rather than the YAML parser, Zod schema, and Markdown renderer.
 
