@@ -3,14 +3,18 @@ import { defineConfig, devices } from "@playwright/test";
 const host = "127.0.0.1";
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
 const baseURL = `http://${host}:${port}`;
+const isCI = ["true", "1"].includes((process.env.CI ?? "").toLowerCase());
 
 export default defineConfig({
 	testDir: "./tests/e2e",
 	fullyParallel: true,
-	forbidOnly: Boolean(process.env.CI),
-	retries: process.env.CI ? 2 : 0,
-	workers: process.env.CI ? 1 : 2,
-	reporter: "list",
+	forbidOnly: isCI,
+	failOnFlakyTests: isCI,
+	retries: isCI ? 2 : 0,
+	workers: isCI ? 1 : 2,
+	reporter: isCI
+		? [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]]
+		: "list",
 	outputDir: "test-results",
 	timeout: 30_000,
 	expect: {
@@ -19,7 +23,7 @@ export default defineConfig({
 	use: {
 		baseURL,
 		screenshot: "only-on-failure",
-		trace: "retain-on-failure",
+		trace: isCI ? "on-first-retry" : "retain-on-failure",
 	},
 	projects: [
 		{
@@ -28,9 +32,9 @@ export default defineConfig({
 		},
 	],
 	webServer: {
-		command: "npm run serve:build",
+		command: "npm run preview",
 		url: `${baseURL}/en`,
-		// Match the URL used by Playwright even when a custom port is provided.
+		// Always test the freshly built static output, not an arbitrary dev server.
 		env: { HOST: host, PORT: String(port) },
 		reuseExistingServer: false,
 		timeout: 30_000,
