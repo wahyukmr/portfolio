@@ -20,17 +20,17 @@ The published case studies are independent study projects, not client engagement
 
 ## Technology
 
-| Area                         | Technology                                                    |
-| ---------------------------- | ------------------------------------------------------------- |
-| UI                           | React 19, TypeScript 6                                        |
-| Routing and static rendering | React Router 8 Framework Mode                                 |
-| Build                        | Vite 8                                                        |
-| Styling                      | Tailwind CSS 4                                                |
-| Localization                 | i18next, react-i18next                                        |
-| Project content              | YAML, Zod, Marked (build-time tooling)                        |
-| 3D hero                      | React Three Fiber, Three.js                                   |
-| Hosting                      | Netlify                                                       |
-| Tests and quality checks     | Node.js test runner, Playwright, TypeScript, ESLint, Prettier |
+| Area                         | Technology                                       |
+| ---------------------------- | ------------------------------------------------ |
+| UI                           | React 19, TypeScript 6                           |
+| Routing and static rendering | React Router 8 Framework Mode                    |
+| Build                        | Vite 8                                           |
+| Styling                      | Tailwind CSS 4                                   |
+| Localization                 | i18next, react-i18next                           |
+| Project content              | YAML, Zod, Marked (build-time tooling)           |
+| 3D hero                      | React Three Fiber, Three.js                      |
+| Hosting                      | Netlify                                          |
+| Tests and quality checks     | Vitest, Playwright, TypeScript, ESLint, Prettier |
 
 The dependency ranges are declared in `package.json`; `package-lock.json` records the resolved dependency tree. YAML, Zod, and Marked are development dependencies used by the pre-build content generator and tests. They are not part of the browser runtime. The current hero scene uses React Three Fiber and Three.js; GSAP and Drei are not installed because the application does not use them.
 
@@ -45,7 +45,22 @@ Use the pinned toolchain before installing dependencies:
 ```bash
 nvm install 24.22.1
 nvm use 24.22.1
-npm install --global npm@11.19.1
+# Bash / Git Bash: leave the repository before upgrading global npm.
+(cd "$HOME" && npm install --global npm@11.19.1)
+npm ci
+```
+
+In Windows PowerShell, use this equivalent bootstrap before `npm ci`:
+
+```powershell
+nvm install 24.22.1
+nvm use 24.22.1
+Push-Location $HOME
+try {
+    npm install --global npm@11.19.1
+} finally {
+    Pop-Location
+}
 npm ci
 ```
 
@@ -57,7 +72,7 @@ npm ci
 npm run dev
 ```
 
-+The development command generates the localized project-content module before starting React Router's Vite server. While the server is running, a Vite plugin watches project Markdown and supported cover assets. Valid changes are regenerated automatically and trigger a browser reload. If the content is temporarily invalid while you edit it, the error is reported in the terminal and the last valid generated module is kept; fix the source file to trigger another generation. You can also run `npm run generate:content` manually.
+The development command generates the localized project-content module before starting React Router's Vite server. While the server is running, a Vite plugin watches project Markdown and supported cover assets. Valid changes are regenerated automatically and trigger a browser reload. If the content is temporarily invalid while you edit it, the error is reported in the terminal and the last valid generated module is kept; fix the source file to trigger another generation. You can also run `npm run content:generate` manually.
 
 ## Verification
 
