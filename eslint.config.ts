@@ -1,85 +1,98 @@
-import eslint from "@eslint/js";
-import { defineConfig } from "eslint/config";
-import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
-import importPlugin from "eslint-plugin-import";
+import js from "@eslint/js";
+import reactThree from "@react-three/eslint-plugin";
+import type { ESLint, Linter } from "eslint";
+import { defineConfig, globalIgnores } from "eslint/config";
+import eslintConfigPrettier from "eslint-config-prettier/flat";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
-import reactRefresh from "eslint-plugin-react-refresh";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import unusedImports from "eslint-plugin-unused-imports";
 import globals from "globals";
-import path from "path";
-import {configs as tseslint} from 'typescript-eslint'
+import tseslint from "typescript-eslint";
+
+const sourceFiles = ["app/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"];
+const configFiles = ["**/*.config.{js,mjs,cjs,ts,mts,cts}"];
+const nodeFiles = ["scripts/**/*.{js,mjs,cjs,ts,mts,cts}"];
+const unitTestFiles = ["tests/**/*.test.{js,mjs,cjs,ts,mts,cts}"];
+const e2eTestFiles = ["tests/e2e/**/*.{js,mjs,cjs,ts,mts,cts,tsx}"];
+const toolingFiles = [...nodeFiles, ...unitTestFiles, ...e2eTestFiles];
 
 export default defineConfig([
-	// ======================
-	// Global ignores
-	// ======================
+	// 1. Ignore generated files & directories
+	globalIgnores([
+		"**/node_modules/**",
+		"**/build/**",
+		"**/dist/**",
+		"**/coverage/**",
+		"**/.netlify/**",
+		"**/.react-router/**",
+		"**/app/generated/**",
+	]),
+
+	// 2. Base JS & TypeScript rules
+	js.configs.recommended,
+	...tseslint.configs.recommended,
+
+	// 3. JSX Accessibility (dibatasi ke sourceFiles)
 	{
-		ignores: [
-			"node_modules/**",
-			"dist/**",
-			"build/**",
-			"coverage/**",
-
-			".react-router/**", // framework generated
-			".netlify/**",
-			".vite/**",
-
-			// common noise
-			"**/*.d.ts",
-		],
+		...jsxA11y.flatConfigs.recommended,
+		files: sourceFiles,
+		rules: {
+			...jsxA11y.flatConfigs.recommended.rules,
+			"jsx-a11y/click-events-have-key-events": "off",
+			"jsx-a11y/no-static-element-interactions": "off",
+		},
 	},
 
-	eslint.configs.recommended,
-	tseslint.strict,
-	tseslint.stylistic,
-	react.configs.flat.recommended,
-	reactHooks.configs.flat.recommended,
-	jsxA11y.flatConfigs.recommended,
-
-	// ======================
-	// JavaScript / TypeScript
-	// ======================
+	// 4. React Hooks (dibatasi ke sourceFiles)
 	{
-		files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
-		settings: {
-			react: { version: "detect" },
-			"import/resolver": {
-				typescript: createTypeScriptImportResolver({
-					alwaysTryTypes: true,
-					project: path.resolve("./tsconfig.json"),
-				}),
+		...reactHooks.configs.flat.recommended,
+		files: sourceFiles,
+	},
+
+	// 5. Aplikasi Utama (Browser Environment + React + R3F + Imports)
+	{
+		files: sourceFiles,
+		ignores: configFiles,
+		languageOptions: {
+			globals: {
+				...globals.browser,
+			},
+			parserOptions: {
+				ecmaFeatures: {
+					jsx: true,
+				},
 			},
 		},
 		plugins: {
-			"react-refresh": reactRefresh,
-			"unused-imports": unusedImports,
+			react: react as unknown as ESLint.Plugin,
 			"simple-import-sort": simpleImportSort,
+			"unused-imports": unusedImports,
+			"@react-three": reactThree as unknown as ESLint.Plugin,
 		},
-		extends: [importPlugin.flatConfigs.recommended, importPlugin.flatConfigs.typescript],
-		languageOptions: { globals: { ...globals.browser, ...globals.node } },
+		settings: {
+			react: {
+				version: "detect",
+			},
+		},
 		rules: {
-			// Disable rules that TypeScript already handles / conflicts
-			"no-undef": "off",
+			...react.configs.recommended.rules,
+			...(reactThree.configs.recommended.rules as Linter.RulesRecord),
+
+			// React 17+ / TypeScript / R3F adjustments
+			"react/react-in-jsx-scope": "off",
+			"react/jsx-uses-react": "off",
+			"react/prop-types": "off",
+			"react/no-unknown-property": "off",
+
+			// Import sorting
+			"simple-import-sort/imports": "error",
+			"simple-import-sort/exports": "error",
+
+			// Unused imports & variables
 			"no-unused-vars": "off",
 			"@typescript-eslint/no-unused-vars": "off",
-
-			// React modern setup
-			"react/react-in-jsx-scope": "off",
-
-			// React refresh (Vite DX)
-			"react-refresh/only-export-components": [
-				"error",
-				{
-					"allowExportNames": ["meta", "links", "loader", "action", "middleware", "headers"],
-					"allowConstantExport": true,
-					"customHOCs": ["observer", "withAuth"],
-				},
-			],
-
-			// Keep repo clean: unused imports + sorting
 			"unused-imports/no-unused-imports": "error",
 			"unused-imports/no-unused-vars": [
 				"warn",
@@ -88,35 +101,63 @@ export default defineConfig([
 					varsIgnorePattern: "^_",
 					args: "after-used",
 					argsIgnorePattern: "^_",
+					ignoreRestSiblings: true,
 				},
 			],
+		},
+	},
+
+	// 6. Khusus File Konfigurasi & Server (Node Environment)
+	{
+		files: [
+			...configFiles,
+			...nodeFiles,
+			...unitTestFiles,
+			...e2eTestFiles,
+			"react-router.config.ts",
+			"**/entry.server.{js,jsx,ts,tsx}",
+			"**/server/**",
+		],
+		languageOptions: {
+			globals: {
+				...globals.node,
+			},
+		},
+	},
+
+	{
+		files: e2eTestFiles,
+		languageOptions: {
+			globals: {
+				...globals.browser,
+			},
+		},
+	},
+	{
+		files: toolingFiles,
+		plugins: {
+			"simple-import-sort": simpleImportSort,
+			"unused-imports": unusedImports,
+		},
+		rules: {
 			"simple-import-sort/imports": "error",
 			"simple-import-sort/exports": "error",
-
-			// import hygiene (lightweight)
-			"import/first": "error",
-			"import/no-duplicates": "error",
-			"import/newline-after-import": "error",
-			"import/no-unresolved": "off",
-
-			// General quality
-			"no-debugger": "error",
-			"no-console": ["warn", { allow: ["warn", "error"] }],
-
-			// TS pragmatic rules
-			"@typescript-eslint/no-explicit-any": "warn",
-			"@typescript-eslint/explicit-function-return-type": "off",
-			"@typescript-eslint/explicit-module-boundary-types": "off",
+			"no-unused-vars": "off",
+			"@typescript-eslint/no-unused-vars": "off",
+			"unused-imports/no-unused-imports": "error",
+			"unused-imports/no-unused-vars": [
+				"warn",
+				{
+					vars: "all",
+					varsIgnorePattern: "^_",
+					args: "after-used",
+					argsIgnorePattern: "^_",
+					ignoreRestSiblings: true,
+				},
+			],
 		},
 	},
 
-	// =========================================
-	// Tests: reduce noise
-	// =========================================
-	{
-		files: ["**/*.{test,spec}.{ts,tsx,js,jsx}"],
-		rules: {
-			"no-console": "off",
-		},
-	},
+	// 7. Prettier (wajib paling akhir)
+	eslintConfigPrettier,
 ]);

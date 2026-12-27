@@ -1,0 +1,20 @@
+/* Shared reveal and entrance motion primitives. */
+@layer components {
+	/* Progressive enhancement: server-rendered content remains visible until JS
+	 * has installed the observer for the element. */
+	[data-reveal] {
+		transition:
+			opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+			transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	[data-reveal][data-reveal-active="true"]:not([data-revealed="true"]) {
+		opacity: 0;
+		transform: translate3d(0, 10px, 0);
+	}
+
+	[data-reveal][data-reveal-active="true"][data-revealed="true"] {
+		opacity: 1;
+		transform: none;
+	}
+}
