@@ -3,9 +3,9 @@ import { Link, useParams } from "react-router";
 import { PortfolioStructuredData } from "~/components/shared/PortfolioStructuredData";
 import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
 import { HeroVisual } from "~/components/three/HeroVisual";
-import { ProjectCard } from "~/components/ui/ProjectCard";
+import { ProjectCard } from "~/features/projects/components/ProjectCard";
+import { getSelectedProjects } from "~/features/projects/data/projects";
 import i18n, { fallbackLng, isSupportedLang, SITE_URL } from "~/lib/i18n";
-import { getSelectedProjects } from "~/lib/projects";
 import { createPageMetadata } from "~/lib/seo";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 

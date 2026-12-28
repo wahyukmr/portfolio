@@ -23,30 +23,42 @@ Node.js is pinned to `24.22.1` in `.nvmrc` and `.node-version`. npm is pinned to
 
 ## Code responsibilities
 
-| Location                                          | Responsibility                                                                                                                                |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/root.tsx`                                    | HTML document shell, metadata slots, shared providers, global links, and route error boundary.                                                |
-| `app/routes.ts`                                   | Route tree for the language selector, locale layout, content pages, project details, and not-found routes.                                    |
-| `app/routes/*.tsx`                                | Page-level metadata and composition for Home, About, Projects, project details, redirects, and not-found states.                              |
-| `app/components/providers/ThemeProvider.tsx`      | Root-level theme preference store and synchronization with browser storage and system preference.                                             |
-| `app/components/ui/`                              | Shared navigation, theme control, and project-card presentation.                                                                              |
-| `app/components/three/`                           | Isolated hero visual, procedural scene, eligibility gate, and WebGL failure handling.                                                         |
-| `app/lib/i18n.ts` and `use-locale-translation.ts` | Translation resources and locale-aware React translation access.                                                                              |
-| `app/lib/site-config.ts`                          | Supported locales, initial language selection, and canonical site-origin validation.                                                          |
-| `app/lib/project-content.ts`                      | YAML frontmatter parsing, strict metadata validation, and constrained Markdown-to-HTML rendering used by the build generator and tests.       |
-| `app/lib/projects.ts`                             | Project lookup, locale filtering, sorting, and Home selection over generated project data.                                                    |
-| `scripts/content/project-content-generator.mjs`   | Reusable content compiler that validates localized Markdown, renders HTML, resolves cover assets, and writes the generated TypeScript module. |
-| `scripts/commands/generate-project-content.mjs`   | CLI entry point for explicit generation and pre-dev/typecheck/build generation.                                                               |
-| `scripts/content/project-content-vite-plugin.mjs` | Development-only watcher that regenerates project data after supported content or cover-asset changes.                                        |
-| `scripts/commands/`                               | Node CLI tasks for build verification, static preview, deployment checks, and profiling.                                                      |
-| `scripts/lib/`                                    | Shared Node helpers with unit tests in `tests/`.                                                                                              |
-| `app/generated/projects.ts`                       | Generated project records and Vite asset imports; ignored by Git and recreated by the generator.                                              |
-| `app/content/projects/`                           | Published EN/ID case-study content and project-local media.                                                                                   |
-| `react-router.config.ts`                          | Static-rendering mode, route-template expansion, project-locale validation, sitemap, and robots generation.                                   |
-| `netlify.toml`                                    | Static publish directory, build environment, redirect behavior, response headers, and caching rules.                                          |
-| `scripts/` and `tests/`                           | Repository-owned Node tooling and the Vitest/Playwright verification suites; details are in `scripts/README.md`.                              |
+| Location                                          | Responsibility                                                                                                                                 |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/root.tsx`                                    | HTML document shell, metadata slots, shared providers, global links, and route error boundary.                                                 |
+| `app/routes.ts`                                   | Route tree for the language selector, locale layout, content pages, project details, and not-found routes.                                     |
+| `app/routes/*.tsx`                                | Page-level metadata and composition for Home, About, Projects, project details, redirects, and not-found states.                               |
+| `app/components/providers/ThemeProvider.tsx`      | Root-level theme preference store and synchronization with browser storage and system preference.                                              |
+| `app/components/ui/`                              | Cross-feature presentation primitives such as navigation and theme control.                                                                    |
+| `app/components/three/`                           | Isolated hero visual, procedural scene, eligibility gate, and WebGL failure handling.                                                          |
+| `app/lib/i18n.ts` and `use-locale-translation.ts` | Translation resources and locale-aware React translation access.                                                                               |
+| `app/lib/site-config.ts`                          | Supported locales, initial language selection, and canonical site-origin validation.                                                           |
+| `app/lib/content/markdown.ts`                     | Collection-neutral YAML frontmatter parsing and constrained Markdown-to-HTML rendering.                                                        |
+| `app/features/projects/components/`               | Projects-owned presentation components such as the project card.                                                                               |
+| `app/features/projects/content/`                  | Projects-owned strict Zod schema and adapters between generic Markdown documents and project metadata.                                         |
+| `app/features/projects/data/`                     | Project record types, locale filtering, sorting, slug lookup, and Home selection over generated data.                                          |
+| `scripts/content/collection-registry.mjs`         | Build-time registry of published localized collections, their source directories, index/detail route templates, locales, and route parameters. |
+| `scripts/content/collection-discovery.mjs`        | Collection-neutral filesystem validation, localized-entry discovery, and route-path expansion.                                                 |
+| `scripts/content/project-content-generator.mjs`   | Projects-owned compiler that validates metadata, renders HTML, resolves cover assets, and writes the generated TypeScript module.              |
+| `scripts/commands/generate-project-content.mjs`   | CLI entry point for explicit generation and pre-dev/typecheck/build generation.                                                                |
+| `scripts/content/project-content-vite-plugin.mjs` | Development-only watcher that regenerates project data after supported content or cover-asset changes.                                         |
+| `scripts/commands/`                               | Node CLI tasks for build verification, static preview, deployment checks, and profiling.                                                       |
+| `scripts/lib/`                                    | Shared Node helpers with unit tests in `tests/`.                                                                                               |
+| `app/generated/projects.ts`                       | Generated project records and Vite asset imports; ignored by Git and recreated by the generator.                                               |
+| `app/content/projects/`                           | Published EN/ID case-study content and project-local media.                                                                                    |
+| `react-router.config.ts`                          | Static-rendering mode, route-template validation/expansion, collection discovery, sitemap, and robots generation.                              |
+| `netlify.toml`                                    | Static publish directory, build environment, redirect behavior, response headers, and caching rules.                                           |
+| `scripts/` and `tests/`                           | Repository-owned Node tooling and the Vitest/Playwright verification suites; details are in `scripts/README.md`.                               |
 
-The application keeps route composition and reusable presentation components separate without introducing a global state store for static project records. The data is repository-controlled and does not need a runtime API.
+The application uses feature ownership for project-specific schema and queries, while collection-neutral Markdown handling and build-time collection discovery live in shared infrastructure. Static project records do not need a global state store or runtime API.
+
+## Content collection boundaries
+
+The current registry contains one published collection: `projects`. Its descriptor connects a source directory, localized index/detail route templates, supported locales, a slug rule, and route parameter mappings. The registry is build-time metadata only; it does not replace the Projects feature's Zod schema or compiler.
+
+The shared collection-discovery helper validates directory/locale structure and expands route paths. Each feature remains responsible for domain frontmatter, content rendering policy where needed, generated record shape, and page composition. This avoids a single schema or compiler that attempts to understand projects, articles, products, and future unrelated content types.
+
+A future Blog collection should add a Blog feature with its own schema, compiler, listing/detail routes, and generated data module, then register its route/source descriptor. It may reuse the shared Markdown parser/renderer and collection discovery where its editorial rules match. Digital products are a separate domain: a public catalogue may use static product descriptions, but checkout, orders, payment verification, and entitlements must not be represented as ordinary Markdown content.
 
 ## Routes and localization
 
@@ -72,25 +84,27 @@ The locale layout sets the document language and emits locale-aware metadata. Th
 The `prerender()` implementation:
 
 1. Extracts concrete route templates from `app/routes.ts`.
-2. Confirms that the required root, locale, About, Projects, and project-detail templates exist.
-3. Reads the project directories under `app/content/projects/` and validates each slug against a lowercase kebab-case pattern.
-4. Requires both `en.md` and `id.md` for every discovered project.
-5. Expands `:lang` using the supported locales and `:slug` using the discovered project slugs.
-6. Returns the resolved paths for static generation.
+2. Confirms the root, locale, About, and collection index/detail templates are present.
+3. Reads each registered collection using `scripts/content/collection-registry.mjs` and the shared discovery helper.
+4. Validates slugs and requires one Markdown file for every locale declared by the collection.
+5. Expands each collection's registered route parameters into concrete paths.
+6. Returns the complete route set for static generation.
 
-Unsupported route parameters or a missing locale file fail the build rather than silently publishing an incomplete language set. Content edits therefore require a new build and deployment.
+Unsupported route parameters, an unregistered dynamic route, an invalid slug, or a missing locale file fail the build rather than silently publishing an incomplete language set. Adding a content item to an existing collection does not require a new route component. Adding a new collection requires its feature schema/compiler, route modules, route configuration, and registry descriptor. Content edits therefore require a new build and deployment.
 
 The root language selector is prerendered separately. Published content routes are written beneath `build/client`. The build also writes `sitemap.xml` and `robots.txt` from the configured site origin and the same route set.
 
 ## Project content pipeline
 
-Project content is compiled before the application is served or built. The `dev`, `typecheck`, and `build` scripts invoke `scripts/commands/generate-project-content.mjs`. That CLI delegates to the reusable `scripts/content/project-content-generator.mjs` module, which reads each project directory and requires both `en.md` and `id.md`. It parses YAML frontmatter, validates the strict Zod schema, resolves the optional cover inside the same project directory, and renders the Markdown body to HTML with Marked.
+Project content is compiled before the application is served or built. The `dev`, `typecheck`, and `build` scripts invoke `scripts/commands/generate-project-content.mjs`. That CLI delegates to the Projects-owned `scripts/content/project-content-generator.mjs` module. Collection-neutral discovery verifies the project folder and EN/ID Markdown file layout; the Projects feature parses its metadata using the strict Zod schema, resolves optional covers inside the same project directory, and renders the Markdown body to HTML.
 
-The generator writes `app/generated/projects.ts`. Cover images are represented by Vite `?url` imports so the normal asset pipeline can fingerprint and optimize them. The generated module is ignored by Git and recreated by the generator; it is not hand-edited. `app/lib/projects.ts` imports these prepared records and exposes locale-filtered lists, sorting, and slug lookups. The browser receives the rendered HTML and project metadata rather than the YAML parser, Zod schema, and Markdown renderer.
+The generator writes `app/generated/projects.ts`. Cover images are represented by Vite `?url` imports so the normal asset pipeline can fingerprint and optimize them. The generated module is ignored by Git and recreated by the generator; it is not hand-edited. `app/features/projects/data/projects.ts` imports these prepared records and exposes locale-filtered lists, sorting, and slug lookups. The browser receives the rendered HTML and project metadata rather than the YAML parser, Zod schema, and Markdown renderer.
 
-During `npm run dev`, `scripts/content/project-content-vite-plugin.mjs` watches the project-content directory for Markdown, project-folder, and supported cover-image events. It debounces bursts of file-system events, reruns the same generator, and asks Vite to reload the browser after valid changes. If generation fails, the error is reported in the terminal and the generator keeps the previous valid module; no partially generated module replaces it. Image changes also trigger a reload even when the generated TypeScript source is unchanged. This watcher is development-only; production builds remain deterministic and compile content once.
+`app/lib/content/markdown.ts` defines the collection-neutral Markdown boundary. It parses YAML frontmatter into an untyped document record and renders a constrained Markdown subset. `app/features/projects/content/project-content.ts` applies the Projects-specific strict Zod schema and exposes project-named parser/renderer adapters. The shared layer does not know about project status, tags, contribution, cover kinds, or demo/repository URLs.
 
-`app/lib/project-content.ts` defines the content boundary used by the generator and tests:
+During `npm run dev`, `scripts/content/project-content-vite-plugin.mjs` watches the Projects source directory for Markdown, project-folder, and supported cover-image events. It debounces bursts of file-system events, reruns the same generator, and asks Vite to reload the browser after valid changes. If generation fails, the error is reported in the terminal and the generator keeps the previous valid module; no partially generated module replaces it. Image changes also trigger a reload even when the generated TypeScript source is unchanged. This watcher is development-only; production builds remain deterministic and compile content once.
+
+The shared renderer preserves the existing content safety boundary:
 
 - raw HTML is escaped and displayed as text;
 - links are retained only for the accepted URL protocols;

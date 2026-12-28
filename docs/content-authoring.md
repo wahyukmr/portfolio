@@ -16,11 +16,11 @@ app/content/projects/
 
 Use a lowercase kebab-case directory name, for example `ecommerce-analytics-dashboard`. The slug becomes the final segment of the project detail URL. Do not use a different slug for the Indonesian translation.
 
-Every project directory must contain both `en.md` and `id.md`. `react-router.config.ts` discovers the directories and fails the build if a required locale file is missing. A new project does not require a new route component or a registration entry in a separate list.
+Every project directory must contain both `en.md` and `id.md`. `scripts/content/collection-registry.mjs` declares the Projects source and localized route templates. The shared discovery helper reads the directories and fails the build if a required locale file is missing. A new project does not require a new route component or a registration entry in a separate list.
 
 ## Frontmatter schema
 
-The current strict schema in `app/lib/project-content.ts` accepts these fields:
+The Projects feature schema in `app/features/projects/content/project-content.ts` accepts these fields:
 
 | Field          | Required    | Type and behavior                                                                |
 | -------------- | ----------- | -------------------------------------------------------------------------------- |
@@ -88,7 +88,7 @@ The build-time generator accepts PNG, JPG, JPEG, WebP, and AVIF files inside pro
 
 ## Markdown body
 
-The body is rendered with Marked in GitHub-Flavored Markdown mode by the pre-build generator. The current renderer deliberately does not support active raw HTML: HTML in the source is escaped and displayed as text. The generated HTML is included in the static project records; the browser does not parse the Markdown source.
+The body is rendered with the shared Marked renderer in GitHub-Flavored Markdown mode by the pre-build generator. The current renderer deliberately does not support active raw HTML: HTML in the source is escaped and displayed as text. The generated HTML is included in the static project records; the browser does not parse the Markdown source.
 
 Links in the Markdown body are retained only when their URL uses an accepted protocol (`http`, `https`, `mailto`, or `tel`). Images are retained only for HTTP or HTTPS URLs. Protocol-relative URLs and unsafe schemes are not emitted as active links or images. Metadata fields `demoUrl` and `repoUrl` are stricter and accept only absolute HTTP/HTTPS URLs.
 
@@ -123,7 +123,7 @@ The `status` field is editorial metadata, not a quality rating. `completed` mean
 7. Inspect the project detail routes in both languages, including cover media and long-form reading layout.
 8. Build and deploy the static output; local watcher updates do not publish content. Content changes become public only after a successful build and deployment.
 
-For a new directory, no hand-edited route list is needed. The content generator validates the locale files and emits the project data; React Router discovers the slug and generates the two localized detail routes automatically. Do not commit `app/generated/projects.ts`; it is recreated by the scripts.
+For a new project directory, no hand-edited slug list or route change is needed. The Projects compiler validates the locale files and emits project data; React Router expands the registered detail-route template for the discovered slug. This is specific to adding an item to the existing Projects collection. A new collection such as Blog needs its own feature schema/compiler and page routes, then a descriptor in `scripts/content/collection-registry.mjs`. Do not commit `app/generated/projects.ts`; it is recreated by the scripts.
 
 ## Explanatory project visuals
 

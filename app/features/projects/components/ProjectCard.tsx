@@ -2,8 +2,8 @@ import { ArrowUpRight } from "lucide-react";
 import { ViewTransition } from "react";
 import { Link } from "react-router";
 
+import type { ProjectItem } from "~/features/projects/data/projects";
 import type { SupportedLang } from "~/lib/i18n";
-import type { ProjectItem } from "~/lib/projects";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 interface ProjectCardProps {

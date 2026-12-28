@@ -169,3 +169,17 @@ Add or revise an ADR when a change materially affects routing/rendering, the con
 **Validation boundary:** The asset validator uses an explicit runtime extension allowlist that must stay synchronized with GLTFLoader configuration. It also requires embedded title, author, source and license metadata. A passing GLB audit or test suite does not establish visual model fit, material fidelity, context-loss recovery or physical-device performance. These remain Part 7 acceptance checks.
 
 **Supersedes:** The no-external-model decision in ADR-017 and its earlier fine-pointer/large-viewport eligibility policy. The principles of a decorative optional scene, lazy loading, static fallback and centralized scheduling remain in force.
+
+## ADR-019 — Separate content collection infrastructure from feature schemas
+
+**Status:** Accepted (28 December 2026)
+
+**Context:** Project content is currently the only published localized Markdown collection. Its schema, parser wrapper, query functions, generator, and prerender discovery had accumulated under generic `app/lib` paths or directly inside the React Router config. That structure made a second collection likely to duplicate filesystem validation and route expansion, or to force unrelated content types into one project-shaped schema.
+
+**Decision:** Keep domain metadata and queries inside feature-owned modules. Move the Projects card, schema/Markdown adapter, and read-model queries to `app/features/projects/components/`, `app/features/projects/content/`, and `app/features/projects/data/`. Extract only collection-neutral Markdown document parsing and constrained rendering into `app/lib/content/markdown.ts`. Declare published localized collections in `scripts/content/collection-registry.mjs`; use `scripts/content/collection-discovery.mjs` for filesystem validation and route expansion. Keep the project compiler project-specific.
+
+**Alternatives considered:** (1) retain the current project-only implementation and duplicate it when Blog is added; (2) build one generic schema/compiler capable of Projects and Blog; (3) introduce a headless CMS or runtime content API. The first creates drift, the second couples unrelated domain metadata and rendering assumptions, and the third is not required by the current static publishing model.
+
+**Consequences:** Adding an item to Projects still requires only localized Markdown and optional project-local media. A new collection must provide its own schema/compiler and route modules, then register its source and route templates. Shared infrastructure validates collection layout and expands paths but does not decide feature semantics. The current registry contains Projects only; Blog and Digital Products are not implemented by this ADR. The SSG-first model and existing public URLs remain unchanged.
+
+**Trade-offs:** The registry is build-time configuration and currently uses localized slug-based Markdown files. Collections with different storage or localization policies may need a separate discovery adapter rather than stretching this contract. The registry must stay aligned with `app/routes.ts` and supported locales; the build fails when the registered index/detail route templates are absent.

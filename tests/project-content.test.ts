@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
 	parseProjectMarkdown,
 	renderProjectMarkdown,
-} from "../app/lib/project-content.ts";
+} from "../app/features/projects/content/project-content.ts";
 import {
 	isSupportedLang,
 	normalizeSiteUrl,

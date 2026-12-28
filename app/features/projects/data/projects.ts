@@ -1,9 +1,9 @@
 import { generatedProjects } from "~/generated/projects";
 
-import type { ProjectFrontmatter } from "./project-content";
-import type { SupportedLang } from "./site-config";
+import type { SupportedLang } from "../../../lib/site-config";
+import type { ProjectFrontmatter } from "../content/project-content";
 
-export type { ProjectFrontmatter } from "./project-content";
+export type { ProjectFrontmatter } from "../content/project-content";
 
 export interface ProjectItem extends ProjectFrontmatter {
 	slug: string;
