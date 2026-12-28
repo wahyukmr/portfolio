@@ -3,8 +3,11 @@ import { ViewTransition } from "react";
 import { Link, useParams } from "react-router";
 
 import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
+import {
+	getProjectBySlug,
+	getProjectsByLang,
+} from "~/features/projects/data/projects";
 import i18n, { fallbackLng, isSupportedLang, SITE_URL } from "~/lib/i18n";
-import { getProjectBySlug, getProjectsByLang } from "~/lib/projects";
 import { createPageMetadata, getProjectSocialImage } from "~/lib/seo";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 

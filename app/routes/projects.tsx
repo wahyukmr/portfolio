@@ -1,9 +1,9 @@
 import { useParams } from "react-router";
 
 import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
-import { ProjectCard } from "~/components/ui/ProjectCard";
+import { ProjectCard } from "~/features/projects/components/ProjectCard";
+import { getProjectsByLang } from "~/features/projects/data/projects";
 import i18n, { fallbackLng, isSupportedLang, SITE_URL } from "~/lib/i18n";
-import { getProjectsByLang } from "~/lib/projects";
 import { createPageMetadata } from "~/lib/seo";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 

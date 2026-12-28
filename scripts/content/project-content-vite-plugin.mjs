@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { PROJECTS_COLLECTION } from "./collection-registry.mjs";
 import { generateProjectContent } from "./project-content-generator.mjs";
 
 const PROJECT_ROOT = path.resolve(
@@ -43,7 +44,7 @@ export function isRelevantProjectContentEvent(event, changedPath, contentRoot) {
 /** Watch source content during Vite development and regenerate the module. */
 export function projectContentWatcherPlugin({
 	root = PROJECT_ROOT,
-	contentRoot = path.join(root, "app", "content", "projects"),
+	contentRoot = path.join(root, PROJECTS_COLLECTION.sourceDirectory),
 	debounceMs = 180,
 } = {}) {
 	let server;

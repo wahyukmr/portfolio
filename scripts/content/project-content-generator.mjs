@@ -1,8 +1,6 @@
 import {
 	existsSync,
-	lstatSync,
 	mkdirSync,
-	readdirSync,
 	readFileSync,
 	realpathSync,
 	renameSync,
@@ -16,8 +14,9 @@ import { fileURLToPath } from "node:url";
 import {
 	parseProjectMarkdown,
 	renderProjectMarkdown,
-} from "../../app/lib/project-content.ts";
-import { SUPPORTED_LANGS } from "../../app/lib/site-config.ts";
+} from "../../app/features/projects/content/project-content.ts";
+import { discoverLocalizedContentEntries } from "./collection-discovery.mjs";
+import { PROJECTS_COLLECTION } from "./collection-registry.mjs";
 
 const PROJECT_ROOT = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -30,7 +29,6 @@ const SUPPORTED_IMAGE_EXTENSIONS = new Set([
 	".webp",
 	".avif",
 ]);
-const PROJECT_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COVER_IMPORT_PLACEHOLDER = "__GENERATED_COVER_IMPORT__";
 
 function toPosixPath(value) {
@@ -133,151 +131,66 @@ function writeGeneratedFile(outputFile, source) {
 
 /**
  * Compile all localized project Markdown files into a Vite-compatible module.
- * Paths can be overridden to run the same generator against isolated fixtures.
+ * Filesystem discovery is shared with route generation; project schema and
+ * cover-asset handling remain owned by this feature-specific compiler.
+ * @param {{root?: string, contentRoot?: string, generatedFile?: string}} options
  */
 export function generateProjectContent({
 	root = PROJECT_ROOT,
-	contentRoot = path.join(root, "app", "content", "projects"),
+	contentRoot,
 	generatedFile = path.join(root, "app", "generated", "projects.ts"),
 } = {}) {
-	const absoluteContentRoot = path.resolve(contentRoot);
+	const absoluteContentRoot = path.resolve(
+		contentRoot ?? path.join(root, PROJECTS_COLLECTION.sourceDirectory),
+	);
 	const absoluteGeneratedFile = path.resolve(generatedFile);
 	const generatedDirectory = path.dirname(absoluteGeneratedFile);
-
-	if (!existsSync(absoluteContentRoot)) {
-		throw new Error(
-			`Project content directory not found: ${absoluteContentRoot}`,
-		);
-	}
-
-	const contentRootStats = lstatSync(absoluteContentRoot);
-	if (!contentRootStats.isDirectory() || contentRootStats.isSymbolicLink()) {
-		throw new Error(
-			`Project content root must be a real directory: ${absoluteContentRoot}`,
-		);
-	}
-
-	const contentEntries = readdirSync(absoluteContentRoot, {
-		withFileTypes: true,
+	const localizedEntries = discoverLocalizedContentEntries({
+		root,
+		collection: PROJECTS_COLLECTION,
+		contentRoot: absoluteContentRoot,
 	});
-	const linkedProjectDirectories = contentEntries.filter((entry) =>
-		entry.isSymbolicLink(),
-	);
-	if (linkedProjectDirectories.length > 0) {
-		throw new Error(
-			"Project content directories must not be symbolic links: " +
-				linkedProjectDirectories.map((entry) => entry.name).join(", "),
-		);
-	}
-
-	const projectDirectories = contentEntries
-		.filter((entry) => entry.isDirectory())
-		.map((entry) => entry.name)
-		.sort();
-
-	if (projectDirectories.length === 0) {
-		throw new Error("No project content directories were found.");
-	}
 
 	const imports = [];
 	const projects = [];
 	const coverImports = new Map();
 
-	for (const slug of projectDirectories) {
-		if (!PROJECT_SLUG_PATTERN.test(slug)) {
-			throw new Error(`Invalid project directory name: ${slug}`);
-		}
-
-		const projectDirectory = path.join(absoluteContentRoot, slug);
-		const markdownEntries = readdirSync(projectDirectory, {
-			withFileTypes: true,
-		}).filter((entry) => path.extname(entry.name).toLowerCase() === ".md");
-		const linkedMarkdownFiles = markdownEntries.filter(
-			(entry) =>
-				entry.isSymbolicLink() &&
-				!SUPPORTED_LANGS.some((lang) => entry.name === `${lang}.md`),
+	for (const entry of localizedEntries) {
+		const { slug, locale: lang, filePath: markdownPath } = entry;
+		const rawMarkdown = readFileSync(markdownPath, "utf8");
+		const { data, content } = parseProjectMarkdown(rawMarkdown, markdownPath);
+		const coverPath = resolveCover(
+			absoluteContentRoot,
+			slug,
+			data.cover,
+			markdownPath,
 		);
-		if (linkedMarkdownFiles.length > 0) {
-			throw new Error(
-				`Project Markdown files must not be symbolic links in ${slug}: ` +
-					linkedMarkdownFiles.map((entry) => entry.name).join(", "),
-			);
-		}
-		const nonFileMarkdownEntries = markdownEntries.filter(
-			(entry) => !entry.isFile() && !entry.isSymbolicLink(),
-		);
-		if (nonFileMarkdownEntries.length > 0) {
-			throw new Error(
-				`Project Markdown entries must be regular files in ${slug}: ` +
-					nonFileMarkdownEntries.map((entry) => entry.name).join(", "),
-			);
-		}
-		const markdownFiles = markdownEntries
-			.filter((entry) => entry.isFile())
-			.map((entry) => entry.name);
-		const unsupportedMarkdown = markdownFiles.filter(
-			(fileName) => !SUPPORTED_LANGS.some((lang) => fileName === `${lang}.md`),
-		);
+		let coverImportName;
 
-		if (unsupportedMarkdown.length > 0) {
-			throw new Error(
-				`Unsupported project language file(s) in ${slug}: ` +
-					unsupportedMarkdown.join(", "),
+		if (coverPath) {
+			const relativeImportPath = toPosixPath(
+				path.relative(generatedDirectory, coverPath),
 			);
-		}
-
-		for (const lang of SUPPORTED_LANGS) {
-			const markdownPath = path.join(projectDirectory, `${lang}.md`);
-			let markdownStats;
-			try {
-				markdownStats = lstatSync(markdownPath);
-			} catch (error) {
-				if (error?.code === "ENOENT") {
-					throw new Error(`Missing ${lang}.md for project ${slug}.`);
-				}
-				throw error;
-			}
-			if (!markdownStats.isFile()) {
-				throw new Error(
-					`Project Markdown must be a regular file (symlinks are not allowed): ${markdownPath}`,
+			const importPath = `${relativeImportPath}?url`;
+			if (!coverImports.has(importPath)) {
+				coverImportName = `projectCover${coverImports.size}`;
+				coverImports.set(importPath, coverImportName);
+				imports.push(
+					`import ${coverImportName} from ${JSON.stringify(importPath)};`,
 				);
+			} else {
+				coverImportName = coverImports.get(importPath);
 			}
-
-			const rawMarkdown = readFileSync(markdownPath, "utf8");
-			const { data, content } = parseProjectMarkdown(rawMarkdown, markdownPath);
-			const coverPath = resolveCover(
-				absoluteContentRoot,
-				slug,
-				data.cover,
-				markdownPath,
-			);
-			let coverImportName;
-
-			if (coverPath) {
-				const relativeImportPath = toPosixPath(
-					path.relative(generatedDirectory, coverPath),
-				);
-				const importPath = `${relativeImportPath}?url`;
-				if (!coverImports.has(importPath)) {
-					coverImportName = `projectCover${coverImports.size}`;
-					coverImports.set(importPath, coverImportName);
-					imports.push(
-						`import ${coverImportName} from ${JSON.stringify(importPath)};`,
-					);
-				} else {
-					coverImportName = coverImports.get(importPath);
-				}
-			}
-
-			projects.push({
-				...data,
-				slug,
-				lang,
-				...(coverImportName ? { coverUrl: COVER_IMPORT_PLACEHOLDER } : {}),
-				htmlContent: renderProjectMarkdown(content, markdownPath),
-				__coverImportName: coverImportName,
-			});
 		}
+
+		projects.push({
+			...data,
+			slug,
+			lang,
+			...(coverImportName ? { coverUrl: COVER_IMPORT_PLACEHOLDER } : {}),
+			htmlContent: renderProjectMarkdown(content, markdownPath),
+			__coverImportName: coverImportName,
+		});
 	}
 
 	const projectSource = projects
@@ -287,7 +200,7 @@ export function generateProjectContent({
 		.join(",\n");
 	const source = [
 		"/* This file is generated by scripts/commands/generate-project-content.mjs. Do not edit. */",
-		'import type { ProjectItem } from "../lib/projects";',
+		'import type { ProjectItem } from "../features/projects/data/projects";',
 		...imports,
 		"",
 		"export const generatedProjects: ProjectItem[] = [",

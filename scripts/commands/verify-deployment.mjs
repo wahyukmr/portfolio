@@ -10,6 +10,11 @@ import {
 	SUPPORTED_LANGS,
 } from "../../app/lib/site-config.ts";
 import {
+	discoverLocalizedContentEntries,
+	expandLocalizedCollectionPaths,
+} from "../content/collection-discovery.mjs";
+import { CONTENT_COLLECTIONS } from "../content/collection-registry.mjs";
+import {
 	decodeXml,
 	expectedSocialImagePath,
 	parseJsonLd,
@@ -21,7 +26,6 @@ const ROOT = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
 	"../..",
 );
-const PROJECTS_DIR = path.join(ROOT, "app", "content", "projects");
 const OUTPUT_ASSETS_DIR = path.join(ROOT, "build", "client", "assets");
 const TIMEOUT_MS = 20_000;
 
@@ -34,33 +38,6 @@ function printUsage() {
 		`Canonical URLs are expected to remain on ${PRODUCTION_SITE_URL}.`,
 	];
 	console.log(lines.join("\n"));
-}
-
-function getProjectSlugs() {
-	if (!existsSync(PROJECTS_DIR)) {
-		throw new Error(`Project directory is missing: ${PROJECTS_DIR}`);
-	}
-
-	const entries = readdirSync(PROJECTS_DIR, { withFileTypes: true });
-	const slugs = entries
-		.filter((entry) => entry.isDirectory())
-		.map((entry) => entry.name)
-		.sort((a, b) => a.localeCompare(b));
-
-	if (slugs.length === 0) {
-		throw new Error("No project content directories were found.");
-	}
-
-	for (const slug of slugs) {
-		for (const lang of SUPPORTED_LANGS) {
-			const filePath = path.join(PROJECTS_DIR, slug, `${lang}.md`);
-			if (!existsSync(filePath)) {
-				throw new Error(`Missing ${lang}.md for project "${slug}".`);
-			}
-		}
-	}
-
-	return slugs;
 }
 
 function getMetaValues(html, keyName, keyValue) {
@@ -132,14 +109,31 @@ async function main() {
 		}
 	}
 
-	const projectSlugs = getProjectSlugs();
-	const indexableRoutes = [];
+	const indexableRouteSet = new Set();
 	for (const lang of SUPPORTED_LANGS) {
-		indexableRoutes.push(`/${lang}`, `/${lang}/about`, `/${lang}/projects`);
-		for (const slug of projectSlugs) {
-			indexableRoutes.push(`/${lang}/projects/${slug}`);
+		indexableRouteSet.add(`/${lang}`);
+		indexableRouteSet.add(`/${lang}/about`);
+		for (const collection of CONTENT_COLLECTIONS) {
+			indexableRouteSet.add(collection.indexRoutePath.replace(":lang", lang));
 		}
 	}
+
+	for (const collection of CONTENT_COLLECTIONS) {
+		const entries = discoverLocalizedContentEntries({
+			root: ROOT,
+			collection,
+		});
+		for (const routePath of expandLocalizedCollectionPaths({
+			collection,
+			entries,
+		})) {
+			indexableRouteSet.add(routePath);
+		}
+	}
+
+	const indexableRoutes = [...indexableRouteSet].sort((a, b) =>
+		a.localeCompare(b),
+	);
 
 	for (const routePath of ["/", ...indexableRoutes]) {
 		const result = await request(routePath);

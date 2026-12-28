@@ -11,8 +11,9 @@ import {
 	SUPPORTED_LANGS,
 } from "./app/lib/site-config.ts";
 import routes from "./app/routes";
+import { CONTENT_COLLECTIONS } from "./scripts/content/collection-registry.mjs";
+import { buildPrerenderPaths } from "./scripts/content/prerender-routes.mjs";
 
-const PROJECTS_DIR = path.join(process.cwd(), "app", "content", "projects");
 const OUTPUT_DIR = path.join(process.cwd(), "build", "client");
 const SITEMAP_PATH = path.join(OUTPUT_DIR, "sitemap.xml");
 const ROBOTS_PATH = path.join(OUTPUT_DIR, "robots.txt");
@@ -31,13 +32,7 @@ if (isNetlifyBuild && !process.env.URL) {
 	);
 }
 
-const REQUIRED_ROUTE_TEMPLATES = [
-	"/",
-	"/:lang",
-	"/:lang/about",
-	"/:lang/projects",
-	"/:lang/projects/:slug",
-];
+const REQUIRED_STATIC_ROUTE_TEMPLATES = ["/", "/:lang", "/:lang/about"];
 
 function extractRouteTemplates(
 	entries: RouteConfigEntry[],
@@ -63,103 +58,13 @@ function extractRouteTemplates(
 	return templates;
 }
 
-function getProjectSlugs(): string[] {
-	if (!fs.existsSync(PROJECTS_DIR)) {
-		throw new Error(`Project content directory is missing: ${PROJECTS_DIR}`);
-	}
-
-	const slugs = fs
-		.readdirSync(PROJECTS_DIR, { withFileTypes: true })
-		.filter((entry) => entry.isDirectory())
-		.map((entry) => entry.name)
-		.sort((a, b) => a.localeCompare(b));
-
-	if (slugs.length === 0) {
-		throw new Error(
-			`No project directories found in ${PROJECTS_DIR}. Add at least one published project or update the prerender policy explicitly.`,
-		);
-	}
-
-	for (const slug of slugs) {
-		if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-			throw new Error(`Invalid project directory name: "${slug}".`);
-		}
-
-		for (const lang of SUPPORTED_LANGS) {
-			const contentPath = path.join(PROJECTS_DIR, slug, `${lang}.md`);
-			if (!fs.existsSync(contentPath)) {
-				throw new Error(
-					`Project "${slug}" is missing its required ${lang}.md content file: ${contentPath}`,
-				);
-			}
-		}
-	}
-
-	return slugs;
-}
-
 function getAllPrerenderPaths(): string[] {
-	const templates = extractRouteTemplates(routes);
-	const templateSet = new Set(templates);
-
-	for (const requiredTemplate of REQUIRED_ROUTE_TEMPLATES) {
-		if (!templateSet.has(requiredTemplate)) {
-			throw new Error(
-				`Required prerender route template is missing: ${requiredTemplate}`,
-			);
-		}
-	}
-
-	const projectSlugs = getProjectSlugs();
-	const resolvedPaths = new Set<string>();
-
-	for (const template of templates) {
-		const parameterNames = [...template.matchAll(/:([A-Za-z0-9_]+)/g)].map(
-			(match) => match[1],
-		);
-		const unsupportedParameters = parameterNames.filter(
-			(name) => name !== "lang" && name !== "slug",
-		);
-
-		if (unsupportedParameters.length > 0) {
-			throw new Error(
-				`Prerender route contains unsupported parameter(s) in "${template}": ${unsupportedParameters.join(", ")}`,
-			);
-		}
-
-		if (parameterNames.includes("slug") && !parameterNames.includes("lang")) {
-			throw new Error(
-				`Dynamic project route must include :lang: "${template}"`,
-			);
-		}
-
-		if (parameterNames.includes("slug")) {
-			for (const slug of projectSlugs) {
-				for (const lang of SUPPORTED_LANGS) {
-					resolvedPaths.add(
-						template.replace(":lang", lang).replace(":slug", slug),
-					);
-				}
-			}
-			continue;
-		}
-
-		if (parameterNames.includes("lang")) {
-			for (const lang of SUPPORTED_LANGS) {
-				resolvedPaths.add(template.replace(":lang", lang));
-			}
-			continue;
-		}
-
-		if (parameterNames.length === 0) {
-			resolvedPaths.add(template);
-		}
-	}
-
-	return [...resolvedPaths].sort((a, b) => {
-		if (a === "/") return -1;
-		if (b === "/") return 1;
-		return a.localeCompare(b);
+	return buildPrerenderPaths({
+		root: process.cwd(),
+		routeTemplates: extractRouteTemplates(routes),
+		requiredStaticRouteTemplates: REQUIRED_STATIC_ROUTE_TEMPLATES,
+		collections: CONTENT_COLLECTIONS,
+		supportedLocales: SUPPORTED_LANGS,
 	});
 }
 
@@ -173,9 +78,12 @@ function escapeXml(value: string): string {
 }
 
 function getLocalizedPath(routePath: string, lang: string): string | undefined {
-	const match = routePath.match(/^\/(?:en|id)(\/.*)?$/);
-	if (!match) return undefined;
-	return `/${lang}${match[1] ?? ""}`;
+	const [, routeLocale, ...remainingSegments] = routePath.split("/");
+	if (!SUPPORTED_LANGS.some((supportedLang) => supportedLang === routeLocale)) {
+		return undefined;
+	}
+	const suffix = remainingSegments.join("/");
+	return suffix ? `/${lang}/${suffix}` : `/${lang}`;
 }
 
 function generateSitemapXml(paths: string[]): string {
