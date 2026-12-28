@@ -151,6 +151,9 @@ test.describe("navigation and responsive behavior", () => {
 	test("does not introduce horizontal overflow across locales, listings, and project details", async ({
 		page,
 	}) => {
+		// This route/viewport matrix can exceed the default on software-rendered runners.
+		test.setTimeout(60_000);
+
 		const responsiveRoutes = [
 			"/en",
 			"/id",
@@ -433,6 +436,10 @@ test.describe("navigation and responsive behavior", () => {
 	}) => {
 		await page.setViewportSize({ width: 1440, height: 1000 });
 		await page.addInitScript(() => {
+			Object.defineProperty(document, "startViewTransition", {
+				configurable: true,
+				value: undefined,
+			});
 			Object.defineProperty(navigator, "onLine", {
 				configurable: true,
 				value: false,

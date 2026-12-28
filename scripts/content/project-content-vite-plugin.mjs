@@ -49,6 +49,7 @@ export function projectContentWatcherPlugin({
 	let server;
 	let debounceTimer;
 	let closeServerListener;
+	let serverListeningListener;
 	let disposed = false;
 	const pendingChanges = new Map();
 	const watchedListeners = [];
@@ -59,6 +60,10 @@ export function projectContentWatcherPlugin({
 		debounceTimer = undefined;
 		pendingChanges.clear();
 		if (server) {
+			if (serverListeningListener) {
+				server.httpServer?.off("listening", serverListeningListener);
+				serverListeningListener = undefined;
+			}
 			for (const { eventName, listener } of watchedListeners) {
 				server.watcher.off(eventName, listener);
 			}
@@ -116,7 +121,6 @@ export function projectContentWatcherPlugin({
 		apply: "serve",
 		configureServer(viteServer) {
 			server = viteServer;
-			server.watcher.add(contentRoot);
 
 			for (const eventName of WATCH_EVENTS) {
 				// Chokidar emits the changed path as the first callback argument.
@@ -129,6 +133,18 @@ export function projectContentWatcherPlugin({
 				"[project-content] Watching Markdown files and project " +
 					"cover assets. Changes are regenerated automatically.",
 			);
+
+			const startWatching = () => {
+				serverListeningListener = undefined;
+				if (!disposed) server.watcher.add(contentRoot);
+			};
+			if (server.httpServer && !server.httpServer.listening) {
+				serverListeningListener = startWatching;
+				server.httpServer.once("listening", startWatching);
+			} else {
+				startWatching();
+			}
+
 			closeServerListener = cleanup;
 			server.httpServer?.once("close", closeServerListener);
 		},

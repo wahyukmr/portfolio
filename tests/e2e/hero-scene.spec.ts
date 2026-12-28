@@ -233,6 +233,12 @@ test.describe("Nexus Operator hero", () => {
 			test.skip(true, "The Playwright browser does not provide WebGL 2.");
 		}
 
+		await page.addInitScript(() => {
+			Object.defineProperty(document, "startViewTransition", {
+				configurable: true,
+				value: undefined,
+			});
+		});
 		await page.setViewportSize({ width: 1440, height: 1000 });
 		await page.goto("/en", {
 			waitUntil: "domcontentloaded",

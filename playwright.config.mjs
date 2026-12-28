@@ -11,7 +11,7 @@ export default defineConfig({
 	forbidOnly: isCI,
 	failOnFlakyTests: isCI,
 	retries: isCI ? 2 : 0,
-	workers: isCI ? 1 : 2,
+	workers: isCI || process.platform === "win32" ? 1 : 2,
 	reporter: isCI
 		? [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]]
 		: "list",
