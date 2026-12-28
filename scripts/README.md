@@ -2,6 +2,17 @@
 
 This directory contains Node-side tooling for the repository. It is separate from `app/` because these modules operate on files, build artifacts, HTTP responses, and development-server lifecycle rather than browser UI.
 
+## Single source of truth
+
+`commands/` is the only location for executable repository CLI entry points. The
+commands exposed to developers and CI are defined in the root `package.json`
+and invoke files under `scripts/commands/`. Do not add root-level executable
+files, legacy copies, or compatibility wrappers under `scripts/`.
+
+Place reusable, side-effect-limited logic in `lib/` and content compilation or
+watcher logic in `content/`. Commands should orchestrate those modules rather
+than reimplementing their behavior. Tests for shared logic belong in `tests/`.
+
 ## Layout
 
 - `commands/` contains executable CLI entry points. Keep these thin: parse process inputs, call reusable modules, report results, and set a non-zero exit status on failure.
