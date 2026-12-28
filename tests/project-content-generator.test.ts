@@ -103,11 +103,14 @@ function readGenerated(root: string) {
 	);
 }
 
-function setupWatcher(fixture: ProjectFixture, { debounceMs = 180 } = {}) {
+function setupWatcher(
+	fixture: ProjectFixture,
+	{ debounceMs = 180, listening = true } = {},
+) {
 	const watcher = Object.assign(new EventEmitter(), {
 		add: vi.fn(),
 	});
-	const httpServer = new EventEmitter();
+	const httpServer = Object.assign(new EventEmitter(), { listening });
 
 	const reloadMessages: unknown[] = [];
 	const infoMessages: string[] = [];
@@ -535,8 +538,14 @@ describe("project content watcher with a real Vite server", () => {
 
 		try {
 			await viteServer.listen();
-
-			await new Promise((resolve) => setTimeout(resolve, 150));
+			await vi.waitFor(
+				() => {
+					expect(
+						viteServer.watcher.getWatched()[fixture.projectRoot],
+					).toContain("en.md");
+				},
+				{ timeout: 5_000, interval: 25 },
+			);
 
 			const reloadSpy = vi.spyOn(viteServer.ws, "send");
 			writeProjectMarkdown(
@@ -613,6 +622,15 @@ describe("project content watcher lifecycle and recovery", () => {
 		expect(server.watcher.add).toHaveBeenCalledWith(fixture.contentRoot);
 		for (const event of ["add", "change", "unlink", "addDir", "unlinkDir"])
 			expect(server.watcher.listenerCount(event)).toBe(1);
+	});
+
+	it("starts watching the content root when the Vite HTTP server begins listening", () => {
+		const fixture = createTemporaryProject();
+		const server = setupWatcher(fixture, { listening: false });
+
+		expect(server.watcher.add).not.toHaveBeenCalled();
+		server.httpServer.emit("listening");
+		expect(server.watcher.add).toHaveBeenCalledWith(fixture.contentRoot);
 	});
 
 	it("debounces a burst of Markdown edits into one generation and one reload", async () => {
