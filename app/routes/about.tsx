@@ -9,8 +9,10 @@ import {
 import { Link, useParams } from "react-router";
 
 import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
-import i18n, { fallbackLng, isSupportedLang, SITE_URL } from "~/lib/i18n";
+import i18n from "~/lib/i18n";
+import { DEFAULT_LANG, isSupportedLang } from "~/lib/locale-config";
 import { createPageMetadata } from "~/lib/seo";
+import { SITE_URL } from "~/lib/site-origin";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 import type { Route } from "./+types/about";
@@ -18,11 +20,11 @@ import type { Route } from "./+types/about";
 const practiceIcons = [Code2, Braces, Database, Layers3, ShieldCheck];
 
 export function meta({ params }: Route.MetaArgs) {
-	const activeLang = isSupportedLang(params.lang) ? params.lang : fallbackLng;
-	const t = i18n.getFixedT(activeLang);
+	const activeLang = isSupportedLang(params.lang) ? params.lang : DEFAULT_LANG;
+	const t = i18n.getFixedT(activeLang, "about");
 	return createPageMetadata({
-		title: t("meta.aboutTitle"),
-		description: t("meta.aboutDescription"),
+		title: t("meta.title"),
+		description: t("meta.description"),
 		siteUrl: SITE_URL,
 		lang: activeLang,
 		robots: isSupportedLang(params.lang)
@@ -33,8 +35,8 @@ export function meta({ params }: Route.MetaArgs) {
 
 export default function AboutPage() {
 	const { lang } = useParams();
-	const { t } = useLocaleTranslation();
-	const activeLang = isSupportedLang(lang) ? lang : fallbackLng;
+	const { t } = useLocaleTranslation("about");
+	const activeLang = isSupportedLang(lang) ? lang : DEFAULT_LANG;
 	const beliefs = t("about.beliefs", { returnObjects: true }) as string[];
 	const practiceAreas = t("about.practiceAreas", {
 		returnObjects: true,

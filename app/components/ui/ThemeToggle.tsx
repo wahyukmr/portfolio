@@ -5,7 +5,7 @@ import { useLocaleTranslation } from "~/lib/use-locale-translation";
 import { useTheme } from "../providers/ThemeProvider";
 
 export function ThemeToggle() {
-	const { t } = useLocaleTranslation();
+	const { t } = useLocaleTranslation("common");
 	const { theme, setThemePreference } = useTheme();
 
 	if (theme === null) {

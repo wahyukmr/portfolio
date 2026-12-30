@@ -63,16 +63,6 @@ export function decodeXml(value) {
 	);
 }
 
-export function expectedSocialImagePath(routePath) {
-	if (routePath.endsWith("/projects/cooknify")) {
-		return "/social/cooknify-case-study-v1.jpg";
-	}
-	if (routePath.endsWith("/projects/ecommerce-analytics-dashboard")) {
-		return "/social/ecommerce-analytics-dashboard-case-study-v1.jpg";
-	}
-	return "/social/rose-signal-v1.png";
-}
-
 /** Return the sole JSON-LD payload when the document contains exactly one. */
 export function parseJsonLd(html) {
 	const scripts = [];

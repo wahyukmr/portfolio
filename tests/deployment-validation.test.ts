@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
 	decodeXml,
-	expectedSocialImagePath,
 	parseJsonLd,
 	resolveDeploymentOrigin,
 } from "../scripts/lib/deployment-validation.mjs";
@@ -53,18 +52,6 @@ describe("deployment validation helpers", () => {
 
 	it("decodes the five predefined XML entities exactly once", () => {
 		expect(decodeXml("&amp;&lt;&gt;&quot;&apos;&amp;lt;")).toBe(`&<>"'&lt;`);
-	});
-
-	it("selects the project-specific social preview asset", () => {
-		expect(expectedSocialImagePath("/en/projects/cooknify")).toBe(
-			"/social/cooknify-case-study-v1.jpg",
-		);
-		expect(
-			expectedSocialImagePath("/id/projects/ecommerce-analytics-dashboard"),
-		).toBe("/social/ecommerce-analytics-dashboard-case-study-v1.jpg");
-		expect(expectedSocialImagePath("/en/about")).toBe(
-			"/social/rose-signal-v1.png",
-		);
 	});
 
 	it("parses one JSON-LD block regardless of attribute order or quote style", () => {

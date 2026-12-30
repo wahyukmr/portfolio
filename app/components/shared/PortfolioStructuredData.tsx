@@ -1,4 +1,4 @@
-import { SITE_URL } from "~/lib/i18n";
+import { SITE_URL } from "~/lib/site-origin";
 
 const structuredData = {
 	"@context": "https://schema.org",

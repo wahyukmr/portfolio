@@ -2,15 +2,17 @@ import { useEffect, ViewTransition } from "react";
 import { Outlet, useLocation, useParams } from "react-router";
 
 import { ContactCta } from "~/components/shared/ContactCta";
-import { HeroSceneStatusProvider } from "~/components/three/HeroSceneStatus";
-import { PersistentHeroSceneHost } from "~/components/three/PersistentHeroSceneHost";
 import { Navbar } from "~/components/ui/Navbar";
 import {
-	fallbackLng,
+	HeroSceneStatusProvider,
+	PersistentHeroSceneHost,
+} from "~/features/home";
+import {
+	getLocalizedPathAlternates,
 	isSupportedLang,
-	SITE_URL,
-	supportedLngs,
-} from "~/lib/i18n";
+	SUPPORTED_LANGS,
+} from "~/lib/locale-config";
+import { SITE_URL } from "~/lib/site-origin";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 import NotFoundRoute from "./not-found";
@@ -18,11 +20,9 @@ import NotFoundRoute from "./not-found";
 export default function LangLayout() {
 	const { lang } = useParams();
 	const location = useLocation();
-	const { t } = useLocaleTranslation();
-	const isValidLang = isSupportedLang(lang);
-
+	const { t } = useLocaleTranslation("common");
 	useEffect(() => {
-		if (!isValidLang || !lang) return;
+		if (!isSupportedLang(lang)) return;
 
 		document.documentElement.lang = lang;
 
@@ -31,9 +31,9 @@ export default function LangLayout() {
 		} catch {
 			// Storage may be unavailable; the active route remains usable.
 		}
-	}, [isValidLang, lang]);
+	}, [lang]);
 
-	if (!isValidLang || !lang) {
+	if (!isSupportedLang(lang)) {
 		return <NotFoundRoute />;
 	}
 
@@ -41,26 +41,27 @@ export default function LangLayout() {
 		location.pathname.length > 1
 			? location.pathname.replace(/\/+$/, "")
 			: location.pathname;
-	const restPath = normalizedPathname.replace(new RegExp(`^/${lang}`), "");
-	const isHomeRoute = restPath === "" || restPath === "/";
+	const localizedPaths = getLocalizedPathAlternates(normalizedPathname);
+	const canonicalPath = localizedPaths[lang];
+	const isHomeRoute = canonicalPath === `/${lang}`;
 
 	return (
 		<>
-			<link rel="canonical" href={`${SITE_URL}/${lang}${restPath}`} />
-			{supportedLngs.map((language) => (
+			<link rel="canonical" href={`${SITE_URL}${canonicalPath}`} />
+			{SUPPORTED_LANGS.map((language) => (
 				<link
 					key={language}
 					rel="alternate"
 					hrefLang={language}
-					href={`${SITE_URL}/${language}${restPath}`}
+					href={`${SITE_URL}${localizedPaths[language]}`}
 				/>
 			))}
 			<link
 				rel="alternate"
 				hrefLang="x-default"
-				href={`${SITE_URL}/${fallbackLng}${restPath}`}
+				href={`${SITE_URL}${localizedPaths.xDefault}`}
 			/>
-			<meta property="og:url" content={`${SITE_URL}${normalizedPathname}`} />
+			<meta property="og:url" content={`${SITE_URL}${canonicalPath}`} />
 
 			<HeroSceneStatusProvider>
 				<div className="flex min-h-screen flex-col pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">

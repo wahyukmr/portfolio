@@ -1,12 +1,13 @@
 import { Link, useParams } from "react-router";
 
-import i18n, { fallbackLng, isSupportedLang } from "~/lib/i18n";
+import i18n from "~/lib/i18n";
+import { DEFAULT_LANG, isSupportedLang } from "~/lib/locale-config";
 
 import type { Route } from "./+types/not-found";
 
 export function meta({ params }: Route.MetaArgs) {
-	const activeLang = isSupportedLang(params.lang) ? params.lang : fallbackLng;
-	const t = i18n.getFixedT(activeLang);
+	const activeLang = isSupportedLang(params.lang) ? params.lang : DEFAULT_LANG;
+	const t = i18n.getFixedT(activeLang, "common");
 
 	return [
 		{ title: t("meta.notFoundMetaTitle") },
@@ -16,8 +17,8 @@ export function meta({ params }: Route.MetaArgs) {
 
 export default function NotFoundRoute() {
 	const { lang } = useParams();
-	const activeLang = isSupportedLang(lang) ? lang : fallbackLng;
-	const t = i18n.getFixedT(activeLang);
+	const activeLang = isSupportedLang(lang) ? lang : DEFAULT_LANG;
+	const t = i18n.getFixedT(activeLang, "common");
 
 	return (
 		<section className="mx-auto flex max-w-xl flex-col items-center py-16 text-center sm:py-24">

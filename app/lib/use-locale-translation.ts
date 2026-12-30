@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
-import { fallbackLng, isSupportedLang } from "./i18n";
+import type { I18nNamespace } from "./i18n";
+import { DEFAULT_LANG, isSupportedLang } from "./locale-config";
 
-export function useLocaleTranslation() {
+export function useLocaleTranslation(namespace: I18nNamespace = "common") {
 	const { lang } = useParams();
-	const activeLang = isSupportedLang(lang) ? lang : fallbackLng;
+	const activeLang = isSupportedLang(lang) ? lang : DEFAULT_LANG;
 
-	return useTranslation("common", { lng: activeLang });
+	return useTranslation(namespace, { lng: activeLang });
 }

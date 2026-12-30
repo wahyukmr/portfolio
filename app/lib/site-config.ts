@@ -1,12 +1,4 @@
-export const SUPPORTED_LANGS = ["en", "id"] as const;
-export type SupportedLang = (typeof SUPPORTED_LANGS)[number];
-
-export const DEFAULT_LANG: SupportedLang = "en";
 export const PRODUCTION_SITE_URL = "https://wahyukmr.netlify.app";
-
-export function isSupportedLang(value?: string): value is SupportedLang {
-	return Boolean(value && SUPPORTED_LANGS.includes(value as SupportedLang));
-}
 
 export function normalizeSiteUrl(value?: string): string | undefined {
 	const candidate = value?.trim();
@@ -69,19 +61,4 @@ export function resolveSiteUrl(options: {
 	}
 
 	return normalizedUrl;
-}
-
-export function resolveInitialLanguage(
-	preferredLanguage?: string | null,
-	browserLanguage?: string | null,
-): SupportedLang {
-	if (preferredLanguage && isSupportedLang(preferredLanguage)) {
-		return preferredLanguage;
-	}
-
-	if (browserLanguage) {
-		return browserLanguage.toLowerCase().startsWith("id") ? "id" : "en";
-	}
-
-	return DEFAULT_LANG;
 }
