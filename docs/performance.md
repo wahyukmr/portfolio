@@ -84,7 +84,7 @@ The following values belong to earlier source snapshots and are retained only as
 
 ## Build-time project-content generation
 
-`scripts/commands/generate-project-content.mjs` validates both locales, renders Markdown bodies, resolves cover assets, and writes `app/generated/projects.ts` before development, typecheck, and production build commands. The browser consumes generated records; `marked`, `yaml`, and `zod` are development dependencies and are not imported by the client runtime. This is a source-level improvement, not a quantified performance result by itself.
+`scripts/commands/generate-project-content.mjs` validates both locales, renders Markdown bodies, resolves cover assets, and writes two generated artifacts before development, typecheck, and production build commands. `app/generated/projects.ts` contains lightweight summary records; `app/generated/project-bodies.ts` contains long-form rendered HTML and is imported only through the Projects detail entry point. The browser consumes generated records; `marked`, `yaml`, and `zod` are development dependencies and are not imported by the client runtime. The split is a source-level dependency improvement, not a quantified bundle-size result by itself. A fresh production build and route-chunk comparison are required before claiming a measured performance gain.
 
 ## Review approach and evidence gaps
 

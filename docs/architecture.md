@@ -26,31 +26,44 @@ Node.js is pinned to `24.22.1` in `.nvmrc` and `.node-version`. npm is pinned to
 | Location                                          | Responsibility                                                                                                                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app/root.tsx`                                    | HTML document shell, metadata slots, shared providers, global links, and route error boundary.                                                 |
-| `app/routes.ts`                                   | Route tree for the language selector, locale layout, content pages, project details, and not-found routes.                                     |
-| `app/routes/*.tsx`                                | Page-level metadata and composition for Home, About, Projects, project details, redirects, and not-found states.                               |
-| `app/components/providers/ThemeProvider.tsx`      | Root-level theme preference store and synchronization with browser storage and system preference.                                              |
-| `app/components/ui/`                              | Cross-feature presentation primitives such as navigation and theme control.                                                                    |
-| `app/components/three/`                           | Isolated hero visual, procedural scene, eligibility gate, and WebGL failure handling.                                                          |
-| `app/lib/i18n.ts` and `use-locale-translation.ts` | Translation resources and locale-aware React translation access.                                                                               |
-| `app/lib/site-config.ts`                          | Supported locales, initial language selection, and canonical site-origin validation.                                                           |
-| `app/lib/content/markdown.ts`                     | Collection-neutral YAML frontmatter parsing and constrained Markdown-to-HTML rendering.                                                        |
+| `app/routes.ts`                                   | Compact route tree for the language selector, locale layout, content pages, project details, and not-found routes.                             |
+| `app/routes/*.tsx`                                | Route adapters: page metadata, parameter handling, and composition through public feature entry points.                                        |
+| `app/components/providers/ThemeProvider.tsx`      | Root-level theme preference UI integration over the disposable external theme store.                                                           |
+| `app/components/providers/theme-store.ts`         | Browser theme state, storage/media synchronization, and explicit initialize/dispose lifecycle.                                                 |
+| `app/components/ui/`                              | Site-level presentation such as responsive navigation and theme control.                                                                       |
+| `app/components/shared/`                          | Site-wide shared presentation and structured data that do not depend on individual features.                                                   |
+| `app/features/home/`                              | Home capability evidence mapping and the Home-owned Nexus Operator hero subsystem.                                                             |
+| `app/features/home/hero-scene/hooks/`             | Separate browser eligibility/media subscriptions and anchor/observer/geometry lifecycle.                                                       |
+| `app/features/home/hero-scene/scene-policy.ts`    | Pure hardware, viewport, motion, and network eligibility policy.                                                                               |
+| `app/features/home/hero-scene/scene-layout.ts`    | Pure model framing, persistent canvas geometry, and presentation-state helpers.                                                                |
+| `app/features/home/hero-scene/scene-state.ts`     | Pure reducer for requested, ready, disabled, and failed scene runtime transitions.                                                             |
+| `app/features/projects/index.ts`                  | Public Projects API for cards and lightweight summary queries.                                                                                 |
+| `app/features/projects/detail.ts`                 | Explicit detail-route API; the only feature entry point that exposes rendered long-form case-study content.                                    |
 | `app/features/projects/components/`               | Projects-owned presentation components such as the project card.                                                                               |
 | `app/features/projects/content/`                  | Projects-owned strict Zod schema and adapters between generic Markdown documents and project metadata.                                         |
-| `app/features/projects/data/`                     | Project record types, locale filtering, sorting, slug lookup, and Home selection over generated data.                                          |
+| `app/features/projects/data/`                     | Separate summary and detail read models, locale filtering, sorting, slug lookup, and Home selection.                                           |
+| `app/features/projects/seo/`                      | Projects-owned social preview metadata, shared by route metadata and release verifiers.                                                        |
+| `app/lib/locale-config.ts`                        | The single supported-locale type/constants, initial language resolution, and locale-invariant path mapping.                                    |
+| `app/lib/site-config.ts`                          | Production origin constant, origin normalization, and build-time production URL validation.                                                    |
+| `app/lib/site-origin.ts`                          | Runtime import of the canonical build-time origin injected by Vite.                                                                            |
+| `app/lib/i18n.ts` and `use-locale-translation.ts` | i18next initialization, resource registration, and locale-aware React translation access.                                                      |
+| `app/lib/translations/{en,id}.json`               | Locale resources grouped by `common`, `home`, `projects`, and `about` namespaces.                                                              |
+| `app/lib/content/markdown.ts`                     | Collection-neutral YAML frontmatter parsing and constrained Markdown-to-HTML rendering.                                                        |
 | `scripts/content/collection-registry.mjs`         | Build-time registry of published localized collections, their source directories, index/detail route templates, locales, and route parameters. |
 | `scripts/content/collection-discovery.mjs`        | Collection-neutral filesystem validation, localized-entry discovery, and route-path expansion.                                                 |
-| `scripts/content/project-content-generator.mjs`   | Projects-owned compiler that validates metadata, renders HTML, resolves cover assets, and writes the generated TypeScript module.              |
+| `scripts/content/project-content-generator.mjs`   | Projects-owned compiler that validates metadata, renders HTML, resolves cover assets, and emits summary/body modules.                          |
 | `scripts/commands/generate-project-content.mjs`   | CLI entry point for explicit generation and pre-dev/typecheck/build generation.                                                                |
 | `scripts/content/project-content-vite-plugin.mjs` | Development-only watcher that regenerates project data after supported content or cover-asset changes.                                         |
 | `scripts/commands/`                               | Node CLI tasks for build verification, static preview, deployment checks, and profiling.                                                       |
 | `scripts/lib/`                                    | Shared Node helpers with unit tests in `tests/`.                                                                                               |
-| `app/generated/projects.ts`                       | Generated project records and Vite asset imports; ignored by Git and recreated by the generator.                                               |
+| `app/generated/projects.ts`                       | Generated localized ProjectSummary index and Vite cover-asset imports; ignored by Git and recreated by the generator.                          |
+| `app/generated/project-bodies.ts`                 | Generated detail-only HTML body records; imported through the explicit Projects detail API and ignored by Git.                                 |
 | `app/content/projects/`                           | Published EN/ID case-study content and project-local media.                                                                                    |
 | `react-router.config.ts`                          | Static-rendering mode, route-template validation/expansion, collection discovery, sitemap, and robots generation.                              |
 | `netlify.toml`                                    | Static publish directory, build environment, redirect behavior, response headers, and caching rules.                                           |
-| `scripts/` and `tests/`                           | Repository-owned Node tooling and the Vitest/Playwright verification suites; details are in `scripts/README.md`.                               |
+| `tests/`                                          | Vitest unit/integration tests, architecture boundary checks, and Playwright browser specs.                                                     |
 
-The application uses feature ownership for project-specific schema and queries, while collection-neutral Markdown handling and build-time collection discovery live in shared infrastructure. Static project records do not need a global state store or runtime API.
+The application uses feature ownership for project schema, summary/detail read models, and social metadata. Collection-neutral Markdown handling, locale primitives, site-origin configuration, and build-time collection discovery live in shared infrastructure. Feature entry points define what route modules may consume; `tests/architecture-boundaries.test.ts` guards the intended dependency direction. Static project records do not need a global state store or runtime API.
 
 ## Content collection boundaries
 
@@ -75,7 +88,7 @@ A future Blog collection should add a Blog feature with its own schema, compiler
 
 Only `en` and `id` are supported. The root route reads `preferred_lang` from localStorage first, then checks `navigator.language`, and finally falls back to English. An invalid stored value is ignored. The redirect uses client navigation with `replace`; `/` is marked `noindex, nofollow` and is not included in the sitemap.
 
-The locale layout sets the document language and emits locale-aware metadata. The language switcher maps the current route to its equivalent path in the other locale rather than always returning to Home.
+The locale layout sets the document language and emits locale-aware metadata. `app/lib/locale-config.ts` is the single authority for supported locale codes and maps the current route to its equivalent path in the other locale. The current route contract deliberately uses locale-invariant slugs: an English and Indonesian item share the same path suffix. Collection discovery rejects a missing locale partner, and the language switcher, canonical/hreflang metadata, and sitemap reuse the same path helper. Locale-specific slugs are not supported; adding them later requires a per-entry locale-alternate map rather than another string-replacement rule.
 
 ## Static generation
 
@@ -98,7 +111,7 @@ The root language selector is prerendered separately. Published content routes a
 
 Project content is compiled before the application is served or built. The `dev`, `typecheck`, and `build` scripts invoke `scripts/commands/generate-project-content.mjs`. That CLI delegates to the Projects-owned `scripts/content/project-content-generator.mjs` module. Collection-neutral discovery verifies the project folder and EN/ID Markdown file layout; the Projects feature parses its metadata using the strict Zod schema, resolves optional covers inside the same project directory, and renders the Markdown body to HTML.
 
-The generator writes `app/generated/projects.ts`. Cover images are represented by Vite `?url` imports so the normal asset pipeline can fingerprint and optimize them. The generated module is ignored by Git and recreated by the generator; it is not hand-edited. `app/features/projects/data/projects.ts` imports these prepared records and exposes locale-filtered lists, sorting, and slug lookups. The browser receives the rendered HTML and project metadata rather than the YAML parser, Zod schema, and Markdown renderer.
+The generator writes two ignored generated artifacts. `app/generated/projects.ts` contains only `ProjectSummary` metadata and Vite `?url` cover imports. `app/generated/project-bodies.ts` contains the rendered detail HTML keyed by locale and slug. `app/features/projects/data/projects.ts` imports only the summary module and exposes locale-filtered lists, sorting, selection, and slug lookups. `app/features/projects/data/project-details.ts` imports the detail-body module and combines its HTML with the matching summary. The published summary also omits the source-only relative `cover` path; only the resolved `coverUrl` is exposed to runtime consumers. The project detail route resolves the combined record through its React Router loader during prerendering. The `app/features/projects/index.ts` public API intentionally does not re-export detail data; the detail page imports `app/features/projects/detail.ts`, keeping long-form HTML out of Home and Projects listing dependency graphs. The browser receives prepared records rather than the YAML parser, Zod schema, or Markdown renderer.
 
 `app/lib/content/markdown.ts` defines the collection-neutral Markdown boundary. It parses YAML frontmatter into an untyped document record and renders a constrained Markdown subset. `app/features/projects/content/project-content.ts` applies the Projects-specific strict Zod schema and exposes project-named parser/renderer adapters. The shared layer does not know about project status, tags, contribution, cover kinds, or demo/repository URLs.
 
@@ -111,7 +124,7 @@ The shared renderer preserves the existing content safety boundary:
 - images are retained only for HTTP and HTTPS URLs;
 - generated image markup includes alt text and lazy/async decoding attributes.
 
-A generation or validation error stops the CLI command before React Router starts or builds. During development, an invalid edit is logged and the previous valid module remains available until the source is corrected. The initial dev startup, typecheck, and production build regenerate the module automatically.
+A generation or validation error stops the CLI command before React Router starts or builds. Both generated outputs are prepared from the same validated source set; the detail body is written before the summary entry point. During development, an invalid edit is logged and the previous valid outputs remain available until the source is corrected. The initial dev startup, typecheck, and production build regenerate both artifacts automatically.
 
 The exact metadata contract and authoring procedure are documented in [Content authoring](./content-authoring.md).
 
@@ -127,13 +140,13 @@ Navigation links use React Router `NavLink`, preserving active-route semantics f
 
 Theme preference is mounted at the root document layer so it survives route changes and route error rendering. The supported stored preferences are `light`, `dark`, and `system`.
 
-An inline initialization script in `app/root.tsx` reads the stored theme before the page paints and toggles the `.dark` class on `<html>`. `ThemeProvider` then maintains the resolved theme, updates the root class, listens for cross-tab storage changes, and follows operating-system preference changes while the stored preference is `system`.
+An inline initialization script in `app/root.tsx` reads the stored theme before the page paints and toggles the `.dark` class on `<html>`. `ThemeProvider` creates the external store and subscribes to it through `useSyncExternalStore`. The store updates the root class, listens for cross-tab storage changes, follows operating-system preference changes while `system` is selected, and has an explicit idempotent `initialize()` / `dispose()` lifecycle. The provider returns `dispose()` from its effect so observers and global listeners are removed on unmount or development remount.
 
 The theme control is not the source of truth for the DOM class. The store owns the preference; the root class is its rendered state.
 
 ## Hero visual boundary
 
-`HeroVisual` renders the inline SVG first. `PersistentHeroSceneHost`, mounted in `LangLayout` outside the route `Outlet`, lazily requests `HeroSceneCanvas` when the Home visual approaches the viewport. Capable desktop, tablet, and phone viewports can use 3D; a fine pointer only enables subtle cursor response. Viewports up to 1024 CSS pixels use constrained rendering quality, with a farther camera in portrait orientation.
+The Nexus Operator subsystem is owned by `app/features/home/hero-scene/`, not a global technology-specific components folder. Its feature public entry point exposes the visual to Home and the status provider/persistent host to the localized shell. `HeroVisual` renders the inline SVG first. `PersistentHeroSceneHost`, mounted in `LangLayout` outside the route `Outlet`, composes three focused seams: `useHeroSceneEligibility` owns media/capability subscriptions, `useHeroSceneAnchor` owns anchor discovery/observers/geometry/visibility, and `scene-state.ts` owns runtime transitions. Pure policy and geometry remain independently tested. The host remains the route-persistent composition boundary and lazily requests `HeroSceneCanvas` when the Home visual approaches the viewport. Capable desktop, tablet, and phone viewports can use 3D; a fine pointer only enables subtle cursor response. Viewports up to 1024 CSS pixels use constrained rendering quality, with a farther camera in portrait orientation.
 
 Reduced motion, Save-Data, slow 2G, device memory at or below 2 GB, two or fewer logical CPU cores, WebGL unavailability, renderer failure, and context loss retain or restore the static SVG experience. The host keeps a healthy Canvas mounted across Home/Projects navigation, hides it away from Home, and pauses the shared demand-render scheduler. It does not gate same-origin local scene assets on `navigator.onLine`.
 
@@ -143,9 +156,19 @@ The Canvas scene is decorative and hidden from assistive technology. The SVG rem
 
 ## Canonical URLs and search files
 
-`app/lib/site-config.ts` defines the production origin as `https://wahyukmr.netlify.app`. On Netlify builds, the built-in `URL` value must normalize to that same origin or the build fails. Local builds use the production origin by default; `VITE_SITE_URL` is an explicit override for local-origin testing. The code does not use `DEPLOY_URL` or `DEPLOY_PRIME_URL` as canonical origins.
+`app/lib/site-config.ts` owns the production origin (`https://wahyukmr.netlify.app`), origin normalization, and Netlify build validation. `app/lib/site-origin.ts` exposes the origin injected by Vite to runtime metadata and falls back to the same production-origin constant. `app/lib/locale-config.ts` separately owns supported locale identifiers and path alternates; `i18n.ts` initializes translations and does not own deployment configuration. On Netlify builds, the built-in `URL` value must normalize to the production origin or the build fails. Local builds use the production origin by default; `VITE_SITE_URL` is an explicit override for local-origin testing. The code does not use `DEPLOY_URL` or `DEPLOY_PRIME_URL` as canonical origins.
 
 The locale layout emits canonical and alternate language links for indexable pages. The build writes a sitemap containing the localized content routes and their `en`, `id`, and `x-default` relationships. The root language selector and not-found pages are excluded from indexing.
+
+## Translation namespaces
+
+Locale resources live in `app/lib/translations/en.json` and `id.json`, with matching `common`, `home`, `projects`, and `about` namespaces. `common` contains site chrome, accessibility, theme, footer, and shared error text. Each feature namespace owns its editorial page copy and metadata. `app/lib/i18next.d.ts` augments i18next types from the English resource so static namespace/key access is checked by TypeScript. When Blog or Digital Products is implemented, add a feature namespace and corresponding EN/ID resource branches rather than adding its strings to `common`.
+
+## Dependency direction and feature APIs
+
+The intended direction is route adapters → feature public APIs → shared application primitives. `app/lib/**` and site-level components do not import feature or route modules. A feature does not import a route, and a feature-to-feature dependency must use the target feature's explicit public entry point. The Projects feature exposes a summary API from `index.ts` and a deliberate detail API from `detail.ts`; this distinction prevents list routes from importing long-form article data. Node build scripts may use pure feature compiler/schema or metadata modules but must not import browser components or routes.
+
+`tests/architecture-boundaries.test.ts` parses TypeScript, TSX, JavaScript, ESM, and CommonJS source under `app/` and `scripts/`, plus the root build-tool configurations. It checks static imports/re-exports, dynamic `import()`, literal `require()` calls, and TypeScript import types. The rules prevent runtime modules from importing build scripts/configuration, route modules from reaching generated data or feature internals, features from importing routes, another feature's internals, or site-chrome controls, and shared libraries/components from depending on higher application layers. Build configurations may depend only on `app/lib/locale-config.ts`, `app/lib/site-config.ts`, and the declarative `app/routes.ts` route tree. Build scripts may depend only on `app/lib/locale-config.ts`, `app/lib/seo.ts`, `app/lib/site-config.ts`, the pure Projects content adapter, and the pure Projects social-card registry. Browser-oriented shared modules such as i18next initialization and translation hooks are not build dependencies. Negative fixtures exercise forbidden edges; positive fixtures exercise the supported Projects public entries. Treat this test as an architecture guardrail, not a replacement for reviewing runtime dependencies and bundle contents.
 
 ## Static-host behavior and headers
 

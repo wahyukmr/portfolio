@@ -88,7 +88,7 @@ The build-time generator accepts PNG, JPG, JPEG, WebP, and AVIF files inside pro
 
 ## Markdown body
 
-The body is rendered with the shared Marked renderer in GitHub-Flavored Markdown mode by the pre-build generator. The current renderer deliberately does not support active raw HTML: HTML in the source is escaped and displayed as text. The generated HTML is included in the static project records; the browser does not parse the Markdown source.
+The body is rendered with the shared Marked renderer in GitHub-Flavored Markdown mode by the pre-build generator. The current renderer deliberately does not support active raw HTML: HTML in the source is escaped and displayed as text. The generated HTML is stored in `app/generated/project-bodies.ts`, separate from the metadata-only `app/generated/projects.ts` index. Home and Projects listing modules consume only the summary read model; the project detail route resolves the combined summary/body record through its build-time React Router loader and the explicit `~/features/projects/detail` entry point. The generated summary omits the source-only `cover` path and exposes only a resolved `coverUrl`. The browser does not parse the Markdown source.
 
 Links in the Markdown body are retained only when their URL uses an accepted protocol (`http`, `https`, `mailto`, or `tel`). Images are retained only for HTTP or HTTPS URLs. Protocol-relative URLs and unsafe schemes are not emitted as active links or images. Metadata fields `demoUrl` and `repoUrl` are stricter and accept only absolute HTTP/HTTPS URLs.
 
@@ -115,13 +115,15 @@ The `status` field is editorial metadata, not a quality rating. `completed` mean
 ## Add or update a project
 
 1. Create or update the project's `en.md` and `id.md` files together.
-2. Keep the slug identical across both locales.
+2. Keep the slug identical across both locales. The current locale switcher, canonical/hreflang builder, and sitemap all preserve the same path suffix between EN and ID; translated slugs are not supported in this content contract.
 3. Add media inside the same project directory and set `cover`, `coverAlt`, and `coverKind` together when using a cover.
 4. Check every outbound demo/repository URL and ensure the content describes its current destination.
 5. Keep `npm run dev` running. The Vite content watcher detects Markdown, project-folder, and supported cover-asset changes, waits briefly for an editor to finish writing, regenerates the module, and reloads the browser. If a file is temporarily invalid while you edit it, the terminal reports the validation error and the previous valid content remains active until the source is corrected.
 6. Run `npm run content:generate` when you want to validate and regenerate the content explicitly. Run `npm test` for unit/integration coverage and `npm run check` for the full quality gate, including built-site browser tests.
 7. Inspect the project detail routes in both languages, including cover media and long-form reading layout.
 8. Build and deploy the static output; local watcher updates do not publish content. Content changes become public only after a successful build and deployment.
+
+The compiler recreates both generated modules (`app/generated/projects.ts` and `app/generated/project-bodies.ts`). Both paths are ignored by Git. Do not hand-edit or commit either generated file. The summary module is the dependency for cards and list pages; the detail-body module belongs only to case-study detail rendering.
 
 For a new project directory, no hand-edited slug list or route change is needed. The Projects compiler validates the locale files and emits project data; React Router expands the registered detail-route template for the discovered slug. This is specific to adding an item to the existing Projects collection. A new collection such as Blog needs its own feature schema/compiler and page routes, then a descriptor in `scripts/content/collection-registry.mjs`. Do not commit `app/generated/projects.ts`; it is recreated by the scripts.
 
