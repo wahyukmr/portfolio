@@ -1,20 +1,21 @@
 import { useParams } from "react-router";
 
 import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
-import { ProjectCard } from "~/features/projects/components/ProjectCard";
-import { getProjectsByLang } from "~/features/projects/data/projects";
-import i18n, { fallbackLng, isSupportedLang, SITE_URL } from "~/lib/i18n";
+import { getProjectsByLang, ProjectCard } from "~/features/projects";
+import i18n from "~/lib/i18n";
+import { DEFAULT_LANG, isSupportedLang } from "~/lib/locale-config";
 import { createPageMetadata } from "~/lib/seo";
+import { SITE_URL } from "~/lib/site-origin";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 import type { Route } from "./+types/projects";
 
 export function meta({ params }: Route.MetaArgs) {
-	const activeLang = isSupportedLang(params.lang) ? params.lang : fallbackLng;
-	const t = i18n.getFixedT(activeLang);
+	const activeLang = isSupportedLang(params.lang) ? params.lang : DEFAULT_LANG;
+	const t = i18n.getFixedT(activeLang, "projects");
 	return createPageMetadata({
-		title: t("meta.projectsTitle"),
-		description: t("meta.projectsDescription"),
+		title: t("meta.title"),
+		description: t("meta.description"),
 		siteUrl: SITE_URL,
 		lang: activeLang,
 		robots: isSupportedLang(params.lang)
@@ -25,8 +26,8 @@ export function meta({ params }: Route.MetaArgs) {
 
 export default function ProjectsPage() {
 	const { lang } = useParams();
-	const { t } = useLocaleTranslation();
-	const activeLang = isSupportedLang(lang) ? lang : fallbackLng;
+	const { t } = useLocaleTranslation("projects");
+	const activeLang = isSupportedLang(lang) ? lang : DEFAULT_LANG;
 	const projects = getProjectsByLang(activeLang);
 	const featuredCount = projects.filter((project) => project.featured).length;
 

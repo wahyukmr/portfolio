@@ -5,7 +5,7 @@ try {
 	const action = result.changed ? "Generated" : "Verified";
 	console.log(
 		`${action} ${result.projectCount} localized project entries ` +
-			"in app/generated/projects.ts.",
+			"into app/generated/projects.ts and app/generated/project-bodies.ts.",
 	);
 } catch (error) {
 	const message = error instanceof Error ? error.message : String(error);

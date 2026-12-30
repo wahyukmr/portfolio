@@ -103,6 +103,13 @@ function readGenerated(root: string) {
 	);
 }
 
+function readGeneratedBodies(root: string) {
+	return readFileSync(
+		path.join(root, "app", "generated", "project-bodies.ts"),
+		"utf8",
+	);
+}
+
 function setupWatcher(
 	fixture: ProjectFixture,
 	{ debounceMs = 180, listening = true } = {},
@@ -154,16 +161,33 @@ describe("project content generator", () => {
 		const { root } = createTemporaryProject();
 		const result = generateProjectContent({ root });
 		const generated = readGenerated(root);
+		const generatedBodies = readGeneratedBodies(root);
 
 		expect(result.projectCount).toBe(2);
 		expect(result.changed).toBe(true);
 		expect(generated).toContain("Sample project en");
 		expect(generated).toContain("Sample project id");
-		expect(generated).toContain("<h2>Overview</h2>");
-		expect(generated).toContain("<p>A useful project.</p>");
+		expect(generated).not.toContain("htmlContent");
+		expect(generated).not.toContain("<h2>Overview</h2>");
+		expect(generatedBodies).toContain("<h2>Overview</h2>");
+		expect(generatedBodies).toContain("<p>A useful project.</p>");
 		expect(generated).toContain(
-			"export const generatedProjects: ProjectItem[]",
+			"export const generatedProjects: ProjectSummary[]",
 		);
+	});
+
+	it("keeps long rendered article bodies out of the listing read model", () => {
+		const { root } = createTemporaryProject();
+		const result = generateProjectContent({ root });
+
+		expect(result.generatedFile).toBe(
+			path.join(root, "app", "generated", "projects.ts"),
+		);
+		expect(result.detailGeneratedFile).toBe(
+			path.join(root, "app", "generated", "project-bodies.ts"),
+		);
+		expect(readGenerated(root)).not.toContain("htmlContent");
+		expect(readGeneratedBodies(root)).toContain("htmlContent");
 	});
 
 	it("writes cover assets as deduplicated relative Vite URL imports", () => {
@@ -185,6 +209,7 @@ describe("project content generator", () => {
 		);
 		expect(generated.match(/import projectCover0/g)).toHaveLength(1);
 		expect(generated).toContain('"coverUrl": projectCover0');
+		expect(generated).not.toContain('"cover": "./cover.webp"');
 	});
 
 	it("does not rewrite an unchanged generated module", () => {
@@ -195,6 +220,7 @@ describe("project content generator", () => {
 		expect(first.changed).toBe(true);
 		expect(second.changed).toBe(false);
 		expect(first.source).toBe(second.source);
+		expect(first.detailSource).toBe(second.detailSource);
 	});
 
 	it("produces deterministic output with projects sorted by slug and locale", () => {
@@ -306,6 +332,7 @@ describe("project content generator", () => {
 			/Invalid project metadata/,
 		);
 		expect(() => readGenerated(root)).toThrow();
+		expect(() => readGeneratedBodies(root)).toThrow();
 	});
 
 	it("rejects a directory with a Markdown file extension", () => {
@@ -329,6 +356,7 @@ describe("project content generator", () => {
 		const { root, projectRoot } = createTemporaryProject();
 		generateProjectContent({ root });
 		const validOutput = readGenerated(root);
+		const validBodies = readGeneratedBodies(root);
 		writeProjectMarkdown(
 			projectRoot,
 			"en",
@@ -340,9 +368,12 @@ describe("project content generator", () => {
 			/Invalid project metadata/,
 		);
 		expect(readGenerated(root)).toBe(validOutput);
+		expect(readGeneratedBodies(root)).toBe(validBodies);
 		expect(
-			readdirSync(path.dirname(path.join(root, "app/generated/projects.ts"))),
-		).toEqual(["projects.ts"]);
+			readdirSync(
+				path.dirname(path.join(root, "app/generated/projects.ts")),
+			).sort(),
+		).toEqual(["project-bodies.ts", "projects.ts"]);
 	});
 
 	it.each([

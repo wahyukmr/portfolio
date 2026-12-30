@@ -2,18 +2,19 @@ import { ArrowUpRight } from "lucide-react";
 import { ViewTransition } from "react";
 import { Link } from "react-router";
 
-import type { ProjectItem } from "~/features/projects/data/projects";
-import type { SupportedLang } from "~/lib/i18n";
+import type { SupportedLang } from "~/lib/locale-config";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
+import type { ProjectSummary } from "../data/project-summary";
+
 interface ProjectCardProps {
-	project: ProjectItem;
+	project: ProjectSummary;
 	lang: SupportedLang;
 	index?: number;
 }
 
 export function ProjectCard({ project, lang, index }: ProjectCardProps) {
-	const { t } = useLocaleTranslation();
+	const { t } = useLocaleTranslation("projects");
 	const detailUrl = `/${lang}/projects/${project.slug}`;
 	const projectPosition = project.featured
 		? t("projects.featuredLabel")
