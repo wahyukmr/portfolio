@@ -1,13 +1,13 @@
 import { ArrowUpRight, GitBranch } from "lucide-react";
 import { Link, useParams } from "react-router";
 
-import { fallbackLng, isSupportedLang } from "~/lib/i18n";
+import { DEFAULT_LANG, isSupportedLang } from "~/lib/locale-config";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 export function ContactCta() {
 	const { lang } = useParams();
-	const { t } = useLocaleTranslation();
-	const activeLang = isSupportedLang(lang) ? lang : fallbackLng;
+	const { t } = useLocaleTranslation("common");
+	const activeLang = isSupportedLang(lang) ? lang : DEFAULT_LANG;
 
 	return (
 		<section className="contact-cta" aria-labelledby="contact-cta-title">

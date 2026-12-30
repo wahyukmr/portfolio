@@ -1,4 +1,7 @@
+import type { SupportedLang } from "./locale-config";
+
 export type RobotsPolicy = "index, follow" | "noindex, nofollow";
+export type MetadataLanguage = SupportedLang;
 
 export interface PageMetadataOptions {
 	title: string;
@@ -12,48 +15,10 @@ export interface PageMetadataOptions {
 }
 
 export const DEFAULT_SOCIAL_IMAGE = "/social/rose-signal-v1.png";
-export const DEFAULT_SOCIAL_IMAGE_ALT = {
+export const DEFAULT_SOCIAL_IMAGE_ALT: Record<SupportedLang, string> = {
 	en: "Rose Signal portfolio artwork featuring a faceless cybernetic operator and interconnected pink-lit geometry.",
 	id: "Ilustrasi portfolio Rose Signal dengan operator sibernetik tanpa wajah dan struktur geometris berpendar merah muda.",
-} as const;
-
-export type MetadataLanguage = "en" | "id";
-
-const PROJECT_SOCIAL_IMAGES: Record<
-	string,
-	{ path: string; alt: { en: string; id: string } }
-> = {
-	cooknify: {
-		path: "/social/cooknify-case-study-v1.jpg",
-		alt: {
-			en: "CookNify explanatory interface diagram showing restaurant discovery, search, catalog cards, and offline-ready status.",
-			id: "Diagram antarmuka penjelas CookNify yang menunjukkan pencarian restoran, katalog, kartu restoran, dan status offline-ready.",
-		},
-	},
-	"ecommerce-analytics-dashboard": {
-		path: "/social/ecommerce-analytics-dashboard-case-study-v1.jpg",
-		alt: {
-			en: "E-commerce analytics diagram showing synthetic event input, worker processing, IndexedDB persistence, and analytical projections.",
-			id: "Diagram analitik e-commerce yang menunjukkan input event sintetis, pemrosesan worker, penyimpanan IndexedDB, dan proyeksi analitik.",
-		},
-	},
 };
-
-export function getProjectSocialImage(
-	slug: string,
-	lang: "en" | "id",
-): { path: string; alt: string; type: "image/png" | "image/jpeg" } {
-	const image = PROJECT_SOCIAL_IMAGES[slug];
-	if (!image) {
-		return {
-			path: DEFAULT_SOCIAL_IMAGE,
-			alt: DEFAULT_SOCIAL_IMAGE_ALT[lang],
-			type: "image/png",
-		};
-	}
-
-	return { path: image.path, alt: image.alt[lang], type: "image/jpeg" };
-}
 
 function resolveSameOriginImage(siteUrl: string, imagePath: string): string {
 	const origin = new URL(siteUrl);

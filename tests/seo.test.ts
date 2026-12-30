@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	createPageMetadata,
-	DEFAULT_SOCIAL_IMAGE,
-	getProjectSocialImage,
-} from "../app/lib/seo";
+import { getProjectSocialCard } from "../app/features/projects/seo/social-cards";
+import { createPageMetadata, DEFAULT_SOCIAL_IMAGE } from "../app/lib/seo";
 
 describe("page metadata", () => {
 	it("publishes complete Open Graph and Twitter metadata with a same-origin image", () => {
@@ -56,16 +53,16 @@ describe("page metadata", () => {
 	});
 
 	it("uses localized, project-specific social images for published case studies", () => {
-		expect(getProjectSocialImage("cooknify", "en")).toEqual({
+		expect(getProjectSocialCard("cooknify", "en")).toEqual({
 			path: "/social/cooknify-case-study-v1.jpg",
 			alt: expect.stringContaining("CookNify explanatory interface diagram"),
 			type: "image/jpeg",
 		});
-		expect(getProjectSocialImage("cooknify", "id").alt).toContain(
+		expect(getProjectSocialCard("cooknify", "id")?.alt).toContain(
 			"Diagram antarmuka penjelas CookNify",
 		);
 		expect(
-			getProjectSocialImage("ecommerce-analytics-dashboard", "en").path,
+			getProjectSocialCard("ecommerce-analytics-dashboard", "en")?.path,
 		).toBe("/social/ecommerce-analytics-dashboard-case-study-v1.jpg");
 	});
 
@@ -97,14 +94,21 @@ describe("page metadata", () => {
 		}
 	});
 
-	it("uses the branded image for an unregistered project slug", () => {
-		expect(getProjectSocialImage("unknown-project", "en")).toMatchObject({
-			path: DEFAULT_SOCIAL_IMAGE,
-			alt: expect.stringContaining("Rose Signal"),
-			type: "image/png",
+	it("leaves unregistered project cards to the generic SEO fallback", () => {
+		expect(getProjectSocialCard("unknown-project", "en")).toBeUndefined();
+		expect(getProjectSocialCard("unknown-project", "id")).toBeUndefined();
+
+		const metadata = createPageMetadata({
+			title: "Unregistered project",
+			description: "A project without a dedicated preview image.",
+			siteUrl: "https://portfolio.example",
+			lang: "id",
 		});
-		expect(getProjectSocialImage("unknown-project", "id").alt).toContain(
-			"Ilustrasi portfolio",
+		expect(metadata).toContainEqual(
+			expect.objectContaining({
+				property: "og:image",
+				content: `https://portfolio.example${DEFAULT_SOCIAL_IMAGE}`,
+			}),
 		);
 	});
 

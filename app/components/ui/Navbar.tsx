@@ -2,13 +2,18 @@ import { FolderKanban, House, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, matchPath, useLocation, useParams } from "react-router";
 
-import { fallbackLng, isSupportedLang, type SupportedLang } from "~/lib/i18n";
+import {
+	DEFAULT_LANG,
+	isSupportedLang,
+	localizePathname,
+	type SupportedLang,
+} from "~/lib/locale-config";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar() {
-	const { t } = useLocaleTranslation();
+	const { t } = useLocaleTranslation("common");
 	const { lang } = useParams();
 	const location = useLocation();
 	const [isCompact, setIsCompact] = useState(false);
@@ -58,12 +63,11 @@ export function Navbar() {
 		};
 	}, []);
 
-	const currentLang: SupportedLang = isSupportedLang(lang) ? lang : fallbackLng;
+	const currentLang: SupportedLang = isSupportedLang(lang)
+		? lang
+		: DEFAULT_LANG;
 	const targetLang: SupportedLang = currentLang === "id" ? "en" : "id";
-	const segments = location.pathname.split("/");
-	const switchLangPath = isSupportedLang(segments[1])
-		? ["", targetLang, ...segments.slice(2)].join("/")
-		: `/${targetLang}`;
+	const switchLangPath = localizePathname(location.pathname, targetLang);
 
 	const navigationItems = [
 		{

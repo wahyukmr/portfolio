@@ -1,49 +1,81 @@
 import { ArrowLeft, ArrowUpRight, ExternalLink } from "lucide-react";
 import { ViewTransition } from "react";
-import { Link, useParams } from "react-router";
+import {
+	Link,
+	type ShouldRevalidateFunctionArgs,
+	useParams,
+} from "react-router";
 
 import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
+import { getProjectsByLang } from "~/features/projects";
 import {
-	getProjectBySlug,
-	getProjectsByLang,
-} from "~/features/projects/data/projects";
-import i18n, { fallbackLng, isSupportedLang, SITE_URL } from "~/lib/i18n";
-import { createPageMetadata, getProjectSocialImage } from "~/lib/seo";
+	getProjectDetailBySlug,
+	getProjectSocialCard,
+} from "~/features/projects/detail";
+import i18n from "~/lib/i18n";
+import { DEFAULT_LANG, isSupportedLang } from "~/lib/locale-config";
+import { createPageMetadata } from "~/lib/seo";
+import { SITE_URL } from "~/lib/site-origin";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 import type { Route } from "./+types/project-detail";
 
-export function meta({ params }: Route.MetaArgs) {
-	const activeLang = isSupportedLang(params.lang) ? params.lang : fallbackLng;
-	const project = params.slug
-		? getProjectBySlug(activeLang, params.slug)
-		: undefined;
+/** Resolve long-form content at build time for each discovered prerender route. */
+export function loader({ params }: Route.LoaderArgs) {
+	if (!isSupportedLang(params.lang) || !params.slug) return null;
+	return getProjectDetailBySlug(params.lang, params.slug) ?? null;
+}
+
+export function shouldRevalidate({
+	currentParams,
+	nextParams,
+	defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+	if (
+		currentParams.lang !== nextParams.lang ||
+		currentParams.slug !== nextParams.slug
+	) {
+		return true;
+	}
+
+	return defaultShouldRevalidate;
+}
+
+export function meta({ params, loaderData }: Route.MetaArgs) {
+	const activeLang = isSupportedLang(params.lang) ? params.lang : DEFAULT_LANG;
+	const project = loaderData ?? undefined;
 
 	if (!isSupportedLang(params.lang) || !project) {
-		const t = i18n.getFixedT(activeLang);
+		const t = i18n.getFixedT(activeLang, "projects");
 		return [
 			{ title: `${t("projects.notFoundTitle")} — wahyukmr` },
 			{ name: "robots", content: "noindex, nofollow" },
 		];
 	}
 
-	const socialImage = getProjectSocialImage(project.slug, activeLang);
+	const socialCard = getProjectSocialCard(project.slug, activeLang);
 	return createPageMetadata({
 		title: `${project.title} — wahyukmr`,
 		description: project.summary,
 		siteUrl: SITE_URL,
 		lang: activeLang,
-		imagePath: socialImage.path,
-		imageAlt: socialImage.alt,
-		imageType: socialImage.type,
+		...(socialCard
+			? {
+					imagePath: socialCard.path,
+					imageAlt: socialCard.alt,
+					imageType: socialCard.type,
+				}
+			: {}),
 	});
 }
 
-export default function ProjectDetailPage() {
-	const { lang, slug } = useParams();
-	const { t } = useLocaleTranslation();
-	const activeLang = isSupportedLang(lang) ? lang : fallbackLng;
-	const project = slug ? getProjectBySlug(activeLang, slug) : undefined;
+export default function ProjectDetailPage({
+	loaderData,
+}: Route.ComponentProps) {
+	const { lang } = useParams();
+	const { t } = useLocaleTranslation("projects");
+	const activeLang = isSupportedLang(lang) ? lang : DEFAULT_LANG;
+	const project = loaderData ?? undefined;
 
 	if (!project) {
 		return (

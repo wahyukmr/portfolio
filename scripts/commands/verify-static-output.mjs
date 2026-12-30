@@ -6,6 +6,9 @@ import { fileURLToPath } from "node:url";
 
 import { loadEnv } from "vite";
 
+import { getProjectSocialCard } from "../../app/features/projects/seo/social-cards.ts";
+import { DEFAULT_SOCIAL_IMAGE } from "../../app/lib/seo.ts";
+import { resolveSiteUrl } from "../../app/lib/site-config.ts";
 import { getHtmlTagAttributes } from "../lib/html-attributes.mjs";
 
 const root = path.resolve(
@@ -14,16 +17,14 @@ const root = path.resolve(
 );
 const outputDir = path.join(root, "build", "client");
 const projectsDir = path.join(root, "app", "content", "projects");
-const productionSiteOrigin = "https://wahyukmr.netlify.app";
 const buildEnv = loadEnv("production", root, "VITE_");
 const localSiteUrl =
 	process.env.VITE_SITE_URL?.trim() || buildEnv.VITE_SITE_URL;
-const expectedSiteOrigin =
-	process.env.NETLIFY === "true"
-		? productionSiteOrigin
-		: localSiteUrl
-			? new URL(localSiteUrl).origin
-			: productionSiteOrigin;
+const expectedSiteOrigin = resolveSiteUrl({
+	isNetlifyBuild: process.env.NETLIFY === "true",
+	netlifyUrl: process.env.URL,
+	localUrl: localSiteUrl,
+});
 
 function outputFileForRoute(routePath) {
 	const segments = routePath.split("/").filter(Boolean);
@@ -107,13 +108,9 @@ function readRasterDimensions(bytes, imagePath) {
 }
 
 function expectedSocialImageForRoute(routePath) {
-	if (routePath.endsWith("/projects/cooknify")) {
-		return "/social/cooknify-case-study-v1.jpg";
-	}
-	if (routePath.endsWith("/projects/ecommerce-analytics-dashboard")) {
-		return "/social/ecommerce-analytics-dashboard-case-study-v1.jpg";
-	}
-	return "/social/rose-signal-v1.png";
+	const match = routePath.match(/^\/(en|id)\/projects\/([^/]+)$/);
+	if (!match) return DEFAULT_SOCIAL_IMAGE;
+	return getProjectSocialCard(match[2], match[1])?.path ?? DEFAULT_SOCIAL_IMAGE;
 }
 
 assert.ok(

@@ -7,9 +7,10 @@ import { loadEnv } from "vite";
 
 import {
 	DEFAULT_LANG,
-	resolveSiteUrl,
 	SUPPORTED_LANGS,
-} from "./app/lib/site-config.ts";
+	localizePathname,
+} from "./app/lib/locale-config.ts";
+import { resolveSiteUrl } from "./app/lib/site-config.ts";
 import routes from "./app/routes";
 import { CONTENT_COLLECTIONS } from "./scripts/content/collection-registry.mjs";
 import { buildPrerenderPaths } from "./scripts/content/prerender-routes.mjs";
@@ -77,13 +78,18 @@ function escapeXml(value: string): string {
 		.replace(/'/g, "&apos;");
 }
 
-function getLocalizedPath(routePath: string, lang: string): string | undefined {
-	const [, routeLocale, ...remainingSegments] = routePath.split("/");
+function getLocalizedPath(
+	routePath: string,
+	lang: (typeof SUPPORTED_LANGS)[number],
+): string | undefined {
+	const routeLocale = routePath.split("/").filter(Boolean)[0];
 	if (!SUPPORTED_LANGS.some((supportedLang) => supportedLang === routeLocale)) {
 		return undefined;
 	}
-	const suffix = remainingSegments.join("/");
-	return suffix ? `/${lang}/${suffix}` : `/${lang}`;
+	if (!SUPPORTED_LANGS.some((supportedLang) => supportedLang === lang)) {
+		return undefined;
+	}
+	return localizePathname(routePath, lang);
 }
 
 function generateSitemapXml(paths: string[]): string {

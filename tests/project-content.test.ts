@@ -8,13 +8,6 @@ import {
 	parseProjectMarkdown,
 	renderProjectMarkdown,
 } from "../app/features/projects/content/project-content.ts";
-import {
-	isSupportedLang,
-	normalizeSiteUrl,
-	PRODUCTION_SITE_URL,
-	resolveInitialLanguage,
-	resolveSiteUrl,
-} from "../app/lib/site-config.ts";
 
 function frontmatter(metadata: string, body: string = ""): string {
 	return `---\n${metadata}\n---\n\n${body}`;
@@ -309,88 +302,6 @@ describe("project Markdown rendering and URL safety", () => {
 		expect(html).toContain("<table>");
 		expect(html).toContain("<tbody>");
 		expect(html).toContain("<ul>");
-	});
-});
-
-describe("site configuration and locale resolution", () => {
-	it("accepts only the published language codes", () => {
-		expect(isSupportedLang("en")).toBe(true);
-		expect(isSupportedLang("id")).toBe(true);
-		expect(isSupportedLang("fr")).toBe(false);
-		expect(isSupportedLang(undefined)).toBe(false);
-	});
-
-	it("normalizes valid HTTPS and local HTTP origins", () => {
-		expect(normalizeSiteUrl("https://portfolio.example/")).toBe(
-			"https://portfolio.example",
-		);
-		expect(normalizeSiteUrl("http://localhost:4173/")).toBe(
-			"http://localhost:4173",
-		);
-		expect(normalizeSiteUrl("http://127.0.0.1:3000")).toBe(
-			"http://127.0.0.1:3000",
-		);
-	});
-
-	it.each(["ID-id", "id-ID", "id", "id-custom"])(
-		"resolves Indonesian browser locale %s",
-		(browserLocale) => {
-			expect(resolveInitialLanguage(undefined, browserLocale)).toBe("id");
-		},
-	);
-
-	it.each(["en-US", "fr-FR", "ja-JP"])(
-		"resolves non-Indonesian browser locale %s to English",
-		(browserLocale) => {
-			expect(resolveInitialLanguage(undefined, browserLocale)).toBe("en");
-		},
-	);
-
-	it("uses the confirmed production origin when no local override is provided", () => {
-		expect(resolveSiteUrl({ isNetlifyBuild: false })).toBe(PRODUCTION_SITE_URL);
-	});
-
-	it("uses the configured local origin when provided", () => {
-		expect(
-			resolveSiteUrl({
-				isNetlifyBuild: false,
-				localUrl: "https://preview.example/",
-			}),
-		).toBe("https://preview.example");
-	});
-
-	it("rejects a Netlify URL that differs from the confirmed production origin", () => {
-		expect(() =>
-			resolveSiteUrl({
-				isNetlifyBuild: true,
-				netlifyUrl: "https://deploy-preview-12--wahyukmr.netlify.app",
-			}),
-		).toThrow(/primary URL mismatch/);
-	});
-
-	it("accepts the confirmed Netlify production origin", () => {
-		expect(
-			resolveSiteUrl({
-				isNetlifyBuild: true,
-				netlifyUrl: PRODUCTION_SITE_URL,
-			}),
-		).toBe(PRODUCTION_SITE_URL);
-	});
-
-	it("prefers a supported stored language over browser language", () => {
-		expect(resolveInitialLanguage("id", "en-US")).toBe("id");
-		expect(resolveInitialLanguage("en", "id-ID")).toBe("en");
-	});
-
-	it("falls back to browser language when the stored preference is invalid", () => {
-		expect(resolveInitialLanguage("fr", "id-ID")).toBe("id");
-		expect(resolveInitialLanguage("invalid", "en-US")).toBe("en");
-	});
-
-	it("defaults to English when no valid language preference is available", () => {
-		expect(resolveInitialLanguage(null, null)).toBe("en");
-		expect(resolveInitialLanguage("fr", "")).toBe("en");
-		expect(resolveInitialLanguage(undefined, undefined)).toBe("en");
 	});
 });
 

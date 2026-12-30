@@ -14,7 +14,8 @@ import {
 } from "react-router";
 
 import { ThemeProvider } from "~/components/providers/ThemeProvider";
-import i18n, { fallbackLng, isSupportedLang } from "~/lib/i18n";
+import i18n from "~/lib/i18n";
+import { DEFAULT_LANG, isSupportedLang } from "~/lib/locale-config";
 
 import type { Route } from "./+types/root";
 
@@ -90,7 +91,7 @@ export const links: Route.LinksFunction = () => [
 export function Layout({ children }: { children: React.ReactNode }) {
 	const { lang } = useParams();
 	const hasLangPrefix = isSupportedLang(lang);
-	const activeLang = hasLangPrefix ? lang : fallbackLng;
+	const activeLang = hasLangPrefix ? lang : DEFAULT_LANG;
 
 	return (
 		<html lang={activeLang} suppressHydrationWarning>
@@ -157,8 +158,8 @@ export default function App() {
 export function ErrorBoundary() {
 	const error = useRouteError();
 	const { lang } = useParams();
-	const activeLang = isSupportedLang(lang) ? lang : fallbackLng;
-	const t = i18n.getFixedT(activeLang);
+	const activeLang = isSupportedLang(lang) ? lang : DEFAULT_LANG;
+	const t = i18n.getFixedT(activeLang, "common");
 
 	const is404 = isRouteErrorResponse(error) && error.status === 404;
 	const pageTitle = is404

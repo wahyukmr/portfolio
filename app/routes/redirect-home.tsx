@@ -1,7 +1,7 @@
 import { startTransition, useEffect, ViewTransition } from "react";
 import { Link, type MetaFunction, useNavigate } from "react-router";
 
-import { resolveInitialLanguage } from "~/lib/site-config";
+import { resolveInitialLanguage } from "~/lib/locale-config";
 
 export const meta: MetaFunction = () => [
 	{ name: "robots", content: "noindex, nofollow" },

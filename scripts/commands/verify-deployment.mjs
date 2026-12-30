@@ -5,10 +5,13 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { getProjectSocialCard } from "../../app/features/projects/seo/social-cards.ts";
 import {
-	PRODUCTION_SITE_URL,
+	getLocalizedPathAlternates,
 	SUPPORTED_LANGS,
-} from "../../app/lib/site-config.ts";
+} from "../../app/lib/locale-config.ts";
+import { DEFAULT_SOCIAL_IMAGE } from "../../app/lib/seo.ts";
+import { PRODUCTION_SITE_URL } from "../../app/lib/site-config.ts";
 import {
 	discoverLocalizedContentEntries,
 	expandLocalizedCollectionPaths,
@@ -16,7 +19,6 @@ import {
 import { CONTENT_COLLECTIONS } from "../content/collection-registry.mjs";
 import {
 	decodeXml,
-	expectedSocialImagePath,
 	parseJsonLd,
 	resolveDeploymentOrigin,
 } from "../lib/deployment-validation.mjs";
@@ -196,7 +198,7 @@ async function main() {
 			continue;
 		}
 
-		const [, lang, ...rest] = routePath.split("/");
+		const [, lang] = routePath.split("/");
 		const expectedCanonical = `${PRODUCTION_SITE_URL}${routePath}`;
 		const canonicalLinks = getLinkValues(body, (attributes) =>
 			attributes.rel?.split(/\s+/).includes("canonical"),
@@ -209,12 +211,11 @@ async function main() {
 			passes,
 		);
 
+		const localizedPaths = getLocalizedPathAlternates(routePath);
 		const expectedAlternates = {
-			en: `${PRODUCTION_SITE_URL}/en${rest.length ? `/${rest.join("/")}` : ""}`,
-			id: `${PRODUCTION_SITE_URL}/id${rest.length ? `/${rest.join("/")}` : ""}`,
-			"x-default": `${PRODUCTION_SITE_URL}/en${
-				rest.length ? `/${rest.join("/")}` : ""
-			}`,
+			en: `${PRODUCTION_SITE_URL}${localizedPaths.en}`,
+			id: `${PRODUCTION_SITE_URL}${localizedPaths.id}`,
+			"x-default": `${PRODUCTION_SITE_URL}${localizedPaths.xDefault}`,
 		};
 		const alternates = getLinkValues(body, (attributes) =>
 			attributes.rel?.split(/\s+/).includes("alternate"),
@@ -356,7 +357,11 @@ async function main() {
 			passes,
 		);
 
-		const expectedImagePath = expectedSocialImagePath(routePath);
+		const projectRoute = routePath.match(/^\/(en|id)\/projects\/([^/]+)$/);
+		const expectedImagePath = projectRoute
+			? (getProjectSocialCard(projectRoute[2], projectRoute[1])?.path ??
+				DEFAULT_SOCIAL_IMAGE)
+			: DEFAULT_SOCIAL_IMAGE;
 		let actualImagePath;
 		try {
 			const imageUrl = new URL(ogImage[0] ?? "");
@@ -551,9 +556,9 @@ async function main() {
 			const entry = urlEntries.find((candidate) =>
 				candidate.includes(`<loc>${PRODUCTION_SITE_URL}${routePath}</loc>`),
 			);
-			const localizedPath = routePath.replace(/^\/(en|id)(?=\/|$)/, "");
-			const expectedEn = `${PRODUCTION_SITE_URL}/en${localizedPath}`;
-			const expectedId = `${PRODUCTION_SITE_URL}/id${localizedPath}`;
+			const localizedPaths = getLocalizedPathAlternates(routePath);
+			const expectedEn = `${PRODUCTION_SITE_URL}${localizedPaths.en}`;
+			const expectedId = `${PRODUCTION_SITE_URL}${localizedPaths.id}`;
 			check(
 				Boolean(entry) &&
 					entry.includes(`hreflang="en" href="${expectedEn}"`) &&

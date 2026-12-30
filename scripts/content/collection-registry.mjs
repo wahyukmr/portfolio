@@ -1,4 +1,4 @@
-import { SUPPORTED_LANGS } from "../../app/lib/site-config.ts";
+import { SUPPORTED_LANGS } from "../../app/lib/locale-config.ts";
 
 /**
  * Build-time declaration for a localized, slug-addressable content collection.

@@ -1,44 +1,38 @@
 import { generatedProjects } from "~/generated/projects";
 
-import type { SupportedLang } from "../../../lib/site-config";
-import type { ProjectFrontmatter } from "../content/project-content";
+import type { SupportedLang } from "../../../lib/locale-config";
+import type { ProjectSummary } from "./project-summary";
 
-export type { ProjectFrontmatter } from "../content/project-content";
+export type { ProjectSummary } from "./project-summary";
 
-export interface ProjectItem extends ProjectFrontmatter {
-	slug: string;
-	lang: SupportedLang;
-	coverUrl?: string;
-	htmlContent: string;
+const allProjects: readonly ProjectSummary[] = generatedProjects;
+
+function sortProjects(projects: ProjectSummary[]): ProjectSummary[] {
+	return [...projects].sort(
+		(a, b) =>
+			Number(b.featured) - Number(a.featured) || a.title.localeCompare(b.title),
+	);
 }
 
-const allProjects: ProjectItem[] = generatedProjects;
-
-export function getProjectsByLang(lang: SupportedLang): ProjectItem[] {
-	return allProjects
-		.filter((project) => project.lang === lang)
-		.sort(
-			(a, b) =>
-				Number(b.featured) - Number(a.featured) ||
-				a.title.localeCompare(b.title),
-		);
+export function getProjectsByLang(lang: SupportedLang): ProjectSummary[] {
+	return sortProjects(allProjects.filter((project) => project.lang === lang));
 }
 
-export function getProjectBySlug(
+export function getProjectSummaryBySlug(
 	lang: SupportedLang,
 	slug: string,
-): ProjectItem | undefined {
+): ProjectSummary | undefined {
 	return allProjects.find(
 		(project) => project.lang === lang && project.slug === slug,
 	);
 }
 
-export function getSelectedProjects(lang: SupportedLang): ProjectItem[] {
+export function getSelectedProjects(lang: SupportedLang): ProjectSummary[] {
 	const projects = getProjectsByLang(lang);
 	const featured = projects.find((project) => project.featured);
 	const supporting = projects.find((project) => !project.featured);
 
-	return [featured, supporting].filter((project): project is ProjectItem =>
+	return [featured, supporting].filter((project): project is ProjectSummary =>
 		Boolean(project),
 	);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getHeroSceneCanvasFrame } from "../app/components/three/scene-layout";
+import { getHeroSceneCanvasFrame } from "../app/features/home/hero-scene/scene-layout";
 
 describe("persistent hero canvas placement", () => {
 	it("preserves model overscan when it fits inside the viewport", () => {
