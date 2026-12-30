@@ -2,28 +2,22 @@ import { Link, useParams } from "react-router";
 
 import { PortfolioStructuredData } from "~/components/shared/PortfolioStructuredData";
 import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
-import { HeroVisual } from "~/components/three/HeroVisual";
-import { ProjectCard } from "~/features/projects/components/ProjectCard";
-import { getSelectedProjects } from "~/features/projects/data/projects";
-import i18n, { fallbackLng, isSupportedLang, SITE_URL } from "~/lib/i18n";
+import { HeroVisual, HOME_CAPABILITY_ITEMS } from "~/features/home";
+import { getSelectedProjects, ProjectCard } from "~/features/projects";
+import i18n from "~/lib/i18n";
+import { DEFAULT_LANG, isSupportedLang } from "~/lib/locale-config";
 import { createPageMetadata } from "~/lib/seo";
+import { SITE_URL } from "~/lib/site-origin";
 import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 import type { Route } from "./+types/home";
 
-const capabilityItems = [
-	{ key: "interfaces", slug: "cooknify" },
-	{ key: "data", slug: "ecommerce-analytics-dashboard" },
-	{ key: "browser", slug: "ecommerce-analytics-dashboard" },
-	{ key: "quality", slug: "ecommerce-analytics-dashboard" },
-] as const;
-
 export function meta({ params }: Route.MetaArgs) {
-	const activeLang = isSupportedLang(params.lang) ? params.lang : fallbackLng;
-	const t = i18n.getFixedT(activeLang);
+	const activeLang = isSupportedLang(params.lang) ? params.lang : DEFAULT_LANG;
+	const t = i18n.getFixedT(activeLang, "home");
 	return createPageMetadata({
-		title: t("meta.homeTitle"),
-		description: t("meta.homeDescription"),
+		title: t("meta.title"),
+		description: t("meta.description"),
 		siteUrl: SITE_URL,
 		lang: activeLang,
 		robots: isSupportedLang(params.lang)
@@ -34,8 +28,9 @@ export function meta({ params }: Route.MetaArgs) {
 
 export default function HomePage() {
 	const { lang } = useParams();
-	const { t } = useLocaleTranslation();
-	const activeLang = isSupportedLang(lang) ? lang : fallbackLng;
+	const { t } = useLocaleTranslation("home");
+	const { t: projectsT } = useLocaleTranslation("projects");
+	const activeLang = isSupportedLang(lang) ? lang : DEFAULT_LANG;
 	const selectedProjects = getSelectedProjects(activeLang);
 
 	return (
@@ -170,20 +165,20 @@ export default function HomePage() {
 					<div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
 						<div>
 							<p className="font-mono text-xs tracking-widest text-slate-600 uppercase dark:text-slate-400">
-								01 / {t("projects.sectionLabel")}
+								01 / {projectsT("projects.sectionLabel")}
 							</p>
 							<h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">
-								{t("projects.featuredTitle")}
+								{projectsT("projects.featuredTitle")}
 							</h2>
 							<p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-								{t("projects.featuredSubtitle")}
+								{projectsT("projects.featuredSubtitle")}
 							</p>
 						</div>
 						<Link
 							to={`/${activeLang}/projects`}
 							className="group inline-flex items-center gap-1 text-sm font-semibold text-pink-800 hover:underline dark:text-pink-300"
 						>
-							{t("projects.viewAll")}
+							{projectsT("projects.viewAll")}
 							<span
 								aria-hidden="true"
 								className="inline-block transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
@@ -221,7 +216,7 @@ export default function HomePage() {
 					</header>
 				</RevealOnScroll>
 				<div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
-					{capabilityItems.map(({ key, slug }, index) => (
+					{HOME_CAPABILITY_ITEMS.map(({ key, projectSlug }, index) => (
 						<RevealOnScroll key={key} delayMs={index * 70}>
 							<article className="border-t border-slate-200 pt-4 dark:border-slate-800">
 								<p className="font-mono text-xs text-pink-700 dark:text-pink-300">
@@ -234,7 +229,7 @@ export default function HomePage() {
 									{t(`capabilities.items.${key}.description`)}
 								</p>
 								<Link
-									to={`/${activeLang}/projects/${slug}`}
+									to={`/${activeLang}/projects/${projectSlug}`}
 									className="group mt-4 inline-flex items-center gap-1 text-sm font-semibold text-pink-800 hover:underline dark:text-pink-300"
 								>
 									{t("capabilities.evidenceLink")}
