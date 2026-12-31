@@ -4,7 +4,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "npm run content:generate && react-router dev",
-		"build": "npm run content:generate && react-router build && npm run verify:build",
+		"build": "npm run content:generate && react-router build && npm run security:headers && npm run verify:build",
 		"preview": "node scripts/commands/serve-static-build.mjs",
 		"typecheck": "npm run content:generate && react-router typegen && tsc --noEmit",
 		"lint": "eslint .",
@@ -15,6 +15,7 @@
 		"prepare": "husky",
 		"verify:toolchain": "node scripts/commands/verify-toolchain.mjs",
 		"verify:build": "npm run verify:performance && npm run verify:hero-model && npm run verify:static",
+		"security:headers": "node scripts/commands/generate-security-headers.mjs",
 		"verify:static": "node scripts/commands/verify-static-output.mjs",
 		"verify:deployment": "node scripts/commands/verify-deployment.mjs",
 		"content:generate": "node scripts/commands/generate-project-content.mjs",

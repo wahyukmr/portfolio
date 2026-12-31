@@ -42,7 +42,7 @@ The checked-in `netlify.toml` declares:
 | npm                 | `11.19.1`       |
 | Development command | `npm run dev`   |
 
-`npm run build` runs `scripts/commands/generate-project-content.mjs`, `react-router build`, then the strict performance-budget, hero-model, and static-output verifiers. npm's `devEngines` enforces the declared runtime on npm commands; `npm run verify:toolchain` provides an additional explicit consistency check in CI and during the full quality gate. The build requires development dependencies because the content generator uses YAML, Zod, and Marked before Vite creates the browser bundles. A content or route change is not reflected on the hosted site until a new build is deployed.
+`npm run build` runs the project content generator, `react-router build`, `scripts/commands/generate-security-headers.mjs`, then the strict performance-budget, hero-model, and static-output verifiers. The security-header generator scans every public prerendered HTML document after React Router has finished writing the static output, hashes that document's inline executable scripts and style elements, and writes a route-specific `build/client/_headers` file. Each public HTML route therefore receives only the hash sources required by its own document. The final `/*` catch-all uses the 404 document's CSP for unknown paths; the internal `__spa-fallback.html` is not a public route and redirects to `/404.html` with status 404. This file is in the Netlify publish directory, so the deployed CSP is derived from the exact HTML that is being published. npm's `devEngines` enforces the declared runtime on npm commands; `npm run verify:toolchain` provides an additional explicit consistency check in CI and during the full quality gate. The build requires development dependencies because the content generator uses YAML, Zod, and Marked before Vite creates the browser bundles. A content or route change is not reflected on the hosted site until a new build is deployed.
 
 ## Canonical origin
 
@@ -65,18 +65,24 @@ The Netlify configuration routes `/__spa-fallback.html` to `/404.html` with stat
 
 ## Headers and caching
 
-The current Netlify rules configure:
+The checked-in `netlify.toml` retains cache rules:
 
 - `/assets/*`: `public, max-age=31536000, immutable` for fingerprinted build assets;
 - `/social/*`: `public, max-age=31536000, immutable` for versioned Open Graph/Twitter preview cards;
 - `/fonts/*`: `public, max-age=0, must-revalidate` because filenames are stable;
-- `/robots.txt` and `/sitemap.xml`: revalidation so new deployment metadata is not held as a long-lived cached response;
-- `/404.html`: `no-cache` and `X-Robots-Tag: noindex, nofollow`;
-- site-wide `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY`;
-- a Permissions Policy disabling camera, microphone, and geolocation;
-- a deliberately scoped CSP with `base-uri 'self'`, `object-src 'none'`, and `frame-ancestors 'none'`.
+- `/robots.txt` and `/sitemap.xml`: revalidation so new deployment metadata is not held as a long-lived cached response.
 
-The current CSP does not define a complete restrictive `script-src` or `style-src` policy. Do not describe it as a strict CSP; a more restrictive policy must be checked against the inline theme bootstrap and the framework-generated output.
+The build generates `build/client/_headers` with the security headers. It writes an exact rule for every prerendered HTML route and all of that file's public aliases, including the specific `/404.html` rule, before the global `/*` catch-all. Netlify uses the first matching rule and a specific rule does not inherit headers from the catch-all, so every exact rule repeats the complete baseline. The direct `/404.html` rule additionally sets `Cache-Control: no-cache` and `X-Robots-Tag: noindex, nofollow`. Unknown paths use the catch-all policy and return the same 404 document with a robots meta tag of `noindex, nofollow`:
+
+- `X-Content-Type-Options: nosniff`;
+- `Referrer-Policy: strict-origin-when-cross-origin`;
+- `X-Frame-Options: DENY`;
+- a Permissions Policy disabling camera, microphone, and geolocation;
+- a hash-based Content Security Policy generated from the built HTML.
+
+Each document's CSP uses `default-src 'self'`, same-origin asset allowlists, SHA-256 hashes for only that document's inline executable script blocks, and `script-src-attr 'none'`. `script-src` also includes the narrowly scoped `wasm-unsafe-eval` permission required by the Meshopt WebAssembly decoder for the compressed Nexus Operator model; this does not enable JavaScript `eval()`. The policy does not allow `unsafe-inline` or general `unsafe-eval` for scripts. Inline `<style>` blocks are hashed separately. The `/*` catch-all uses the 404 document's policy rather than a union of all page hashes, so adding blog articles does not enlarge a global script allowlist. `style-src-attr 'unsafe-inline'` is intentionally retained as a narrow exception because the current React reveal styles and persistent WebGL anchor update runtime style attributes. The 404 page stylesheet is externalized to `public/404.css` so it does not need a broad inline-style exception.
+
+Do not hand-edit `build/client/_headers`; it is a generated artifact. If the app adds an external script, image, font, API, analytics provider, iframe, or worker, update the CSP only after verifying the exact resource requirement and add a regression test. Keep the source list as narrow as the feature permits. The local static preview reads this same generated file and applies the matching route-specific policy, so Playwright tests exercise the production-equivalent CSP. HSTS is deliberately deferred to the separate deployment-header verification milestone; it must be checked against the actual production HTTPS hostname before being enabled.
 
 ## Verify a Deploy Preview
 

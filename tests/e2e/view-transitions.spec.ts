@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { installCspTestStylesheet } from "./support/csp-test-stylesheet";
 import { supportsWebGL2 } from "./support/webgl";
 
 test("client-side route navigation animates only the localized route content", async ({
@@ -14,15 +15,16 @@ test("client-side route navigation animates only the localized route content", a
 	expect(supportsViewTransitions).toBe(true);
 
 	// Extend the transition only in this test so the animation event can be observed reliably.
-	await page.addStyleTag({
-		content: `
-				::view-transition-group(.portfolio-route-transition),
-				::view-transition-old(.portfolio-route-transition),
-				::view-transition-new(.portfolio-route-transition) {
-					animation-duration: 600ms !important;
-				}
-			`,
-	});
+	await installCspTestStylesheet(
+		page,
+		`
+			::view-transition-group(.portfolio-route-transition),
+			::view-transition-old(.portfolio-route-transition),
+			::view-transition-new(.portfolio-route-transition) {
+				animation-duration: 600ms !important;
+			}
+		`,
+	);
 
 	await page.evaluate(() => {
 		const eventStore = window as Window & {
@@ -97,8 +99,9 @@ test("includes the persistent hero scene in Home route transitions", async ({
 	);
 	await expect(page.locator(".hero-scene-host canvas")).toHaveCount(1);
 
-	await page.addStyleTag({
-		content: `
+	await installCspTestStylesheet(
+		page,
+		`
 			@keyframes hero-scene-transition-test-exit {
 				from { opacity: 1; }
 				to { opacity: 0; }
@@ -123,7 +126,7 @@ test("includes the persistent hero scene in Home route transitions", async ({
 				animation-duration: 600ms !important;
 			}
 		`,
-	});
+	);
 
 	await page.evaluate(() => {
 		type HeroSceneTransitionAnimation = {

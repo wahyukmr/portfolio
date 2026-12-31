@@ -14,6 +14,7 @@ These documents describe the portfolio, its implementation, and the practices ne
 | [Part 4 — Release hardening](./implementation/part-4-release-hardening.md) | Progressive reveal fallback, social preview metadata, local share cards, structured data, and static-output checks.                  |
 | [Testing and quality](./testing-and-quality.md)                            | The automated quality gate, current test coverage, and the limits of recorded manual QA.                                             |
 | [Deployment](./deployment.md)                                              | Netlify build settings, URL requirements, generated files, HTTP behavior, and deployment verification.                               |
+| [Security](./security.md)                                                  | Content Security Policy generation, security headers, trusted resource boundaries, and the associated browser checks.                |
 
 ## Keeping the documentation accurate
 

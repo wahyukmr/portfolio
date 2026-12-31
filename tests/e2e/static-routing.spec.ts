@@ -13,6 +13,13 @@ test.describe("browser runtime and static routing", () => {
 		const head = await request.head("/en");
 		expect(head.status()).toBe(200);
 		expect(head.headers()["x-content-type-options"]).toBe("nosniff");
+		expect(head.headers()["referrer-policy"]).toBe(
+			"strict-origin-when-cross-origin",
+		);
+		expect(head.headers()["x-frame-options"]).toBe("DENY");
+		expect(head.headers()["content-security-policy"]).toContain(
+			"script-src 'self'",
+		);
 		expect(head.headers()["content-type"]).toContain("text/html");
 
 		const trailingSlash = await request.get("/en/projects/");
@@ -67,6 +74,15 @@ test.describe("browser runtime and static routing", () => {
 			);
 			expect(favicon.headers()["x-content-type-options"]).toBe("nosniff");
 		}
+
+		for (const privatePath of ["/_headers", "/%5Fheaders"]) {
+			const privateHeadersFile = await request.get(privatePath);
+			expect(privateHeadersFile.status(), privatePath).toBe(404);
+		}
+
+		const notFoundStylesheet = await request.get("/404.css");
+		expect(notFoundStylesheet.status()).toBe(200);
+		expect(notFoundStylesheet.headers()["content-type"]).toContain("text/css");
 
 		const dotTexture = await request.get("/assets/grid-dot.svg");
 		expect(dotTexture.status()).toBe(200);
@@ -153,6 +169,55 @@ test.describe("browser runtime and static routing", () => {
 			await expect(page.locator("body")).not.toBeEmpty();
 		}
 		expect(pageErrors).toEqual([]);
+	});
+
+	test("applies exact document CSP to every prerendered route alias", async ({
+		request,
+	}) => {
+		const routeGroups = [
+			["/", "/index.html"],
+			["/en", "/en/", "/en/index.html"],
+			["/id", "/id/", "/id/index.html"],
+			[
+				"/en/projects/cooknify",
+				"/en/projects/cooknify/",
+				"/en/projects/cooknify/index.html",
+			],
+		];
+
+		for (const routeGroup of routeGroups) {
+			let expectedCsp: string | undefined;
+			for (const routePath of routeGroup) {
+				const response = await request.head(routePath);
+				expect(response.status(), routePath).toBe(200);
+				const headers = response.headers();
+				const csp = headers["content-security-policy"];
+				expect(csp, `${routePath} CSP`).toContain("script-src 'self'");
+				expect(headers["x-content-type-options"]).toBe("nosniff");
+				if (expectedCsp === undefined) expectedCsp = csp;
+				else expect(csp, `${routePath} alias CSP`).toBe(expectedCsp);
+			}
+		}
+
+		const notFound = await request.head("/404.html");
+		const fallback = await request.head("/missing-route-for-csp");
+		expect(notFound.status()).toBe(200);
+		expect(notFound.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+		expect(notFound.headers()["cache-control"]).toBe("no-cache");
+		expect(fallback.status()).toBe(404);
+		expect(fallback.headers()["x-robots-tag"]).toBeUndefined();
+		expect(fallback.headers()["content-security-policy"]).toBe(
+			notFound.headers()["content-security-policy"],
+		);
+		const fallbackPage = await request.get("/missing-route-for-csp");
+		expect(fallbackPage.status()).toBe(404);
+		expect(await fallbackPage.text()).toContain(
+			'name="robots" content="noindex, nofollow"',
+		);
+
+		const internalFallback = await request.get("/__spa-fallback.html");
+		expect(internalFallback.status()).toBe(404);
+		expect(await internalFallback.text()).toContain("Page not found");
 	});
 
 	test("unknown paths return the static 404 response and noindex metadata", async ({

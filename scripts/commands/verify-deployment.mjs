@@ -23,6 +23,11 @@ import {
 	resolveDeploymentOrigin,
 } from "../lib/deployment-validation.mjs";
 import { getHtmlTagAttributes } from "../lib/html-attributes.mjs";
+import {
+	collectInlineScriptHashes,
+	collectInlineStyleHashes,
+	validateContentSecurityPolicy,
+} from "../lib/security-policy.mjs";
 
 const ROOT = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -154,6 +159,33 @@ async function main() {
 			failures,
 			passes,
 		);
+		const routeCsp = response.headers.get("content-security-policy") ?? "";
+		const routeCspValidation = validateContentSecurityPolicy(routeCsp, {
+			expectedScriptHashes: collectInlineScriptHashes(body),
+			expectedStyleHashes: collectInlineStyleHashes(body),
+		});
+		check(
+			routeCspValidation.valid,
+			`${routePath} receives a CSP whose hashes match this HTML document` +
+				(routeCspValidation.errors.length
+					? ` (${routeCspValidation.errors.join("; ")})`
+					: ""),
+			failures,
+			passes,
+		);
+		for (const [headerName, expectedValue] of [
+			["x-content-type-options", "nosniff"],
+			["referrer-policy", "strict-origin-when-cross-origin"],
+			["x-frame-options", "deny"],
+		]) {
+			check(
+				(response.headers.get(headerName) ?? "").toLowerCase() ===
+					expectedValue,
+				`${routePath} includes ${headerName}: ${expectedValue}`,
+				failures,
+				passes,
+			);
+		}
 
 		if (routePath === "/") {
 			const rootHead =
@@ -606,6 +638,41 @@ async function main() {
 			failures,
 			passes,
 		);
+		const notFoundCsp = response.headers.get("content-security-policy") ?? "";
+		const notFoundCspValidation = validateContentSecurityPolicy(notFoundCsp, {
+			expectedScriptHashes: collectInlineScriptHashes(notFoundResult.body),
+			expectedStyleHashes: collectInlineStyleHashes(notFoundResult.body),
+		});
+		check(
+			notFoundCspValidation.valid,
+			"/404.html receives a valid Content-Security-Policy",
+			failures,
+			passes,
+		);
+		if (notFoundCspValidation.valid) {
+			const allowedScripts = new Set(
+				notFoundCspValidation.directives.get("script-src") ?? [],
+			);
+			const allowedStyles = new Set(
+				notFoundCspValidation.directives.get("style-src-elem") ?? [],
+			);
+			check(
+				collectInlineScriptHashes(notFoundResult.body).every((hash) =>
+					allowedScripts.has(hash),
+				),
+				"/404.html inline scripts are authorized by its own CSP",
+				failures,
+				passes,
+			);
+			check(
+				collectInlineStyleHashes(notFoundResult.body).every((hash) =>
+					allowedStyles.has(hash),
+				),
+				"/404.html inline style elements are authorized by its own CSP",
+				failures,
+				passes,
+			);
+		}
 	}
 
 	const unknownRoute = `/__release-readiness-404-${Date.now()}`;
@@ -615,6 +682,25 @@ async function main() {
 		check(
 			result.response.status === 404,
 			`${routePath} returns a real HTTP 404`,
+			failures,
+			passes,
+		);
+		const routeCsp = validateContentSecurityPolicy(
+			result.response.headers.get("content-security-policy") ?? "",
+		);
+		const exactRouteCsp = validateContentSecurityPolicy(
+			result.response.headers.get("content-security-policy") ?? "",
+			{
+				expectedScriptHashes: collectInlineScriptHashes(result.body),
+				expectedStyleHashes: collectInlineStyleHashes(result.body),
+			},
+		);
+		check(
+			routeCsp.valid && exactRouteCsp.valid,
+			`${routePath} 404 response uses the exact fallback document CSP` +
+				(exactRouteCsp.errors.length
+					? ` (${exactRouteCsp.errors.join("; ")})`
+					: ""),
 			failures,
 			passes,
 		);
@@ -651,12 +737,12 @@ async function main() {
 			failures,
 			passes,
 		);
-		const csp = (headers.get("content-security-policy") ?? "").toLowerCase();
+		const cspValidation = validateContentSecurityPolicy(
+			headers.get("content-security-policy") ?? "",
+		);
 		check(
-			csp.includes("base-uri 'self'") &&
-				csp.includes("object-src 'none'") &&
-				csp.includes("frame-ancestors 'none'"),
-			"Content-Security-Policy contains the configured restrictions",
+			cspValidation.valid,
+			"HEAD /en returns a valid route-specific Content-Security-Policy",
 			failures,
 			passes,
 		);

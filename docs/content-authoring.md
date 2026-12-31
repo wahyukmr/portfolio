@@ -129,7 +129,7 @@ For a new project directory, no hand-edited slug list or route change is needed.
 
 ## Explanatory project visuals
 
-Use project-local `cover.webp` assets for project cards and the main case-study cover. For diagrams that support a specific section in the Markdown body, place optimized assets under `public/project-visuals/` and reference them with a root-relative path, for example:
+Use project-local `cover.webp` assets for project cards and the main case-study cover. For diagrams that support a specific section in the Markdown body, place optimized assets under `public/project-visuals/` and reference them with a root-relative path. Do not embed remote image-host URLs: the production Content Security Policy permits same-origin images only (plus runtime `blob:` images used by the 3D loader), and the static-output verifier rejects cross-origin `<img>` sources. For example:
 
 ```markdown
 ![Architecture flow from event generation through storage to analytical projections.](/project-visuals/example-flow.webp)

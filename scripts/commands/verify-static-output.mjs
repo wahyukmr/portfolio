@@ -10,6 +10,13 @@ import { getProjectSocialCard } from "../../app/features/projects/seo/social-car
 import { DEFAULT_SOCIAL_IMAGE } from "../../app/lib/seo.ts";
 import { resolveSiteUrl } from "../../app/lib/site-config.ts";
 import { getHtmlTagAttributes } from "../lib/html-attributes.mjs";
+import {
+	collectInlineScriptHashes,
+	collectInlineStyleHashes,
+	getNetlifyPathsForHtml,
+	parseNetlifyHeadersFile,
+	validateContentSecurityPolicy,
+} from "../lib/security-policy.mjs";
 
 const root = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -278,6 +285,20 @@ assert.doesNotMatch(
 	/favicon\.svg/,
 	"The static 404 page must not reference the removed oversized SVG favicon.",
 );
+assert.match(
+	notFoundHtml,
+	/<link\b[^>]*href="\/404\.css"/i,
+	"The static 404 page must use an external stylesheet compatible with a strict style policy.",
+);
+assert.ok(
+	existsSync(path.join(outputDir, "404.css")),
+	"The static 404 stylesheet must be copied into the publish directory.",
+);
+assert.doesNotMatch(
+	notFoundHtml,
+	/<style\b/i,
+	"The static 404 page must not contain an un-hashed inline style block.",
+);
 
 const assetsDirectory = path.join(outputDir, "assets");
 const clientJavaScript = readdirSync(assetsDirectory)
@@ -306,13 +327,199 @@ assert.match(
 	/from\s*=\s*["']\/__spa-fallback\.html["'][\s\S]*?status\s*=\s*404/i,
 	"The generated SPA fallback must not be served as a public success response.",
 );
-assert.match(netlifyConfig, /X-Content-Type-Options\s*=\s*["']nosniff["']/);
-assert.match(
+assert.doesNotMatch(
 	netlifyConfig,
-	/Referrer-Policy\s*=\s*["']strict-origin-when-cross-origin["']/,
+	/Content-Security-Policy/i,
+	"CSP must be generated from the exact prerendered HTML instead of duplicated in netlify.toml.",
 );
-assert.match(netlifyConfig, /X-Frame-Options\s*=\s*["']DENY["']/);
-assert.match(netlifyConfig, /frame-ancestors 'none'/);
+const headersPath = path.join(outputDir, "_headers");
+assert.ok(
+	existsSync(headersPath),
+	"Generated Netlify _headers is required before static verification.",
+);
+const generatedHeadersSource = readFileSync(headersPath, "utf8");
+const headerRules = parseNetlifyHeadersFile(generatedHeadersSource);
+const globalHeaders = headerRules.get("/*");
+assert.ok(globalHeaders, "Netlify _headers must include a global /* rule.");
+assert.equal(globalHeaders["x-content-type-options"], "nosniff");
+assert.equal(
+	globalHeaders["referrer-policy"],
+	"strict-origin-when-cross-origin",
+);
+assert.equal(globalHeaders["x-frame-options"], "DENY");
+assert.match(
+	globalHeaders["permissions-policy"] ?? "",
+	/camera=\(\).*microphone=\(\).*geolocation=\(\)/,
+);
+const notFoundHeaders = headerRules.get("/404.html");
+assert.ok(
+	notFoundHeaders,
+	"Netlify _headers must include a specific 404 rule.",
+);
+assert.equal(notFoundHeaders["cache-control"], "no-cache");
+assert.equal(notFoundHeaders["x-robots-tag"], "noindex, nofollow");
+assert.doesNotMatch(
+	netlifyConfig,
+	/for\s*=\s*["']\/404\.html["']/i,
+	"The 404 headers must not be shadowed by a more-specific netlify.toml rule.",
+);
+
+const prerenderedHtmlFiles = [];
+function collectPrerenderedHtml(directory) {
+	for (const entry of readdirSync(directory, { withFileTypes: true })) {
+		const filePath = path.join(directory, entry.name);
+		if (entry.isDirectory()) collectPrerenderedHtml(filePath);
+		else if (entry.isFile() && entry.name.toLowerCase().endsWith(".html")) {
+			prerenderedHtmlFiles.push(filePath);
+		}
+	}
+}
+collectPrerenderedHtml(outputDir);
+prerenderedHtmlFiles.sort((left, right) => left.localeCompare(right));
+
+const publicHtmlFiles = prerenderedHtmlFiles.filter(
+	(filePath) =>
+		path.relative(outputDir, filePath).split(path.sep).join("/") !==
+		"__spa-fallback.html",
+);
+assert.ok(
+	publicHtmlFiles.some(
+		(filePath) => path.relative(outputDir, filePath) === "404.html",
+	),
+	"A public 404.html document is required for the unknown-route fallback policy.",
+);
+assert.ok(
+	!headerRules.has("/__spa-fallback.html"),
+	"The internal SPA fallback must not receive its own public HTML policy; it redirects to /404.html.",
+);
+
+const expectedRoutePolicies = new Map();
+for (const htmlPath of publicHtmlFiles) {
+	const relativePath = path
+		.relative(outputDir, htmlPath)
+		.split(path.sep)
+		.join("/");
+	const html = readFileSync(htmlPath, "utf8");
+	const expectedScriptHashes = collectInlineScriptHashes(html);
+	const expectedStyleHashes = collectInlineStyleHashes(html);
+	const paths = getNetlifyPathsForHtml(relativePath);
+	for (const routePath of paths) {
+		const previousDocument = expectedRoutePolicies.get(routePath);
+		assert.equal(
+			previousDocument,
+			undefined,
+			`More than one prerendered HTML document maps to ${routePath}.`,
+		);
+		expectedRoutePolicies.set(routePath, {
+			relativePath,
+			expectedScriptHashes,
+			expectedStyleHashes,
+		});
+		const routeHeaders = headerRules.get(routePath);
+		assert.ok(
+			routeHeaders,
+			`Netlify _headers must contain a specific rule for ${routePath}.`,
+		);
+		const csp = routeHeaders["content-security-policy"] ?? "";
+		const cspValidation = validateContentSecurityPolicy(csp, {
+			expectedScriptHashes,
+			expectedStyleHashes,
+		});
+		assert.ok(
+			cspValidation.valid,
+			`Generated CSP for ${routePath} (${relativePath}) is invalid: ${cspValidation.errors.join("; ")}`,
+		);
+		assert.ok(
+			Buffer.byteLength(csp, "utf8") <= 4096,
+			`Generated CSP for ${routePath} must remain below the 4 KiB header budget.`,
+		);
+	}
+
+	for (const attributes of getHtmlTagAttributes(html, "img")) {
+		const source = attributes.src;
+		if (!source) continue;
+		let url;
+		try {
+			url = new URL(source, "https://portfolio.invalid");
+		} catch {
+			assert.fail(`Invalid image URL in ${htmlPath}: ${source}`);
+		}
+		assert.equal(
+			url.origin,
+			"https://portfolio.invalid",
+			`Prerendered image must be same-origin under the current img-src policy: ${source} (${htmlPath})`,
+		);
+	}
+
+	for (const attributes of getHtmlTagAttributes(html, "script")) {
+		const source = attributes.src;
+		if (!source) continue;
+		const url = new URL(source, "https://portfolio.invalid");
+		assert.equal(
+			url.origin,
+			"https://portfolio.invalid",
+			`Prerendered script must be same-origin under the current script-src policy: ${source} (${htmlPath})`,
+		);
+	}
+}
+
+const notFoundCsp = notFoundHeaders["content-security-policy"] ?? "";
+assert.equal(
+	globalHeaders["content-security-policy"],
+	notFoundCsp,
+	"The catch-all rule must use the 404 document CSP for unknown paths.",
+);
+const notFoundAliases = expectedRoutePolicies.get("/404.html");
+assert.ok(
+	notFoundAliases,
+	"The 404 document policy must be included in the route map.",
+);
+assert.ok(
+	[...headerRules.keys()].at(-1) === "/*",
+	"The global catch-all rule must be last because Netlify applies the first matching _headers rule.",
+);
+
+const expectedHeaderPaths = new Set([...expectedRoutePolicies.keys(), "/*"]);
+assert.deepEqual(
+	[...headerRules.keys()].sort(),
+	[...expectedHeaderPaths].sort(),
+	"Netlify _headers must contain exactly the generated public HTML routes plus one catch-all rule.",
+);
+for (const [routePath] of expectedRoutePolicies) {
+	const routeHeaders = headerRules.get(routePath);
+	assert.ok(routeHeaders, `Missing route-specific headers for ${routePath}.`);
+	assert.equal(
+		routeHeaders["x-content-type-options"],
+		"nosniff",
+		`${routePath} must include X-Content-Type-Options.`,
+	);
+	assert.equal(
+		routeHeaders["referrer-policy"],
+		"strict-origin-when-cross-origin",
+		`${routePath} must include Referrer-Policy.`,
+	);
+	assert.equal(
+		routeHeaders["x-frame-options"],
+		"DENY",
+		`${routePath} must include X-Frame-Options.`,
+	);
+	assert.match(
+		routeHeaders["permissions-policy"] ?? "",
+		/camera=\(\).*microphone=\(\).*geolocation=\(\)/,
+		`${routePath} must include the restrictive Permissions-Policy.`,
+	);
+	assert.ok(
+		routeHeaders["content-security-policy"],
+		`${routePath} must have a Content-Security-Policy.`,
+	);
+}
+
+assert.equal(
+	globalHeaders["content-security-policy"],
+	notFoundHeaders["content-security-policy"],
+	"The catch-all rule must use the 404 document CSP for unknown paths.",
+);
+
 assert.match(
 	netlifyConfig,
 	/for\s*=\s*["']\/assets\/\*["'][\s\S]*?Cache-Control\s*=\s*["']public, max-age=31536000, immutable["']/,
