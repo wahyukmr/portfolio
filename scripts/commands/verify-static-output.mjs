@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+	existsSync,
+	readdirSync,
+	readFileSync,
+	realpathSync,
+	statSync,
+} from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -7,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { loadEnv } from "vite";
 
 import { getProjectSocialCard } from "../../app/features/projects/seo/social-cards.ts";
+import { getSafeMarkdownImageSrc } from "../../app/lib/content/url-policy.ts";
 import { DEFAULT_SOCIAL_IMAGE } from "../../app/lib/seo.ts";
 import { resolveSiteUrl } from "../../app/lib/site-config.ts";
 import { getHtmlTagAttributes } from "../lib/html-attributes.mjs";
@@ -36,6 +43,57 @@ const expectedSiteOrigin = resolveSiteUrl({
 function outputFileForRoute(routePath) {
 	const segments = routePath.split("/").filter(Boolean);
 	return path.join(outputDir, ...segments, "index.html");
+}
+
+function isPathInside(parentPath, candidatePath) {
+	const relativePath = path.relative(parentPath, candidatePath);
+	return (
+		relativePath !== "" &&
+		relativePath !== ".." &&
+		!relativePath.startsWith(`..${path.sep}`) &&
+		!path.isAbsolute(relativePath)
+	);
+}
+
+function decodeHtmlAttribute(value) {
+	return value.replace(/&(amp|quot|#39|lt|gt);/g, (entity) => {
+		const entities = {
+			"&amp;": "&",
+			"&quot;": '"',
+			"&#39;": "'",
+			"&lt;": "<",
+			"&gt;": ">",
+		};
+		return entities[entity] ?? entity;
+	});
+}
+
+function assertLocalImageAsset(source, htmlPath) {
+	const decodedSource = decodeHtmlAttribute(source);
+	const safeSource = getSafeMarkdownImageSrc(decodedSource);
+	assert.ok(
+		safeSource,
+		`Prerendered images must use root-relative same-origin raster assets without query strings or fragments: ${source} (${htmlPath})`,
+	);
+
+	const imageUrl = new URL(safeSource, expectedSiteOrigin);
+	const decodedPath = decodeURIComponent(imageUrl.pathname);
+	const imagePath = path.resolve(outputDir, `.${decodedPath}`);
+	assert.ok(
+		isPathInside(outputDir, imagePath),
+		`Prerendered image escapes the published output directory: ${source} (${htmlPath})`,
+	);
+	assert.ok(
+		existsSync(imagePath) && statSync(imagePath).isFile(),
+		`Prerendered image asset is missing or not a regular file: ${source} (${htmlPath})`,
+	);
+
+	const realOutputDirectory = realpathSync(outputDir);
+	const realImagePath = realpathSync(imagePath);
+	assert.ok(
+		isPathInside(realOutputDirectory, realImagePath),
+		`Prerendered image resolves outside the published output directory: ${source} (${htmlPath})`,
+	);
 }
 
 function readOutputFile(filePath, description) {
@@ -438,17 +496,7 @@ for (const htmlPath of publicHtmlFiles) {
 	for (const attributes of getHtmlTagAttributes(html, "img")) {
 		const source = attributes.src;
 		if (!source) continue;
-		let url;
-		try {
-			url = new URL(source, "https://portfolio.invalid");
-		} catch {
-			assert.fail(`Invalid image URL in ${htmlPath}: ${source}`);
-		}
-		assert.equal(
-			url.origin,
-			"https://portfolio.invalid",
-			`Prerendered image must be same-origin under the current img-src policy: ${source} (${htmlPath})`,
-		);
+		assertLocalImageAsset(source, htmlPath);
 	}
 
 	for (const attributes of getHtmlTagAttributes(html, "script")) {

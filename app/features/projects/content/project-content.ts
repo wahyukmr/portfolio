@@ -4,25 +4,11 @@ import {
 	parseMarkdownDocument,
 	renderSafeMarkdown,
 } from "../../../lib/content/markdown.ts";
+import { isSafeExternalHttpUrl } from "../../../lib/content/url-policy.ts";
 
-const externalUrlSchema = z
-	.string()
-	.trim()
-	.refine(
-		(value) => {
-			try {
-				const parsed = new URL(value);
-				return (
-					["http:", "https:"].includes(parsed.protocol) &&
-					!parsed.username &&
-					!parsed.password
-				);
-			} catch {
-				return false;
-			}
-		},
-		{ message: "URL must use HTTP or HTTPS without embedded credentials." },
-	);
+const externalUrlSchema = z.string().trim().refine(isSafeExternalHttpUrl, {
+	message: "URL must use HTTP or HTTPS without embedded credentials.",
+});
 
 const projectFrontmatterSchema = z
 	.object({

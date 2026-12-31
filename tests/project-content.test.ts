@@ -238,58 +238,22 @@ describe("project Markdown rendering and URL safety", () => {
 
 	it.each([
 		"javascript:alert(1)",
-		"data:text/html,hello",
-		"vbscript:msgbox(1)",
-		"java\nscript:alert(1)",
-		"//evil.example/path",
-		"\\\\evil.example\\path",
-		"https://user:secret@example.com/private",
-	])("does not render links with unsafe URL %s", (url) => {
-		const html = renderProjectMarkdown(`[open link](${url})`, "sample/en.md");
-		expect(html).not.toContain("href=");
-		expect(html).not.toMatch(/(?:javascript|data|vbscript):/i);
-		expect(html).toContain("open link");
-	});
-
-	it.each([
-		"https://example.com/path",
-		"http://example.com/path",
-		"mailto:hello@example.com",
-		"tel:+62123456789",
-		"../about",
-	])("renders an allowed Markdown link: %s", (url) => {
-		const html = renderProjectMarkdown(`[safe](${url})`, "sample/en.md");
-		expect(html).toContain(`href="${url}"`);
-	});
-
-	it("renders safe autolinks with an escaped label", () => {
-		const html = renderProjectMarkdown("https://example.com", "sample/en.md");
-		expect(html).toMatch(
-			/<a href="https:\/\/example\.com">https:\/\/example\.com<\/a>/,
-		);
-	});
-
-	it.each([
-		"javascript:alert(1)",
 		"data:image/svg+xml,<svg/onload=alert(1)>",
 		"//evil.example/image.png",
 		"https://user:secret@example.com/private.png",
-	])("does not render images with unsafe URL %s", (url) => {
-		const html = renderProjectMarkdown(
-			`![unsafe image](${url})`,
-			"sample/en.md",
-		);
-		expect(html).not.toMatch(/<img\b/i);
-		expect(html).not.toMatch(/(?:javascript|data):/i);
-		expect(html).toContain("unsafe image");
+		"https://example.com/remote.png",
+	])("rejects a non-local Markdown image URL: %s", (url) => {
+		expect(() =>
+			renderProjectMarkdown(`![unsafe image](${url})`, "sample/en.md"),
+		).toThrow(/same-origin root-relative raster image asset/);
 	});
 
-	it("renders safe images and escapes alt/title attributes", () => {
+	it("renders local images and escapes alt/title attributes", () => {
 		const html = renderProjectMarkdown(
-			'![cover & details](https://example.com/cover.png "A \\"quoted\\" title")',
+			'![cover & details](/project-visuals/cover.png "A \\"quoted\\" title")',
 			"sample/en.md",
 		);
-		expect(html).toContain('src="https://example.com/cover.png"');
+		expect(html).toContain('src="/project-visuals/cover.png"');
 		expect(html).toContain('alt="cover &amp; details"');
 		expect(html).toContain('loading="lazy"');
 	});

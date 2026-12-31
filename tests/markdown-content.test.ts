@@ -38,13 +38,44 @@ describe("shared Markdown content infrastructure", () => {
 		expect(html).not.toMatch(/<script\b/i);
 	});
 
-	it("keeps unsafe links and images inert", () => {
+	it("keeps unsafe links inert", () => {
 		const html = renderSafeMarkdown(
-			"[unsafe](javascript:alert(1))\n\n![unsafe](data:image/svg+xml,<svg>)",
+			"[unsafe](javascript:alert(1))",
 			"blog/example/en.md",
 		);
 
 		expect(html).not.toMatch(/href="(?:javascript|data):/i);
-		expect(html).not.toMatch(/src="(?:javascript|data):/i);
+		expect(html).toContain("unsafe");
+	});
+
+	it("requires same-origin root-relative raster assets for Markdown images", () => {
+		const html = renderSafeMarkdown(
+			"![A local diagram](/project-visuals/architecture.webp)",
+			"blog/example/en.md",
+		);
+
+		expect(html).toContain(
+			'<img src="/project-visuals/architecture.webp" alt="A local diagram"',
+		);
+		expect(html).toContain('loading="lazy" decoding="async"');
+	});
+
+	it.each([
+		"https://images.example.com/diagram.webp",
+		"http://images.example.com/diagram.webp",
+		"//images.example.com/diagram.webp",
+		"data:image/png;base64,AAAA",
+		"blob:https://portfolio.invalid/asset",
+		"images/diagram.webp",
+		"/project-visuals/../private.webp",
+		"/project-visuals/%2e%2e/private.webp",
+		"/project-visuals/%2fprivate.webp",
+		"/project-visuals/diagram.webp?width=800",
+		"/project-visuals/diagram.webp#preview",
+		"/project-visuals/diagram.svg",
+	])("rejects a non-local or ambiguous Markdown image source: %s", (source) => {
+		expect(() =>
+			renderSafeMarkdown(`![diagram](${source})`, "blog/example/en.md"),
+		).toThrow(/same-origin root-relative raster image asset/);
 	});
 });

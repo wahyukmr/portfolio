@@ -1,6 +1,11 @@
 import { marked } from "marked";
 import { parseDocument } from "yaml";
 
+import {
+	getSafeMarkdownImageSrc,
+	getSafeMarkdownLinkHref,
+} from "./url-policy.ts";
+
 export interface MarkdownDocument {
 	frontmatter: unknown;
 	content: string;
@@ -64,42 +69,10 @@ export function parseMarkdownDocument(
 	return { frontmatter, content };
 }
 
-function getSafeMarkdownUrl(value: string): URL | undefined {
-	const candidate = value.trim();
-	if (!candidate || candidate.startsWith("//") || candidate.startsWith("\\")) {
-		return undefined;
-	}
-
-	try {
-		return new URL(candidate, "https://portfolio.invalid");
-	} catch {
-		return undefined;
-	}
-}
-
-function isSafeMarkdownLink(value: string): boolean {
-	const url = getSafeMarkdownUrl(value);
-	return Boolean(
-		url &&
-		["http:", "https:", "mailto:", "tel:"].includes(url.protocol) &&
-		!url.username &&
-		!url.password,
-	);
-}
-
-function isSafeMarkdownImage(value: string): boolean {
-	const url = getSafeMarkdownUrl(value);
-	return Boolean(
-		url &&
-		["http:", "https:"].includes(url.protocol) &&
-		!url.username &&
-		!url.password,
-	);
-}
-
 /**
  * Render a restricted Markdown subset to HTML suitable for trusted, generated
- * static content. Raw HTML is escaped and link/image protocols are allowlisted.
+ * static content. Raw HTML is escaped, links use an explicit protocol allowlist,
+ * and images must reference local root-relative raster assets.
  */
 export function renderSafeMarkdown(
 	markdown: string,
@@ -110,22 +83,29 @@ export function renderSafeMarkdown(
 	// Raw HTML is displayed as text; Markdown remains the only content format.
 	renderer.html = ({ text }) => escapeHtml(text);
 
-	// Marked does not sanitize generated HTML or validate link protocols.
+	// Marked does not sanitize generated HTML or validate destination URLs.
 	renderer.link = function ({ href, title, text, tokens, autolink }) {
 		const linkText = autolink
 			? escapeHtml(text)
 			: this.parser.parseInline(tokens);
-		if (!isSafeMarkdownLink(href)) return linkText;
+		const safeHref = getSafeMarkdownLinkHref(href);
+		if (!safeHref) return linkText;
 
 		const titleAttribute = title ? ` title="${escapeHtml(title)}"` : "";
-		return `<a href="${escapeHtml(href)}"${titleAttribute}>${linkText}</a>`;
+		return `<a href="${escapeHtml(safeHref)}"${titleAttribute}>${linkText}</a>`;
 	};
 
 	renderer.image = ({ href, title, text }) => {
-		if (!isSafeMarkdownImage(href)) return escapeHtml(text);
+		const safeSrc = getSafeMarkdownImageSrc(href);
+		if (!safeSrc) {
+			throw new Error(
+				`Unsafe Markdown image URL in ${sourcePath}: ${href}. ` +
+					"Use a same-origin root-relative raster image asset without query strings or fragments.",
+			);
+		}
 
 		const titleAttribute = title ? ` title="${escapeHtml(title)}"` : "";
-		return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${titleAttribute} loading="lazy" decoding="async">`;
+		return `<img src="${escapeHtml(safeSrc)}" alt="${escapeHtml(text)}"${titleAttribute} loading="lazy" decoding="async">`;
 	};
 
 	const html = marked.parse(markdown, {

@@ -176,6 +176,27 @@ describe("project content generator", () => {
 		);
 	});
 
+	it("rejects remote Markdown images and preserves the last valid generated output", () => {
+		const { root, projectRoot } = createTemporaryProject();
+		generateProjectContent({ root });
+		const validSummary = readGenerated(root);
+		const validBodies = readGeneratedBodies(root);
+
+		writeProjectMarkdown(
+			projectRoot,
+			"en",
+			"Sample project en",
+			"",
+			"![Remote image](https://images.example.com/remote.webp)",
+		);
+
+		expect(() => generateProjectContent({ root })).toThrow(
+			/Unsafe Markdown image URL.*same-origin root-relative raster image asset/,
+		);
+		expect(readGenerated(root)).toBe(validSummary);
+		expect(readGeneratedBodies(root)).toBe(validBodies);
+	});
+
 	it("keeps long rendered article bodies out of the listing read model", () => {
 		const { root } = createTemporaryProject();
 		const result = generateProjectContent({ root });

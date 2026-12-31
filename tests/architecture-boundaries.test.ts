@@ -37,6 +37,7 @@ const ALLOWED_BUILD_CONFIG_APP_MODULES = new Set([
 const ALLOWED_BUILD_SCRIPT_APP_MODULES = new Set([
 	"app/features/projects/content/project-content.ts",
 	"app/features/projects/seo/social-cards.ts",
+	"app/lib/content/url-policy.ts",
 	"app/lib/locale-config.ts",
 	"app/lib/seo.ts",
 	"app/lib/site-config.ts",

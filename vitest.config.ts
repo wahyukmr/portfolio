@@ -13,6 +13,7 @@ export default defineConfig({
 			provider: "v8",
 			include: [
 				"app/lib/content/markdown.ts",
+				"app/lib/content/url-policy.ts",
 				"app/features/projects/content/project-content.ts",
 				"app/lib/seo.ts",
 				"app/lib/site-config.ts",
