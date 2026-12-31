@@ -36,6 +36,8 @@ export default defineConfig(({ mode }) => {
 			projectContentWatcherPlugin(),
 			reactRouter(),
 			ViteImageOptimizer({
+				// Keep raster optimization independent from the SVG selector-parser chain.
+				test: /\.(?:png|jpe?g|gif|tiff|webp|avif)$/i,
 				png: { quality: 80 },
 				jpeg: { quality: 80 },
 				jpg: { quality: 80 },

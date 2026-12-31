@@ -131,7 +131,7 @@ Do not move scripts into application `app/` code: they run in Node and often dep
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes and pull requests to `main` and `dev`, plus manual dispatch. GitHub Actions reads the Node pin from `.nvmrc`, installs the npm version declared in `package.json`, calls `npm run verify:toolchain`, runs `npm ci`, installs/caches Chromium, and executes `npm run check`. Coverage and Playwright HTML reports are uploaded as workflow artifacts even when a later quality step fails.
+`.github/workflows/ci.yml` runs on pushes and pull requests to `main` and `dev`, plus manual dispatch. GitHub Actions reads the Node pin from `.nvmrc`, installs the npm version declared in `package.json`, calls `npm run verify:toolchain`, runs `npm ci`, installs/caches Chromium, and executes `npm run check`. The check command includes `npm run security:audit` (`npm audit --audit-level=high`) before type checking. External workflow actions are pinned to full commit SHAs with release comments, checkout credentials are not persisted, and the workflow token is restricted to read-only repository contents. Coverage and Playwright HTML reports are uploaded as workflow artifacts even when a later quality step fails.
 
 `devEngines` in `package.json` uses npm's native project-toolchain check before install, CI install, and npm-run operations. `verify:toolchain` remains as an explicit cross-file assertion that the npm-native contract, `engines`, `.nvmrc`, and `.node-version` agree. There is no `preinstall` lifecycle hook: it is not needed for this and would duplicate toolchain enforcement during dependency installation.
 
@@ -152,3 +152,5 @@ After a Deploy Preview is available, use the HTTP verifier described in [Deploym
 ## Interpreting a pass
 
 A passing `npm run check` means the configured automated source, build, and Chromium checks passed in the environment where that command ran. It does not establish production deployment success, search engine indexing, complete WCAG conformance, support for every browser/device, real-user validation of the case studies, or performance budgets on physical low-powered devices.
+
+Raster assets are optimized during build through `vite-plugin-image-optimizer` and Sharp. SVG assets are intentionally excluded from that plugin and remain as reviewed source assets; do not add an SVGO dependency until its selector/DOM dependency graph can be updated without forcing incompatible major versions. The supply-chain policy test checks this boundary and the scoped overrides for vulnerable transitive dependencies.

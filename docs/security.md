@@ -61,3 +61,29 @@ Third-party analytics, embedded video, remote fonts, external image hosts, and p
 ## Deferred hardening
 
 HSTS is not emitted by the current M4.1 change. It belongs to the deployment-header verification step and should only be enabled after confirming the actual production hostname is consistently HTTPS. Do not add `includeSubDomains` or `preload` without validating every affected subdomain and the domain's preload requirements.
+
+## Dependency and GitHub Actions supply-chain controls
+
+The repository uses a locked npm dependency graph and a restricted GitHub Actions workflow:
+
+- `package-lock.json` is the installation source of truth. `npm ci` must be used in CI and clean local validation; it must not rewrite the lockfile.
+- `.npmrc` sets `min-release-age=3` to delay newly published package versions during dependency-resolution updates. This cooldown is for resolution operations such as `npm install` and `npm update`; `npm ci` installs the committed lockfile verbatim and does not re-resolve or re-check package publication age. Treat the committed lockfile as a reviewed artifact, not as something the cooldown validates at install time.
+- Ordinary installable lockfile entries must resolve from `https://registry.npmjs.org/` and carry a SHA-512 integrity value. Nested `inBundle` entries are exempt because their bytes are covered by the enclosing package tarball's integrity value. The `supply-chain-policy` unit tests enforce this distinction and check that the lockfile root dependency declarations match `package.json`.
+- `npm run security:audit` runs `npm audit --audit-level=high`. It is part of `npm run check`, so high and critical advisories fail the normal quality gate. npm still prints lower-severity findings; they must be reviewed rather than ignored. The audit reports known advisories and does not update `package.json` or `package-lock.json`. Never use `npm audit fix --force` as an automatic CI remediation.
+- External GitHub Actions in `.github/workflows/ci.yml` are pinned to full 40-character commit SHAs. A same-line release comment (for example, `# v7.0.1`) keeps the pin readable and allows Dependabot to identify the associated release. Do not replace these references with mutable major tags or branches.
+- Checkout uses `persist-credentials: false` because the CI workflow does not push commits, create tags, or otherwise need repository credentials after fetching source.
+- Workflow and job token permissions remain explicitly limited to `contents: read`. Add permissions only when a reviewed workflow requirement demands them, and scope any write permission to the narrowest job.
+- `.github/dependabot.yml` checks npm and GitHub Actions weekly against `dev`. Repository-level Dependabot alerts and Dependabot security updates must also be enabled in GitHub settings; version-update configuration alone does not enable vulnerability alerting or security-update pull requests.
+
+When Dependabot opens an update, review the release notes, full action commit SHA, lockfile diff, and CI result before merging. Major dependency changes are not automatically safe merely because Dependabot generated the pull request. For npm updates, regenerate the lockfile with the pinned Node/npm toolchain and inspect the resulting dependency graph. Keep dependency updates separate from unrelated feature changes.
+
+### Reviewed dependency remediations
+
+The current build optimizes raster assets (`png`, `jpeg`, `jpg`, `gif`, `tiff`, `webp`, and `avif`) with Sharp. SVG files remain checked-in, reviewed same-origin assets and are served as authored; the build deliberately does not run SVGO. This avoids pulling SVGO 4.1's older `css-select` 6 / `css-what` 7 / `domutils` 3 dependency chain, for which the available patched versions require a compatible upstream major update. The repository has only a small set of SVG assets, so retaining their source form is a lower-risk trade-off than forcing incompatible parser majors into SVGO.
+
+Two scoped npm overrides keep transitive build tooling on patched releases without upgrading the parent packages across major versions:
+
+- `@tailwindcss/typography` receives `postcss-selector-parser` `^6.1.6`, because the published typography package pins `6.0.10` exactly.
+- `@typescript-eslint/typescript-estree` receives `minimatch` `^11.0.25`; that release line requires the patched `@isaacs/nonrecursive-glob-match` `^1.1.13`.
+
+The `supply-chain-policy` tests assert both the overrides and the resolved lockfile versions. Revisit the SVG optimization decision when SVGO publishes a release that adopts the patched selector/DOM dependency line. Do not replace this with `npm audit fix --force` or broad global overrides.
