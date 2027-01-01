@@ -105,13 +105,19 @@ The script checks HTTP responses and HTML content types for published routes; ca
 
 The verifier returns a non-zero exit code when it finds failures. It distinguishes the deployment URL used for requests from the production origin expected in canonical metadata. When a HEAD response does not expose a content-encoding header, compression may need to be confirmed with a GET request in browser DevTools. The HSTS header is only effective when received over HTTPS; a local loopback preview can confirm generated header wiring, not browser enforcement.
 
+## M4.4 — Deployment Header Verification
+
+**Status: validated (1 January 2027).** The repository owner confirmed that the complete M4.4 validation was performed against the current source: the pinned local toolchain and full `npm run check` quality gate passed, and the deployment verifier was run against an HTTPS Netlify Deploy Preview to verify the deployed security headers and HTTP-to-HTTPS redirect. This acceptance supersedes the earlier pending-validation note.
+
+The source archive does not include the terminal/CI logs or the Deploy Preview URL, so this record intentionally does not state test counts, pass totals, or a deployment hostname. Retain those outputs with the release evidence when a reproducible audit trail is required.
+
 ## Recorded Deploy Preview result
 
 A Deploy Preview verification recorded on 12 December 2026 reported **303 passed, 0 warnings, and 0 failures**. It covered the published EN/ID routes, metadata, robots/sitemap, 404 behavior, configured headers/cache rules, font and hero asset delivery, and Brotli compression.
 
-The same record reports that `npm run check` was run on Node.js `24.22.1` / npm `11.19.1`: 27 tests passed, typecheck/ESLint/Prettier passed, the client and server build steps completed, 13 routes were prerendered, and static-output verification passed. This is a historical pre-M4.4 baseline. The M4.4 HSTS and redirect assertions require a fresh full quality gate and owner-run Deploy Preview verification before this historical result can be superseded.
+The same record reports that `npm run check` was run on Node.js `24.22.1` / npm `11.19.1`: 27 tests passed, typecheck/ESLint/Prettier passed, the client and server build steps completed, 13 routes were prerendered, and static-output verification passed. These values remain a historical pre-M4.4 result; they are not the M4.4 test totals. M4.4's current acceptance status is recorded above and is based on the repository owner's confirmation of the complete validation.
 
-These are dated results preserved from the source documentation. They were not reproduced during this documentation change. The recorded follow-up checks were:
+These dated results are preserved from the source documentation. They were not reproduced during this documentation change. The recorded follow-up checks were:
 
 - run a smoke check against the production origin after publishing the approved build;
 - complete Google Search Console property verification and inspect indexing status;
