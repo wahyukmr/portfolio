@@ -10,6 +10,8 @@ import {
 } from "react";
 import * as THREE from "three";
 
+import { reportRuntimeDiagnostic } from "~/lib/diagnostics/runtime-diagnostics";
+
 import { ConnectedCore } from "./ConnectedCore";
 import { OperatorCharacter } from "./OperatorCharacter";
 import { OperatorModel } from "./OperatorModel";
@@ -19,7 +21,9 @@ export type SceneQuality = "constrained" | "standard";
 
 interface HeroSceneCanvasProps {
 	onReady: () => void;
-	onUnavailable: () => void;
+	onUnavailable: (
+		reason: "first-frame-context-lost" | "webgl-context-lost",
+	) => void;
 	active: boolean;
 	quality: SceneQuality;
 	isCompactViewport?: boolean;
@@ -47,10 +51,13 @@ class ModelErrorBoundary extends Component<
 	}
 
 	componentDidCatch(error: Error) {
-		console.warn(
-			"Optional operator GLB failed; using the procedural model.",
+		reportRuntimeDiagnostic({
+			severity: "warning",
+			source: "hero.model-fallback",
 			error,
-		);
+			message: "Optional operator model failed; using the procedural model.",
+			context: { component: "operator-model" },
+		});
 	}
 
 	render() {
@@ -63,7 +70,9 @@ function SceneFirstFrameSignal({
 	onUnavailable,
 }: {
 	onReady: () => void;
-	onUnavailable: () => void;
+	onUnavailable: (
+		reason: "first-frame-context-lost" | "webgl-context-lost",
+	) => void;
 }) {
 	const gl = useThree((state) => state.gl);
 	const notified = useRef(false);
@@ -84,7 +93,7 @@ function SceneFirstFrameSignal({
 
 		if (gl.getContext().isContextLost()) {
 			notified.current = true;
-			onUnavailable();
+			onUnavailable("first-frame-context-lost");
 			return;
 		}
 
@@ -98,7 +107,7 @@ function SceneFirstFrameSignal({
 
 			if (gl.getContext().isContextLost()) {
 				notified.current = true;
-				onUnavailable();
+				onUnavailable("first-frame-context-lost");
 				return;
 			}
 
@@ -114,14 +123,18 @@ function SceneFirstFrameSignal({
 	return null;
 }
 
-function WebGLLifecycleGuard({ onUnavailable }: { onUnavailable: () => void }) {
+function WebGLLifecycleGuard({
+	onUnavailable,
+}: {
+	onUnavailable: (reason: "webgl-context-lost") => void;
+}) {
 	const gl = useThree((state) => state.gl);
 
 	useEffect(() => {
 		const canvas = gl.domElement;
 		const handleContextLost = (event: Event) => {
 			event.preventDefault();
-			onUnavailable();
+			onUnavailable("webgl-context-lost");
 		};
 
 		canvas.addEventListener("webglcontextlost", handleContextLost, {
@@ -129,7 +142,7 @@ function WebGLLifecycleGuard({ onUnavailable }: { onUnavailable: () => void }) {
 		});
 
 		if (gl.getContext().isContextLost()) {
-			onUnavailable();
+			onUnavailable("webgl-context-lost");
 		}
 
 		return () => {

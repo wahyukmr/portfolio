@@ -1,5 +1,6 @@
 import "./app.css";
 
+import { useEffect } from "react";
 import { I18nextProvider } from "react-i18next";
 import {
 	isRouteErrorResponse,
@@ -14,6 +15,10 @@ import {
 } from "react-router";
 
 import { ThemeProvider } from "~/components/providers/ThemeProvider";
+import {
+	installRuntimeDiagnostics,
+	reportRuntimeDiagnostic,
+} from "~/lib/diagnostics/runtime-diagnostics";
 import i18n from "~/lib/i18n";
 import { DEFAULT_LANG, isSupportedLang } from "~/lib/locale-config";
 
@@ -147,9 +152,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 	);
 }
 
+function RuntimeDiagnostics() {
+	useEffect(() => installRuntimeDiagnostics(window), []);
+	return null;
+}
+
 export default function App() {
 	return (
 		<I18nextProvider i18n={i18n}>
+			<RuntimeDiagnostics />
 			<Outlet />
 		</I18nextProvider>
 	);
@@ -162,6 +173,28 @@ export function ErrorBoundary() {
 	const t = i18n.getFixedT(activeLang, "common");
 
 	const is404 = isRouteErrorResponse(error) && error.status === 404;
+
+	useEffect(() => {
+		if (is404) return;
+
+		if (isRouteErrorResponse(error)) {
+			reportRuntimeDiagnostic({
+				severity: "error",
+				source: "react.route-error-boundary",
+				message: `React Router returned HTTP ${error.status}.`,
+				context: { status: error.status },
+			});
+			return;
+		}
+
+		reportRuntimeDiagnostic({
+			severity: "error",
+			source: "react.route-error-boundary",
+			error,
+			message: "A route failed to render.",
+		});
+	}, [error, is404]);
+
 	const pageTitle = is404
 		? t("meta.notFoundMetaTitle")
 		: `${t("error.serverErrorTitle")} — Wahyu Komarudin Hidayah`;

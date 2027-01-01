@@ -9,6 +9,8 @@ import {
 	useReducer,
 } from "react";
 
+import { reportRuntimeDiagnostic } from "~/lib/diagnostics/runtime-diagnostics";
+
 import { useHeroSceneStatus } from "./HeroSceneStatus";
 import { useHeroSceneAnchor } from "./hooks/useHeroSceneAnchor";
 import { useHeroSceneEligibility } from "./hooks/useHeroSceneEligibility";
@@ -47,7 +49,12 @@ class SceneErrorBoundary extends Component<
 	}
 
 	componentDidCatch(error: Error) {
-		console.error("Hero scene failed; keeping the static SVG fallback.", error);
+		reportRuntimeDiagnostic({
+			severity: "error",
+			source: "hero.scene-error-boundary",
+			error,
+			message: "Hero scene failed; keeping the static SVG fallback.",
+		});
 		this.props.onFailure();
 	}
 
@@ -101,6 +108,16 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 
 	useEffect(() => {
 		if (!active || !policy || policy.mode === "3d") return;
+
+		if (policy.mode === "fallback") {
+			reportRuntimeDiagnostic({
+				severity: "warning",
+				source: "hero.webgl-unavailable",
+				message: "WebGL is unavailable; using the static SVG fallback.",
+				context: { reason: policy.reason },
+			});
+		}
+
 		dispatch({ type: "disable" });
 	}, [active, policy]);
 
@@ -111,6 +128,19 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 	const handleSceneFailure = useCallback(() => {
 		dispatch({ type: "failed" });
 	}, []);
+
+	const handleSceneUnavailable = useCallback(
+		(reason: "first-frame-context-lost" | "webgl-context-lost") => {
+			reportRuntimeDiagnostic({
+				severity: "warning",
+				source: "hero.webgl-unavailable",
+				message: "WebGL became unavailable; using the static SVG fallback.",
+				context: { reason },
+			});
+			handleSceneFailure();
+		},
+		[handleSceneFailure],
+	);
 
 	// A visible hero must not remain in `loading` forever if a context is
 	// created but never presents its first frame. The SVG remains available.
@@ -127,9 +157,13 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 		}
 
 		const timeout = window.setTimeout(() => {
-			console.warn(
-				"Hero scene did not become render-ready in time; using the static fallback.",
-			);
+			reportRuntimeDiagnostic({
+				severity: "warning",
+				source: "hero.scene-timeout",
+				message:
+					"Hero scene did not become render-ready in time; using the static fallback.",
+				context: { timeoutMs: 8_000 },
+			});
 			handleSceneFailure();
 		}, 8_000);
 
@@ -173,7 +207,7 @@ export function PersistentHeroSceneHost({ active }: { active: boolean }) {
 								isPortrait={isPortrait}
 								interactive={interactive}
 								onReady={handleSceneReady}
-								onUnavailable={handleSceneFailure}
+								onUnavailable={handleSceneUnavailable}
 							/>
 						</Suspense>
 					</SceneErrorBoundary>

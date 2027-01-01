@@ -57,7 +57,7 @@ npm run profile:performance  # requires a successful production build
 
 ## Vitest: unit and integration tests
 
-Vitest 5.1.2 runs `tests/**/*.test.ts` in the Node environment. Tests import the Vitest APIs they use and isolate filesystem fixtures under temporary directories; no test globals are injected. The suite includes pure logic, content generation, content watcher integration with Vite, scene policy/layout, SEO, HTML helpers, static request resolution, deployment URL/metadata parsing, and the repository toolchain contract.
+Vitest 5.1.2 runs `tests/**/*.test.ts` in the Node environment. Tests import the Vitest APIs they use and isolate filesystem fixtures under temporary directories; no test globals are injected. The suite includes pure logic, content generation, content watcher integration with Vite, scene policy/layout, runtime diagnostics, SEO, HTML helpers, static request resolution, deployment URL/metadata parsing, and the repository toolchain contract.
 
 `npm test` is a one-shot run, `npm run test:watch` starts the interactive watch loop, and `npm run test:coverage` adds V8 coverage. Reports are written to `coverage/unit/` in text, HTML, and LCOV formats. Coverage includes an explicit set of critical pure-logic and build-tooling modules; it is not whole-application coverage and does not claim that every React component, route, or CSS rule has a unit-level coverage percentage. CLI orchestration is verified through its dedicated static/build/HTTP checks rather than by treating every line in one-shot commands as a separately meaningful unit.
 
@@ -75,6 +75,7 @@ The E2E specs are separated by behavior:
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `tests/e2e/routes-and-content.spec.ts`    | Prerendered EN/ID routes, page content, metadata, JavaScript-disabled rendering, and route-preserving locale navigation. |
 | `tests/e2e/hero-scene.spec.ts`            | Nexus Operator hero, fallback states, responsive scene policy, WebGL lifecycle, and persistent canvas behavior.          |
+| `tests/e2e/runtime-diagnostics.spec.ts`   | Global browser error and unhandled-rejection capture, with checks that query strings and sensitive values are redacted.  |
 | `tests/e2e/preferences.spec.ts`           | Language and theme preferences, storage behavior, and preference synchronization.                                        |
 | `tests/e2e/view-transitions.spec.ts`      | Route View Transitions, unsupported API fallback, and reduced-motion behavior.                                           |
 | `tests/e2e/navigation-responsive.spec.ts` | Desktop/mobile navigation, interaction targets, layout breakpoints, 200% text scaling, and landscape layout.             |
@@ -97,6 +98,14 @@ CI installs Chromium and its Linux dependencies before running the quality gate:
 ```bash
 npx playwright install --with-deps chromium
 ```
+
+## Runtime diagnostics
+
+The browser installs global `error` and `unhandledrejection` listeners from the root application. Resource-load failures and document-level Content Security Policy violations are classified separately from uncaught JavaScript errors. CSP records include the violated directive and enforcement disposition, never the blocked resource URI. The route error boundary reports non-404 route failures; the intentional not-found route is not treated as a runtime fault. The optional Nexus Operator model, WebGL context loss, scene error boundary, and first-frame timeout report their fallback/degradation events through the same diagnostic module.
+
+Each record contains a timestamp, severity, source, sanitized error name/message, pathname-only route context, and a small allowlisted context object. Query strings and fragments are not recorded in route context. Absolute HTTP(S) URLs, email addresses, bearer values, and common token/secret/password assignments are redacted from messages and context. The in-memory buffer keeps at most 50 records and is not persisted. Records are emitted under the `[runtime-diagnostics]` console prefix for browser DevTools inspection.
+
+No diagnostic event is sent to a third party or a project-controlled endpoint. This preserves the static hosting boundary and avoids introducing visitor telemetry without a separately reviewed privacy and retention policy. The trade-off is that diagnostics disappear when the page session ends and are not centrally aggregated.
 
 ## React View Transitions
 

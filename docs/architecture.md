@@ -4,7 +4,7 @@
 
 This repository contains the portfolio website, its shared presentation components, and the localized Markdown records used to publish project case studies. The CookNify and E-commerce Analytics Dashboard applications are separate projects; this repository links to their public work but does not host their application code or runtime services.
 
-The portfolio is a static, content-driven React application. It has no server-side API, database, authentication, user accounts, or CMS. Published content is known at build time and changes become public after a new build and deployment.
+The portfolio is a static, content-driven React application. It has no server-side API, database, authentication, user accounts, or CMS. Published content is known at build time and changes become public after a new build and deployment. Runtime diagnostics are local to the browser session: they are written to the browser console and a bounded in-memory buffer, with no remote telemetry endpoint or persistent visitor log.
 
 ## Runtime and toolchain
 
@@ -25,7 +25,8 @@ Node.js is pinned to `24.22.1` in `.nvmrc` and `.node-version`. npm is pinned to
 
 | Location                                          | Responsibility                                                                                                                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/root.tsx`                                    | HTML document shell, metadata slots, shared providers, global links, and route error boundary.                                                 |
+| `app/root.tsx`                                    | HTML document shell, metadata slots, shared providers, global links, runtime listener installation, and route error boundary.                  |
+| `app/lib/diagnostics/runtime-diagnostics.ts`      | Structured client runtime diagnostics, sanitized context, a bounded in-memory buffer, and global error/rejection listeners.                    |
 | `app/routes.ts`                                   | Compact route tree for the language selector, locale layout, content pages, project details, and not-found routes.                             |
 | `app/routes/*.tsx`                                | Route adapters: page metadata, parameter handling, and composition through public feature entry points.                                        |
 | `app/components/providers/ThemeProvider.tsx`      | Root-level theme preference UI integration over the disposable external theme store.                                                           |

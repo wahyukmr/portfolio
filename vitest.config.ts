@@ -18,6 +18,7 @@ export default defineConfig({
 				"app/lib/seo.ts",
 				"app/lib/site-config.ts",
 				"app/lib/locale-config.ts",
+				"app/lib/diagnostics/runtime-diagnostics.ts",
 				"app/components/providers/theme-store.ts",
 				"app/features/home/hero-scene/scene-state.ts",
 				"app/features/projects/seo/social-cards.ts",
