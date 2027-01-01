@@ -82,3 +82,59 @@ export function parseJsonLd(html) {
 		return undefined;
 	}
 }
+
+/**
+ * Validate Netlify's platform-level HTTP-to-HTTPS redirect without following
+ * it. The request path and query must be preserved on the same host.
+ */
+export function validateHttpToHttpsRedirect({
+	status,
+	location,
+	expectedHttpsUrl,
+}) {
+	const errors = [];
+	const redirectStatuses = new Set([301, 302, 307, 308]);
+
+	if (!redirectStatuses.has(status)) {
+		errors.push(`Expected an HTTP redirect status, received ${status}.`);
+	}
+	if (typeof location !== "string" || !location.trim()) {
+		errors.push("The HTTP response must include a Location header.");
+		return { valid: false, errors };
+	}
+
+	let expected;
+	let actual;
+	try {
+		expected = new URL(expectedHttpsUrl);
+		actual = new URL(location);
+	} catch {
+		errors.push("The expected HTTPS URL or redirect Location is invalid.");
+		return { valid: false, errors };
+	}
+
+	if (expected.protocol !== "https:") {
+		errors.push("The expected redirect target must use HTTPS.");
+	}
+	if (actual.protocol !== "https:") {
+		errors.push("HTTP traffic must be redirected to HTTPS.");
+	}
+	if (actual.origin !== expected.origin) {
+		errors.push("The HTTPS redirect must preserve the deployment hostname.");
+	}
+	if (
+		actual.pathname !== expected.pathname ||
+		actual.search !== expected.search
+	) {
+		errors.push(
+			"The HTTPS redirect must preserve the requested path and query.",
+		);
+	}
+	if (actual.username || actual.password || actual.hash) {
+		errors.push(
+			"The HTTPS redirect must not introduce credentials or a fragment.",
+		);
+	}
+
+	return { valid: errors.length === 0, errors };
+}

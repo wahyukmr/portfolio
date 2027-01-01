@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 
 import { parseHtmlAttributes } from "./html-attributes.mjs";
 
+export const STRICT_TRANSPORT_SECURITY_VALUE = "max-age=31536000";
+
 const INLINE_SCRIPT_PATTERN = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
 const INLINE_STYLE_PATTERN = /<style\b([^>]*)>([\s\S]*?)<\/style\s*>/gi;
 const NON_EXECUTABLE_SCRIPT_TYPES = new Set([
@@ -14,6 +16,42 @@ const NON_EXECUTABLE_SCRIPT_TYPES = new Set([
 function toSha256Source(content) {
 	const digest = createHash("sha256").update(content, "utf8").digest("base64");
 	return `'sha256-${digest}'`;
+}
+
+/**
+ * Validate the deliberately host-only HSTS policy used by this static site.
+ * Subdomain and preload directives are excluded until their wider operational
+ * requirements have been reviewed separately.
+ */
+export function validateStrictTransportSecurity(value) {
+	if (typeof value !== "string" || !value.trim()) {
+		return {
+			valid: false,
+			errors: ["Strict-Transport-Security must be present and non-empty."],
+		};
+	}
+
+	const directives = value.split(";").map((directive) => directive.trim());
+	if (directives.length !== 1 || !/^max-age=\d+$/i.test(directives[0])) {
+		return {
+			valid: false,
+			errors: [
+				`Strict-Transport-Security must contain only ${STRICT_TRANSPORT_SECURITY_VALUE}.`,
+			],
+		};
+	}
+
+	const maxAge = Number(directives[0].slice(directives[0].indexOf("=") + 1));
+	if (maxAge !== 31_536_000) {
+		return {
+			valid: false,
+			errors: [
+				`Strict-Transport-Security max-age must be 31536000 seconds, received ${maxAge}.`,
+			],
+		};
+	}
+
+	return { valid: true, errors: [] };
 }
 
 function collectInlineHashes(html, pattern, isEligible) {
@@ -361,6 +399,7 @@ export function createNetlifyHeadersFile({ documentPolicies, fallbackPolicy }) {
 		["Referrer-Policy", "strict-origin-when-cross-origin"],
 		["X-Frame-Options", "DENY"],
 		["Permissions-Policy", "camera=(), microphone=(), geolocation=()"],
+		["Strict-Transport-Security", STRICT_TRANSPORT_SECURITY_VALUE],
 	];
 	const routes = new Map();
 

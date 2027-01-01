@@ -45,10 +45,10 @@ The custom 404 page loads `/404.css` rather than embedding a `<style>` block. If
 
 The security tests are split across:
 
-- `tests/security-policy.test.ts`: hash collection, per-document CSP construction/validation, route alias mapping, and Netlify header parsing;
-- `tests/e2e/security-headers.spec.ts`: required headers and browser `securitypolicyviolation` events across localized routes, root chooser, and unknown 404 route; View Transition tests load their test-only CSS through a same-origin intercepted stylesheet so the production inline-style policy remains intact;
-- `scripts/commands/verify-static-output.mjs`: exact route coverage, exact hash coverage per document, CSP semantics, and a 4 KiB per-policy header budget;
-- `scripts/commands/verify-deployment.mjs`: actual deployed header semantics and verification that each returned HTML response's CSP authorizes that response's own inline script/style hashes.
+- `tests/security-policy.test.ts`: hash collection, per-document CSP construction/validation, route alias mapping, Netlify header parsing, and the exact host-only HSTS policy;
+- `tests/e2e/security-headers.spec.ts`: required headers (including HSTS on HTML, metadata, and font responses) and browser `securitypolicyviolation` events across localized routes, root chooser, and unknown 404 route; View Transition tests load their test-only CSS through a same-origin intercepted stylesheet so the production inline-style policy remains intact;
+- `scripts/commands/verify-static-output.mjs`: exact route coverage, exact hash coverage per document, CSP semantics, HSTS presence on every generated route policy, and a 4 KiB per-policy header budget;
+- `scripts/commands/verify-deployment.mjs`: actual deployed header semantics on every requested resource, HTTP-to-HTTPS redirect behavior, and verification that each returned HTML response's CSP authorizes that response's own inline script/style hashes.
 
 The normal `npm run check` quality gate runs unit tests, build verification, and Playwright E2E tests. A separate `npm run verify:deployment -- --url <origin>` must be run against a real Netlify Deploy Preview or production origin because local preview cannot prove Netlify edge behavior.
 
@@ -60,9 +60,19 @@ Third-party analytics, embedded video, remote fonts, external image hosts, and p
 
 Markdown images are more restrictive than links. They must be root-relative paths to same-origin raster assets (`.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, or `.webp`). External HTTP(S) image hosts, protocol-relative URLs, `data:`/`blob:` sources, relative paths, query strings, fragments, path traversal, encoded path separators, and SVG/HTML documents are rejected during Markdown rendering, so an invalid content image fails generation instead of silently producing a broken or policy-blocked request. The static-output verifier independently checks that every prerendered `<img>` is a permitted root-relative raster URL and resolves to a regular file inside `build/client`; symlink targets outside the published directory are rejected. Store explanatory images in `public/project-visuals/` and reference them with a root-relative path. A future feature that genuinely needs remote images must undergo a separate privacy/security review and a narrow-origin CSP update; do not weaken the shared content policy as a shortcut.
 
-## Deferred hardening
+## HTTP Strict Transport Security
 
-HSTS is not emitted by the current M4.1 change. It belongs to the deployment-header verification step and should only be enabled after confirming the actual production hostname is consistently HTTPS. Do not add `includeSubDomains` or `preload` without validating every affected subdomain and the domain's preload requirements.
+The generated `build/client/_headers` file includes this host-only policy on every exact prerendered HTML rule and the final `/*` catch-all:
+
+```http
+Strict-Transport-Security: max-age=31536000
+```
+
+The one-year policy is deliberately limited to the current hostname. It does not include `includeSubDomains` or `preload`: the portfolio does not control every possible subdomain of its hosting domain, and preload is a separate, difficult-to-reverse commitment. Netlify provides managed HTTPS certificates for its generated site URL; the deployment verifier checks that the HTTPS response carries the expected HSTS policy and that an HTTP request is redirected to the same HTTPS host with its path and query preserved. See the [Netlify HTTPS documentation](https://docs.netlify.com/manage/domains/secure-domains-with-https/https-ssl/) and [MDN's HSTS reference](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security).
+
+Browsers only store an HSTS policy when it is received over a secure transport. The local static preview runs over loopback HTTP, so its response-header assertion checks generated configuration wiring but does not prove browser HSTS enforcement. Actual enforcement and the HTTP-to-HTTPS redirect must be checked against a real HTTPS Deploy Preview or production origin.
+
+HSTS is persistent browser state. Removing the response header does not immediately clear a policy already stored by a browser. If a rollback ever needs to remove the policy before its max-age expires, serve `Strict-Transport-Security: max-age=0` over HTTPS in a separately reviewed rollback change, then remove that temporary override after clients have received it.
 
 ## Dependency and GitHub Actions supply-chain controls
 

@@ -4,6 +4,7 @@ import {
 	decodeXml,
 	parseJsonLd,
 	resolveDeploymentOrigin,
+	validateHttpToHttpsRedirect,
 } from "../scripts/lib/deployment-validation.mjs";
 
 const invalidDeploymentOrigins: Array<[string, string[]]> = [
@@ -48,6 +49,66 @@ describe("deployment validation helpers", () => {
 
 	it.each(invalidDeploymentOrigins)("rejects %s", (_description, args) => {
 		expect(() => resolveDeploymentOrigin(args)).toThrow();
+	});
+
+	it("accepts only same-host HTTPS redirects that preserve path and query", () => {
+		const expectedHttpsUrl = "https://preview.example.com/en?probe=1";
+		expect(
+			validateHttpToHttpsRedirect({
+				status: 301,
+				location: expectedHttpsUrl,
+				expectedHttpsUrl,
+			}),
+		).toEqual({ valid: true, errors: [] });
+		expect(
+			validateHttpToHttpsRedirect({
+				status: 307,
+				location: "/en?probe=1",
+				expectedHttpsUrl,
+			}),
+		).toMatchObject({ valid: false });
+		expect(
+			validateHttpToHttpsRedirect({
+				status: 301,
+				location: "https://other.example.com/en?probe=1",
+				expectedHttpsUrl,
+			}),
+		).toMatchObject({ valid: false });
+		expect(
+			validateHttpToHttpsRedirect({
+				status: 301,
+				location: "http://preview.example.com/en?probe=1",
+				expectedHttpsUrl,
+			}),
+		).toMatchObject({ valid: false });
+		expect(
+			validateHttpToHttpsRedirect({
+				status: 301,
+				location: "https://user:pass@preview.example.com/en?probe=1",
+				expectedHttpsUrl,
+			}),
+		).toMatchObject({ valid: false });
+		expect(
+			validateHttpToHttpsRedirect({
+				status: 301,
+				location: "https://preview.example.com/en?probe=1#fragment",
+				expectedHttpsUrl,
+			}),
+		).toMatchObject({ valid: false });
+		expect(
+			validateHttpToHttpsRedirect({
+				status: 301,
+				location: "https://preview.example.com/other?probe=1",
+				expectedHttpsUrl,
+			}),
+		).toMatchObject({ valid: false });
+		expect(
+			validateHttpToHttpsRedirect({
+				status: 200,
+				location: expectedHttpsUrl,
+				expectedHttpsUrl,
+			}),
+		).toMatchObject({ valid: false });
 	});
 
 	it("decodes the five predefined XML entities exactly once", () => {

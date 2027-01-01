@@ -23,6 +23,7 @@ import {
 	getNetlifyPathsForHtml,
 	parseNetlifyHeadersFile,
 	validateContentSecurityPolicy,
+	validateStrictTransportSecurity,
 } from "../lib/security-policy.mjs";
 
 const root = path.resolve(
@@ -409,6 +410,13 @@ assert.match(
 	globalHeaders["permissions-policy"] ?? "",
 	/camera=\(\).*microphone=\(\).*geolocation=\(\)/,
 );
+const globalHstsValidation = validateStrictTransportSecurity(
+	globalHeaders["strict-transport-security"],
+);
+assert.ok(
+	globalHstsValidation.valid,
+	`Global HSTS policy is invalid: ${globalHstsValidation.errors.join("; ")}`,
+);
 const notFoundHeaders = headerRules.get("/404.html");
 assert.ok(
 	notFoundHeaders,
@@ -555,6 +563,13 @@ for (const [routePath] of expectedRoutePolicies) {
 		routeHeaders["permissions-policy"] ?? "",
 		/camera=\(\).*microphone=\(\).*geolocation=\(\)/,
 		`${routePath} must include the restrictive Permissions-Policy.`,
+	);
+	const routeHstsValidation = validateStrictTransportSecurity(
+		routeHeaders["strict-transport-security"],
+	);
+	assert.ok(
+		routeHstsValidation.valid,
+		`${routePath} has an invalid HSTS policy: ${routeHstsValidation.errors.join("; ")}`,
 	);
 	assert.ok(
 		routeHeaders["content-security-policy"],

@@ -10,7 +10,9 @@ import {
 	getNetlifyPathsForHtml,
 	parseContentSecurityPolicy,
 	parseNetlifyHeadersFile,
+	STRICT_TRANSPORT_SECURITY_VALUE,
 	validateContentSecurityPolicy,
+	validateStrictTransportSecurity,
 } from "../scripts/lib/security-policy.mjs";
 
 function sha256Source(content: string) {
@@ -159,6 +161,28 @@ describe("CSP policy construction and validation", () => {
 		expect(result.errors.join(" ")).toMatch(/style-src-elem/);
 	});
 
+	it("validates the one-year host-only HSTS policy and rejects broader directives", () => {
+		expect(
+			validateStrictTransportSecurity(STRICT_TRANSPORT_SECURITY_VALUE),
+		).toEqual({ valid: true, errors: [] });
+		expect(validateStrictTransportSecurity("MAX-AGE=31536000")).toEqual({
+			valid: true,
+			errors: [],
+		});
+		expect(
+			validateStrictTransportSecurity("max-age=31536000; includeSubDomains"),
+		).toMatchObject({ valid: false });
+		expect(validateStrictTransportSecurity("max-age=63072000")).toMatchObject({
+			valid: false,
+		});
+		expect(validateStrictTransportSecurity("max-age=0")).toMatchObject({
+			valid: false,
+		});
+		expect(validateStrictTransportSecurity(undefined)).toMatchObject({
+			valid: false,
+		});
+	});
+
 	it("rejects duplicate and malformed directive names", () => {
 		expect(() =>
 			parseContentSecurityPolicy("default-src 'self'; default-src *"),
@@ -230,6 +254,7 @@ describe("generated Netlify headers", () => {
 			"referrer-policy": "strict-origin-when-cross-origin",
 			"x-frame-options": "DENY",
 			"permissions-policy": "camera=(), microphone=(), geolocation=()",
+			"strict-transport-security": STRICT_TRANSPORT_SECURITY_VALUE,
 		};
 
 		expect(parsed.get("/")).toMatchObject({

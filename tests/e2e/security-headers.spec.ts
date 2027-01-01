@@ -19,7 +19,10 @@ test.describe("production-equivalent security headers", () => {
 		expect(headers["x-content-type-options"]).toBe("nosniff");
 		expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
 		expect(headers["x-frame-options"]).toBe("DENY");
-		expect(headers["permissions-policy"]).toContain("camera=()");
+		expect(headers["permissions-policy"]).toBe(
+			"camera=(), microphone=(), geolocation=()",
+		);
+		expect(headers["strict-transport-security"]).toBe("max-age=31536000");
 
 		const csp = headers["content-security-policy"] ?? "";
 		expect(csp).toContain("default-src 'self'");
@@ -33,6 +36,22 @@ test.describe("production-equivalent security headers", () => {
 		expect(csp).not.toContain("'unsafe-eval'");
 		expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
 		expect(csp).not.toMatch(/script-src[^;]*\*/);
+	});
+
+	test("applies HSTS to static metadata and font responses", async ({
+		request,
+	}) => {
+		for (const route of [
+			"/robots.txt",
+			"/sitemap.xml",
+			"/fonts/GeneralSans-Regular.woff2",
+		]) {
+			const response = await request.head(route);
+			expect(response.status(), route).toBe(200);
+			expect(response.headers()["strict-transport-security"], route).toBe(
+				"max-age=31536000",
+			);
+		}
 	});
 
 	test("all prerendered routes hydrate without CSP violations", async ({
@@ -84,9 +103,18 @@ test.describe("production-equivalent security headers", () => {
 					route === "/csp-test-missing-route" ? 404 : 200,
 				);
 				const responseHeaders = response!.headers();
+				expect(responseHeaders["strict-transport-security"], route).toBe(
+					"max-age=31536000",
+				);
+				expect(responseHeaders["x-content-type-options"], route).toBe(
+					"nosniff",
+				);
+				expect(responseHeaders["referrer-policy"], route).toBe(
+					"strict-origin-when-cross-origin",
+				);
+				expect(responseHeaders["x-frame-options"], route).toBe("DENY");
 				const responseCsp = responseHeaders["content-security-policy"] ?? "";
 				expect(responseCsp).toContain("script-src 'self'");
-				expect(responseHeaders["x-content-type-options"]).toBe("nosniff");
 				if (route === "/404.html") {
 					expect(responseHeaders["x-robots-tag"]).toBe("noindex, nofollow");
 					await expect(page.locator('meta[name="robots"]')).toHaveAttribute(

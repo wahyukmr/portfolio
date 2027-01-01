@@ -21,12 +21,14 @@ import {
 	decodeXml,
 	parseJsonLd,
 	resolveDeploymentOrigin,
+	validateHttpToHttpsRedirect,
 } from "../lib/deployment-validation.mjs";
 import { getHtmlTagAttributes } from "../lib/html-attributes.mjs";
 import {
 	collectInlineScriptHashes,
 	collectInlineStyleHashes,
 	validateContentSecurityPolicy,
+	validateStrictTransportSecurity,
 } from "../lib/security-policy.mjs";
 
 const ROOT = path.resolve(
@@ -106,6 +108,43 @@ async function main() {
 			const body = method === "HEAD" ? "" : await response.text();
 			const result = { response, body };
 			responses.set(key, result);
+
+			for (const [headerName, expectedValue] of [
+				["x-content-type-options", "nosniff"],
+				["referrer-policy", "strict-origin-when-cross-origin"],
+				["x-frame-options", "deny"],
+			]) {
+				check(
+					(response.headers.get(headerName) ?? "").toLowerCase() ===
+						expectedValue,
+					`${method} ${routePath} includes ${headerName}: ${expectedValue}`,
+					failures,
+					passes,
+				);
+			}
+			const permissionsPolicy = (
+				response.headers.get("permissions-policy") ?? ""
+			)
+				.replace(/\s+/g, "")
+				.toLowerCase();
+			check(
+				permissionsPolicy === "camera=(),microphone=(),geolocation=()",
+				`${method} ${routePath} has the restrictive Permissions-Policy`,
+				failures,
+				passes,
+			);
+			const hstsValidation = validateStrictTransportSecurity(
+				response.headers.get("strict-transport-security"),
+			);
+			check(
+				hstsValidation.valid,
+				`${method} ${routePath} has the approved HSTS policy` +
+					(hstsValidation.errors.length
+						? ` (${hstsValidation.errors.join("; ")})`
+						: ""),
+				failures,
+				passes,
+			);
 			return result;
 		} catch (error) {
 			failures.push(
@@ -114,6 +153,46 @@ async function main() {
 			);
 			return undefined;
 		}
+	}
+
+	if (new URL(deploymentOrigin).protocol === "https:") {
+		const expectedHttpsUrl = new URL(
+			"/en?m4_4_http_upgrade=1",
+			deploymentOrigin,
+		);
+		const httpProbeUrl = new URL(expectedHttpsUrl);
+		httpProbeUrl.protocol = "http:";
+		try {
+			const httpResponse = await fetch(httpProbeUrl, {
+				method: "GET",
+				redirect: "manual",
+				cache: "no-store",
+				headers: { "User-Agent": "Portfolio-Release-Verifier/1.0" },
+				signal: AbortSignal.timeout(TIMEOUT_MS),
+			});
+			const redirectValidation = validateHttpToHttpsRedirect({
+				status: httpResponse.status,
+				location: httpResponse.headers.get("location"),
+				expectedHttpsUrl: expectedHttpsUrl.href,
+			});
+			check(
+				redirectValidation.valid,
+				"HTTP requests redirect to the same HTTPS host while preserving path and query" +
+					(redirectValidation.errors.length
+						? ` (${redirectValidation.errors.join("; ")})`
+						: ""),
+				failures,
+				passes,
+			);
+		} catch (error) {
+			failures.push(
+				`HTTP-to-HTTPS redirect probe failed (${error instanceof Error ? error.message : String(error)}).`,
+			);
+		}
+	} else {
+		warnings.push(
+			"HTTP-to-HTTPS redirect verification was skipped for the loopback HTTP origin.",
+		);
 	}
 
 	const indexableRouteSet = new Set();
@@ -173,20 +252,6 @@ async function main() {
 			failures,
 			passes,
 		);
-		for (const [headerName, expectedValue] of [
-			["x-content-type-options", "nosniff"],
-			["referrer-policy", "strict-origin-when-cross-origin"],
-			["x-frame-options", "deny"],
-		]) {
-			check(
-				(response.headers.get(headerName) ?? "").toLowerCase() ===
-					expectedValue,
-				`${routePath} includes ${headerName}: ${expectedValue}`,
-				failures,
-				passes,
-			);
-		}
-
 		if (routePath === "/") {
 			const rootHead =
 				body.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? "";
@@ -715,28 +780,6 @@ async function main() {
 	const securityResult = await request("/en", "HEAD");
 	if (securityResult) {
 		const headers = securityResult.response.headers;
-		const requiredHeaders = [
-			["x-content-type-options", "nosniff"],
-			["referrer-policy", "strict-origin-when-cross-origin"],
-			["x-frame-options", "deny"],
-		];
-		for (const [name, expected] of requiredHeaders) {
-			check(
-				(headers.get(name) ?? "").toLowerCase() === expected,
-				`Security header ${name} is ${expected}`,
-				failures,
-				passes,
-			);
-		}
-		const permissions = (headers.get("permissions-policy") ?? "").toLowerCase();
-		check(
-			permissions.includes("camera=()") &&
-				permissions.includes("microphone=()") &&
-				permissions.includes("geolocation=()"),
-			"Permissions-Policy disables camera, microphone, and geolocation",
-			failures,
-			passes,
-		);
 		const cspValidation = validateContentSecurityPolicy(
 			headers.get("content-security-policy") ?? "",
 		);
