@@ -11,7 +11,7 @@
 		"lint:fix": "eslint . --fix",
 		"format": "prettier . --write",
 		"format:check": "prettier . --check",
-		"check": "npm run verify:toolchain && npm run security:audit && npm run typecheck && npm run test:coverage && npm run lint && npm run format:check && npm run build && npm run test:e2e:built",
+		"check": "npm run verify:toolchain && npm run verify:source-archive && npm run security:audit && npm run typecheck && npm run test:coverage && npm run lint && npm run format:check && npm run build && npm run test:e2e:built",
 		"prepare": "husky",
 		"verify:toolchain": "node scripts/commands/verify-toolchain.mjs",
 		"verify:build": "npm run verify:performance && npm run verify:hero-model && npm run verify:static",
@@ -32,7 +32,9 @@
 		"report:hero-model": "node scripts/commands/verify-hero-model.mjs",
 		"verify:hero-model": "node scripts/commands/verify-hero-model.mjs --strict",
 		"profile:performance": "node scripts/commands/profile-performance.mjs",
-		"security:audit": "npm audit --audit-level=high"
+		"security:audit": "npm audit --audit-level=high",
+		"archive:source": "node scripts/commands/create-source-archive.mjs",
+		"verify:source-archive": "node scripts/commands/verify-source-archive.mjs"
 	},
 	"lint-staged": {
 		"*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}": [

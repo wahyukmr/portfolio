@@ -33,6 +33,7 @@ export default defineConfig({
 				"scripts/lib/html-attributes.mjs",
 				"scripts/lib/performance-budget.mjs",
 				"scripts/lib/static-server.mjs",
+				"scripts/lib/source-archive-policy.mjs",
 				"scripts/lib/toolchain.mjs",
 			],
 			reporter: ["text", "html", "lcov"],

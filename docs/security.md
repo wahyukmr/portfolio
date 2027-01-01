@@ -99,3 +99,10 @@ Two scoped npm overrides keep transitive build tooling on patched releases witho
 - `@typescript-eslint/typescript-estree` receives `minimatch` `^11.0.25`; that release line requires the patched `@isaacs/nonrecursive-glob-match` `^1.1.13`.
 
 The `supply-chain-policy` tests assert both the overrides and the resolved lockfile versions. Revisit the SVG optimization decision when SVGO publishes a release that adopts the patched selector/DOM dependency line. Do not replace this with `npm audit fix --force` or broad global overrides.
+
+## Source archive boundary
+
+Release source archives are generated from a clean committed Git tree with `git archive`, not by zipping the
+working directory. Git `export-ignore` rules omit local Netlify metadata, dependency and build directories,
+test/coverage output, local environment files, logs, and diagnostic caches. The archive generator writes outside
+the repository and emits a SHA-256 sidecar; see [Source archives and releases](./source-archive.md).

@@ -19,6 +19,8 @@ coverage/
 !.env.sample
 
 # Logs
+logs/
+pids/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -50,3 +52,15 @@ test-results/
 
 # Vitest reports and artifacts
 .vitest/
+
+# Additional local tooling and browser-test artifacts
+.cache/
+.npm/
+.nyc_output/
+blob-report/
+playwright/.cache/
+*.trace.zip
+*.lcov
+.eslintcache
+.stylelintcache
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json

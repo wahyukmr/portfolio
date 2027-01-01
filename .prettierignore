@@ -154,3 +154,9 @@ app/generated/
 
 playwright-report
 test-results
+
+# Source archive / release artifacts
+.vitest
+blob-report
+playwright/.cache
+*.trace.zip

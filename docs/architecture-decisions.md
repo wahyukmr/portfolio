@@ -236,4 +236,41 @@ Add `tests/architecture-boundaries.test.ts` to enforce shared-layer, route, feat
 
 **Consequences:** Developers can inspect structured runtime records in DevTools and tests can assert capture, redaction, and buffer behavior. Diagnostics do not survive a page session and cannot be aggregated across visitors; adding remote observability requires a separate decision covering consent, data minimization, retention, ownership, and deployment configuration. The capture listeners are cleaned up with the root component lifecycle.
 
-**Verification:** Unit tests cover sanitization, bounded retention, detached snapshots, global listeners, resource failures, CSP violation capture, and cleanup. A Playwright test exercises actual browser event dispatch and verifies that query strings and test secrets do not appear in diagnostic output. Full pinned-toolchain validation remains the M4.5 acceptance gate.
+**Verification:** Unit tests cover sanitization, bounded retention, detached snapshots, global listeners, resource failures, CSP violation capture, and cleanup. A Playwright test exercises actual browser event dispatch and verifies that query strings and test secrets do not appear in diagnostic output.
+
+**Acceptance record (1 January 2027):** The repository owner confirmed that the complete M4.5 validation procedure was executed successfully, including the pinned-toolchain quality gate and the documented browser runtime-diagnostics review. M4.5 is accepted as validated. The submitted source archive does not include execution logs or generated coverage/Playwright reports, so this acceptance record is owner-confirmed rather than an independently reproduced test transcript.
+
+## ADR-023 — Generate distributable source archives from clean Git trees
+
+**Status:** Proposed; M4.6 validation pending (1 January 2027)
+
+**Context:** The M4 security/resilience audit found that shared source ZIPs can carry local Netlify metadata, build output,
+coverage, browser-test artifacts, and other ignored local state. `.gitignore` prevents many of these paths from
+being added accidentally, but it does not remove an artifact that is already tracked, and manually compressing a
+working directory can include `.git` metadata or untracked local files.
+
+**Decision:** Generate the official source ZIP with `git archive --worktree-attributes` from `HEAD`. Require a clean working
+tree, verify the repository's `export-ignore` policy first, and write the archive outside the repository.
+Generate a SHA-256 sidecar for integrity verification. Keep `.gitignore` as the local-worktree boundary and
+`.gitattributes` as the committed-archive boundary.
+
+**Alternatives considered:** (1) manually ZIP the project directory; rejected because ignored and untracked local state can be included. (2)
+use `.gitignore` alone; rejected because it does not affect already tracked paths or manual archive tools. (3)
+add a ZIP library and implement a custom packager; rejected because Git already provides a portable,
+dependency-free export mechanism for the committed tree.
+
+**Consequences:** Source archives contain only committed source and documented project files, omit Git metadata and paths marked
+`export-ignore`, and do not contain uncommitted changes. Developers must commit or stash changes before creating
+an archive. Build products and test reports remain CI artifacts and are not copied into the source package. The
+SHA-256 file detects archive corruption or mismatch with its supplied checksum but does not attest to code
+review, provenance, deployment, or security.
+
+**Implementation:** `scripts/lib/source-archive-policy.mjs` classifies excluded paths and checks the Git attributes of tracked files
+and representative policy probes. `scripts/commands/verify-source-archive.mjs` is part of `npm run check`;
+`scripts/commands/create-source-archive.mjs` creates the ZIP and checksum. The policy and command are covered by
+`tests/source-archive-policy.test.ts`.
+
+**Acceptance boundary:** M4.6 remains pending until the repository owner runs the full pinned-toolchain quality gate and validates a
+source archive generated from the local Git repository, including ZIP contents, checksum, and dirty-tree
+rejection. The uploaded source archive does not contain a `.git` directory, so the archive command cannot be
+executed from the extracted ZIP alone; run it from the actual local Git checkout.

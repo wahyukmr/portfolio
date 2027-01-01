@@ -107,11 +107,21 @@ Each record contains a timestamp, severity, source, sanitized error name/message
 
 No diagnostic event is sent to a third party or a project-controlled endpoint. This preserves the static hosting boundary and avoids introducing visitor telemetry without a separately reviewed privacy and retention policy. The trade-off is that diagnostics disappear when the page session ends and are not centrally aggregated.
 
+**M4.5 acceptance — validated, 1 January 2027.** The repository owner confirmed successful completion of the full M4.5 acceptance procedure with the project's pinned Node.js/npm toolchain. This includes the `npm run check` quality gate and the browser runtime-diagnostics review described for this milestone. The submitted codebase archive contains the implementation and test sources, but not the execution logs or generated coverage/Playwright reports. The status is therefore recorded as owner-confirmed; this audit did not rerun the full suite or browser review.
+
 ## React View Transitions
 
 The application uses React 19.3's stable `<ViewTransition>` component for narrowly scoped transitions: the persistent hero scene host, localized route content, and project-cover continuity between the index and detail page. These are separate boundaries with different responsibilities; the navigation, contact CTA, and footer remain outside the localized route-content boundary. React Router link navigations are coordinated through React Transitions. The app does not call `document.startViewTransition()` manually.
 
 The route-content transition is limited to opacity and a small vertical offset. Project-cover transitions use named shared elements. The persistent hero has its own update boundary so the canvas can participate in route changes without wrapping the entire application shell. Browsers without the View Transition API retain normal navigation, and the transitions are disabled for reduced-motion preference. Playwright verifies the configured behavior, but it does not assert pixel-perfect snapshot continuity of every WebGL frame; desktop/mobile recordings and browser visual review remain necessary for that.
+
+## Source archive policy
+
+`npm run verify:source-archive` runs as part of `npm run check`. It inspects tracked paths and their Git
+`export-ignore` attributes so local state and generated build/test artifacts cannot silently enter the
+distributable source ZIP. `npm run archive:source` is a separate release operation: it requires a clean working
+tree and packages the committed `HEAD` tree outside the repository, with a SHA-256 sidecar. See [Source archives
+and releases](./source-archive.md).
 
 ## Build and artifact verification
 

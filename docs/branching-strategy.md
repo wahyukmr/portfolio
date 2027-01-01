@@ -269,7 +269,24 @@ MAJOR.MINOR.PATCH
 - `MINOR`: backward-compatible features.
 - `MAJOR`: breaking changes.
 
-### 6.5 Create a release tag
+### 6.5 Create a distributable source archive
+
+After the release commit has been merged and the working tree is clean, generate the source archive from that
+committed tree:
+
+```bash
+npm run verify:source-archive
+npm run archive:source
+```
+
+The command writes the ZIP and its `.sha256` sidecar outside the repository. It uses
+Git export rules to omit `.git` metadata, `.netlify` state, dependencies, generated
+build output, coverage, browser-test reports/results, local environment files, logs,
+caches, and diagnostic artifacts. Do not attach a manually zipped working directory
+as the official source archive. See [Source Archives and Releases](./source-archive.md)
+for checksum verification and the full inclusion policy.
+
+### 6.6 Create a release tag
 
 Create an annotated tag only when the project is intentionally publishing a
 versioned release:
@@ -286,7 +303,7 @@ Never move or rewrite an existing release tag. If a release contains known
 issues after deployment, prefer a follow-up patch release or revert rather than
 rewriting history.
 
-### 6.6 Monitor and close the release
+### 6.7 Monitor and close the release
 
 After publishing:
 

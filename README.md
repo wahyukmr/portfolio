@@ -117,6 +117,8 @@ Read [Content authoring](./docs/content-authoring.md) before adding or changing 
 
 ## Documentation
 
+See [Source archives and releases](./docs/source-archive.md) for the supported source ZIP and checksum workflow.
+
 - [Design and product direction](./docs/design-and-product.md) — audience, page purposes, information architecture, visual direction, and content principles.
 - [Architecture](./docs/architecture.md) — routes, static generation, content pipeline, theme, 3D boundary, and deployment responsibilities.
 - [Architecture decisions](./docs/architecture-decisions.md) — accepted decisions and the trade-offs behind them.
