@@ -4,6 +4,37 @@ test("captures global errors and promise rejections without exposing visitor dat
 	page,
 }) => {
 	const diagnosticMessages: string[] = [];
+	await page.addInitScript(() => {
+		const installedTypes: string[] = [];
+		Object.defineProperty(window, "__runtimeDiagnosticListenerProbe", {
+			configurable: false,
+			value: installedTypes,
+		});
+
+		const originalAddEventListener = EventTarget.prototype.addEventListener;
+		EventTarget.prototype.addEventListener = function (
+			this: EventTarget,
+			type: string,
+			listener: EventListenerOrEventListenerObject | null,
+			options?: boolean | AddEventListenerOptions,
+		) {
+			const result = originalAddEventListener.call(
+				this,
+				type,
+				listener,
+				options,
+			);
+
+			if (
+				this === window &&
+				(type === "error" || type === "unhandledrejection")
+			) {
+				installedTypes.push(type);
+			}
+
+			return result;
+		};
+	});
 	page.on("console", (message) => {
 		const text = message.text();
 		if (
@@ -15,6 +46,18 @@ test("captures global errors and promise rejections without exposing visitor dat
 	});
 
 	await page.goto("/en?runtimeProbe=private-query");
+	await page.waitForFunction(() => {
+		const installedTypes = (
+			window as Window & {
+				__runtimeDiagnosticListenerProbe?: string[];
+			}
+		).__runtimeDiagnosticListenerProbe;
+
+		return Boolean(
+			installedTypes?.includes("error") &&
+			installedTypes.includes("unhandledrejection"),
+		);
+	});
 	await page.evaluate(() => {
 		const error = new Error(
 			"Failed https://example.test/?token=private-token visitor@example.test",
