@@ -7,12 +7,14 @@ import {
 } from "react-router";
 
 import { RevealOnScroll } from "~/components/shared/RevealOnScroll";
-import { getProjectsByLang } from "~/features/projects";
+import {
+	getProjectsByLang,
+	getProjectSummaryBySlug,
+} from "~/features/projects";
 import {
 	getProjectDetailBySlug,
 	getProjectSocialCard,
 } from "~/features/projects/detail";
-import i18n from "~/lib/i18n";
 import { DEFAULT_LANG, isSupportedLang } from "~/lib/locale-config";
 import { createPageMetadata } from "~/lib/seo";
 import { SITE_URL } from "~/lib/site-origin";
@@ -20,10 +22,36 @@ import { useLocaleTranslation } from "~/lib/use-locale-translation";
 
 import type { Route } from "./+types/project-detail";
 
+function resolveProjectParams(
+	lang: string | undefined,
+	slug: string | undefined,
+) {
+	if (!isSupportedLang(lang) || !slug || !getProjectSummaryBySlug(lang, slug)) {
+		throw new Response("Project not found.", { status: 404 });
+	}
+
+	return { lang, slug };
+}
+
 /** Resolve long-form content at build time for each discovered prerender route. */
 export function loader({ params }: Route.LoaderArgs) {
-	if (!isSupportedLang(params.lang) || !params.slug) return null;
-	return getProjectDetailBySlug(params.lang, params.slug) ?? null;
+	const { lang, slug } = resolveProjectParams(params.lang, params.slug);
+	const project = getProjectDetailBySlug(lang, slug);
+
+	if (!project) {
+		throw new Response("Project not found.", { status: 404 });
+	}
+
+	return project;
+}
+
+/** Validate client navigations, then reuse the prerendered route data payload. */
+export async function clientLoader({
+	params,
+	serverLoader,
+}: Route.ClientLoaderArgs) {
+	resolveProjectParams(params.lang, params.slug);
+	return serverLoader();
 }
 
 export function shouldRevalidate({
@@ -42,23 +70,14 @@ export function shouldRevalidate({
 }
 
 export function meta({ params, loaderData }: Route.MetaArgs) {
-	const activeLang = isSupportedLang(params.lang) ? params.lang : DEFAULT_LANG;
-	const project = loaderData ?? undefined;
+	if (!isSupportedLang(params.lang) || !loaderData) return [];
 
-	if (!isSupportedLang(params.lang) || !project) {
-		const t = i18n.getFixedT(activeLang, "projects");
-		return [
-			{ title: `${t("projects.notFoundTitle")} — wahyukmr` },
-			{ name: "robots", content: "noindex, nofollow" },
-		];
-	}
-
-	const socialCard = getProjectSocialCard(project.slug, activeLang);
+	const socialCard = getProjectSocialCard(loaderData.slug, params.lang);
 	return createPageMetadata({
-		title: `${project.title} — wahyukmr`,
-		description: project.summary,
+		title: `${loaderData.title} — wahyukmr`,
+		description: loaderData.summary,
 		siteUrl: SITE_URL,
-		lang: activeLang,
+		lang: params.lang,
 		...(socialCard
 			? {
 					imagePath: socialCard.path,
@@ -75,30 +94,7 @@ export default function ProjectDetailPage({
 	const { lang } = useParams();
 	const { t } = useLocaleTranslation("projects");
 	const activeLang = isSupportedLang(lang) ? lang : DEFAULT_LANG;
-	const project = loaderData ?? undefined;
-
-	if (!project) {
-		return (
-			<section className="mx-auto max-w-3xl space-y-4 py-16">
-				<p className="font-mono text-sm font-semibold text-pink-700 dark:text-pink-300">
-					404
-				</p>
-				<h1 className="font-display text-3xl font-semibold text-slate-950 dark:text-white">
-					{t("projects.notFoundTitle")}
-				</h1>
-				<p className="text-slate-600 dark:text-slate-300">
-					{t("projects.notFoundDesc")}
-				</p>
-				<Link
-					to={`/${activeLang}/projects`}
-					className="inline-flex items-center gap-2 text-sm font-semibold text-pink-800 hover:underline dark:text-pink-300"
-				>
-					<ArrowLeft size={16} aria-hidden="true" />
-					{t("projects.backToProjects")}
-				</Link>
-			</section>
-		);
-	}
+	const project = loaderData;
 
 	const relatedProject = getProjectsByLang(activeLang).find(
 		(candidate) => candidate.slug !== project.slug,

@@ -25,14 +25,40 @@ describe("Projects summary/detail read-model boundary", () => {
 
 	it("resolves the detail read model through the route loader", () => {
 		const detailRoute = read("app/routes/project-detail.tsx");
-		expect(detailRoute).toContain("export function loader(");
-		expect(detailRoute).toContain(
-			"getProjectDetailBySlug(params.lang, params.slug)",
+		const resolverStart = detailRoute.indexOf("function resolveProjectParams(");
+		const loaderStart = detailRoute.indexOf(
+			"export function loader(",
+			resolverStart,
 		);
+		const clientLoaderStart = detailRoute.indexOf(
+			"export async function clientLoader(",
+			loaderStart,
+		);
+
+		expect(resolverStart).toBeGreaterThanOrEqual(0);
+		expect(loaderStart).toBeGreaterThan(resolverStart);
+		expect(clientLoaderStart).toBeGreaterThan(loaderStart);
+
+		const resolverSource = detailRoute.slice(resolverStart, loaderStart);
+		const loaderSource = detailRoute.slice(loaderStart, clientLoaderStart);
+		const clientLoaderSource = detailRoute.slice(clientLoaderStart);
+
+		expect(resolverSource).toContain("getProjectSummaryBySlug(lang, slug)");
+		expect(resolverSource).toContain(
+			'throw new Response("Project not found.", { status: 404 })',
+		);
+		expect(loaderSource).toContain(
+			"resolveProjectParams(params.lang, params.slug)",
+		);
+		expect(loaderSource).toContain("getProjectDetailBySlug(lang, slug)");
+		expect(loaderSource).toContain(
+			'throw new Response("Project not found.", { status: 404 })',
+		);
+		expect(clientLoaderSource).toContain(
+			"resolveProjectParams(params.lang, params.slug)",
+		);
+		expect(clientLoaderSource).toContain("return serverLoader()");
 		expect(detailRoute).toContain("loaderData");
-		expect(detailRoute).not.toContain(
-			"getProjectDetailBySlug(activeLang, slug)",
-		);
 	});
 
 	it("does not re-export the detail module from the listing feature entry", () => {

@@ -254,6 +254,61 @@ test.describe("browser runtime and static routing", () => {
 		}
 	});
 
+	test("client-side navigation to an unknown project slug uses the route 404 boundary", async ({
+		page,
+	}) => {
+		const cases = [
+			{
+				listing: "/en/projects",
+				target: "/en/projects/project-that-does-not-exist",
+				heading: "Page not found",
+				home: "/en",
+			},
+			{
+				listing: "/id/projects",
+				target: "/id/projects/project-that-does-not-exist",
+				heading: "Halaman tidak ditemukan",
+				home: "/id",
+			},
+		];
+
+		for (const testCase of cases) {
+			await page.goto(testCase.listing);
+			await page.waitForFunction(() => {
+				const state = window.history.state as { idx?: unknown } | null;
+				return typeof state?.idx === "number";
+			});
+			await page.evaluate((targetPath) => {
+				const currentState = (window.history.state ?? {}) as {
+					idx?: number;
+					[key: string]: unknown;
+				};
+				window.history.pushState(
+					{
+						...currentState,
+						idx: (currentState.idx ?? 0) + 1,
+						key: "playwright-project-not-found",
+					},
+					"",
+					targetPath,
+				);
+				window.dispatchEvent(
+					new PopStateEvent("popstate", { state: window.history.state }),
+				);
+			}, testCase.target);
+
+			await expect(page).toHaveURL(new RegExp(`${testCase.target}$`));
+			await expect(
+				page.getByRole("heading", { name: testCase.heading }),
+			).toBeVisible();
+			await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+				"content",
+				"noindex, nofollow",
+			);
+			await expect(page.locator(`a[href="${testCase.home}"]`)).toBeVisible();
+		}
+	});
+
 	test("unsupported locale prefixes return the static 404 response", async ({
 		page,
 	}) => {
