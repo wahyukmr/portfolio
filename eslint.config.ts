@@ -40,8 +40,8 @@ export default defineConfig([
 		files: sourceFiles,
 		rules: {
 			...jsxA11y.flatConfigs.recommended.rules,
-			"jsx-a11y/click-events-have-key-events": "off",
-			"jsx-a11y/no-static-element-interactions": "off",
+			"jsx-a11y/click-events-have-key-events": "error",
+			"jsx-a11y/no-static-element-interactions": "error",
 		},
 	},
 
