@@ -128,8 +128,8 @@ A passing Deploy Preview verifier does not prove that Google has indexed the sit
 
 ## M4.6 — Archive and release hygiene
 
-The source archive workflow is defined in [Source Archives and Releases](./source-archive.md). Create release
-source ZIPs from a clean committed Git tree with `npm run archive:source`; do not manually compress the working
-directory. The archive includes a SHA-256 sidecar and uses `.gitattributes` `export-ignore` rules to omit local
-state, dependencies, generated output, and test artifacts. M4.6 implementation is prepared; full local
-acceptance remains pending.
+**Status: validated (1 January 2027, owner-confirmed).** The repository owner confirmed completion of the full M4.6 acceptance procedure, including the pinned-toolchain quality gate and validation of source archive generation from the local Git checkout, archive contents, SHA-256 sidecar, and dirty-working-tree rejection. This supersedes the earlier pending note.
+
+The source archive workflow is defined in [Source Archives and Releases](./source-archive.md). Create release source ZIPs from a clean committed Git tree with `npm run archive:source`; do not manually compress the working directory. The archive includes a SHA-256 sidecar and uses `.gitattributes` `export-ignore` rules to omit local state, dependencies, generated output, and test artifacts.
+
+The current uploaded source archive does not include `.git` or the original terminal transcript. Its archive identifier is recorded in [Project roadmap and engineering checkpoints](./project-roadmap.md); branch and live working-tree status must be captured from the actual local checkout. The acceptance status is owner-confirmed rather than an independently reproduced command transcript in this documentation update.

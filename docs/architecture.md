@@ -153,7 +153,7 @@ Reduced motion, Save-Data, slow 2G, device memory at or below 2 GB, two or fewer
 
 The current character is the locally hosted HypJo Sci-Fi Cyborg Character GLB. `OperatorModel` configures Meshopt decoding and preserves the source PBR material with only a restrained Rose Signal tint. The optimized binary contains no skinning or animation clips, so only low-amplitude transform motion is used. `ConnectedCore` provides the quiet grid/ring/cage structure; `TechArtifacts` provides four small procedural forms representing React, TypeScript, Vite, and Node/System.
 
-The Canvas scene is decorative and hidden from assistive technology. The SVG remains visible until Canvas is ready and returns when the runtime fails. Page positioning, CTAs, navigation, selected projects, and all meaningful content remain ordinary DOM. See [Performance](./performance.md) and [Part 7 — External 3D Asset & Scene Lifecycle](./implementation/part-7-external-3d-asset-and-scene-lifecycle.md) for budgets and verification requirements.
+The Canvas scene is decorative and hidden from assistive technology. The SVG remains visible until Canvas is ready and returns when the runtime fails. Page positioning, CTAs, navigation, selected projects, and all meaningful content remain ordinary DOM. See [Performance](./performance.md) for the recorded budgets and measurement constraints, and [Project roadmap and engineering checkpoints](./project-roadmap.md) for the remaining hero-lifecycle acceptance work.
 
 ## Canonical URLs and search files
 

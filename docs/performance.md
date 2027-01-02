@@ -94,7 +94,7 @@ Do not raise `chunkSizeWarningLimit` merely to suppress a warning. Do not add pe
 
 ## Part 6 — repeatable budgets and profiling
 
-The production build emits a Vite manifest and runs a size-budget verifier after the React Router build. The verifier separates the initial JavaScript/CSS graph from the dynamically imported `HeroSceneCanvas` graph, then records gzip/Brotli estimates and raster/font asset totals. Limits and implementation details are documented in `docs/implementation/part-6-performance-accessibility.md`.
+The production build emits a Vite manifest and runs a size-budget verifier after the React Router build. The verifier separates the initial JavaScript/CSS graph from the dynamically imported `HeroSceneCanvas` graph, then records gzip/Brotli estimates and raster/font asset totals. The current gate is invoked through `npm run verify:performance`; its configured limits live in the repository tooling and are enforced by the production build.
 
 Use `npm run report:performance` for an advisory report or `npm run verify:performance` for the strict build gate. The JSON artifact is written to `build/performance-budget-report.json`.
 
@@ -102,6 +102,6 @@ Use `npm run profile:performance` after a production build. It records the six r
 
 ## Part 7 — external model and persistent scene lifecycle
 
-Part 7 integrates the local HypJo model, a route-persistent Canvas, an adaptive desktop/tablet/phone policy, and a static SVG fallback. The strict model audit enforces the file/complexity limits, self-contained resources, explicit runtime extension allowlist, and embedded attribution metadata. `docs/implementation/part-7-external-3d-asset-and-scene-lifecycle.md` contains the full architecture and acceptance checklist.
+Part 7 integrates the local HypJo model, a route-persistent Canvas, an adaptive desktop/tablet/phone policy, and a static SVG fallback. The strict model audit enforces the file/complexity limits, self-contained resources, explicit runtime extension allowlist, and embedded attribution metadata. The current subsystem structure is documented in [Architecture](./architecture.md); the remaining lifecycle and physical-device acceptance work is tracked in [Project roadmap and engineering checkpoints](./project-roadmap.md).
 
 Part 7 is not complete until the user confirms visual acceptance on desktop, tablet, and portrait phone; checks browser console/network and context-loss recovery; and runs the full `npm run check` with the repository-pinned Node.js/npm toolchain. Part 8 remains blocked until that gate is satisfied.

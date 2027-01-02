@@ -242,7 +242,7 @@ Add `tests/architecture-boundaries.test.ts` to enforce shared-layer, route, feat
 
 ## ADR-023 — Generate distributable source archives from clean Git trees
 
-**Status:** Proposed; M4.6 validation pending (1 January 2027)
+**Status:** Accepted; M4.6 validated (1 January 2027, owner-confirmed)
 
 **Context:** The M4 security/resilience audit found that shared source ZIPs can carry local Netlify metadata, build output,
 coverage, browser-test artifacts, and other ignored local state. `.gitignore` prevents many of these paths from
@@ -270,7 +270,6 @@ and representative policy probes. `scripts/commands/verify-source-archive.mjs` i
 `scripts/commands/create-source-archive.mjs` creates the ZIP and checksum. The policy and command are covered by
 `tests/source-archive-policy.test.ts`.
 
-**Acceptance boundary:** M4.6 remains pending until the repository owner runs the full pinned-toolchain quality gate and validates a
-source archive generated from the local Git repository, including ZIP contents, checksum, and dirty-tree
-rejection. The uploaded source archive does not contain a `.git` directory, so the archive command cannot be
-executed from the extracted ZIP alone; run it from the actual local Git checkout.
+**Acceptance record (1 January 2027):** The repository owner confirmed that the full M4.6 procedure was completed from the actual local Git checkout, including the pinned-toolchain quality gate, source archive generation, archive-content and checksum verification, and dirty-working-tree rejection. M4.6 is accepted as validated. The submitted source archive does not include the original terminal transcript or `.git` metadata, so this record is owner-confirmed rather than an independently reproduced command transcript.
+
+**Operational boundary:** Run `npm run archive:source` from the actual local Git checkout, never from an extracted source ZIP without `.git`. The archive identifier, current roadmap position, and remaining baseline-record requirements are maintained in [Project roadmap and engineering checkpoints](./project-roadmap.md).
